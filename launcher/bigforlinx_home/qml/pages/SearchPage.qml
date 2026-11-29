@@ -125,13 +125,15 @@ FocusScope {
                 if (currentIndex < Math.floor(width / cellWidth)) keys.forceActiveFocus()
                 else moveCurrentIndexUp()
             }
-            delegate: Item {
+            // FocusScope: the grid focuses the delegate root, which must hand the
+            // focus to the card (GridView.isCurrentItem only exists on the root)
+            delegate: FocusScope {
                 width: resultsGrid.cellWidth
                 height: resultsGrid.cellHeight
                 GameCard {
                     anchors.centerIn: parent
                     game: modelData
-                    focus: GridView.isCurrentItem
+                    focus: true
                     onActivated: home.launchGame(modelData.path)
                     onFavorite: home.toggleFavorite(modelData.path)
                 }

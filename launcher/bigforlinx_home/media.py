@@ -28,7 +28,8 @@ from PySide6.QtCore import (
 
 from . import mamedb, systems
 
-MEDIA_ROOT = Path("/run/media") / getpass.getuser()
+# BIGFORLINX_MEDIA_ROOT: tests point it at a sandbox (never the host mounts)
+MEDIA_ROOT = Path(os.environ.get("BIGFORLINX_MEDIA_ROOT") or Path("/run/media") / getpass.getuser())
 IMPORTER = "bigforlinx-import-games"
 PLATFORM_NAMES = {p.id: p.name for p in systems.PLATFORMS}
 
