@@ -57,6 +57,12 @@ if [[ -f /etc/mkinitcpio.d/linux-aarch64.preset ]]; then
 	mkinitcpio -P >/dev/null
 fi
 
+log "pacman repositories"
+# Arch Linux ARM enables [aur] (prebuilt AUR packages) by default. Big ForlinxOS
+# uses only the official repositories plus its own packages: less surface,
+# and pacman stops warning about a database that is never synced.
+sed -i '/^\[aur\]$/,/^$/ s/^/#/' /etc/pacman.conf
+
 log "services"
 systemctl enable NetworkManager sshd nftables systemd-timesyncd avahi-daemon \
 	bigforlinx-vendor-macs bigforlinx-boot-confirm.timer bigforlinx-modules-fallback \

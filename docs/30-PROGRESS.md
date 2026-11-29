@@ -15,7 +15,7 @@ etapa.
 | Inventário dos pacotes do Arch Linux ARM (aarch64) | todos os pacotes dos perfis existem; nomes de cores e binários conferidos na base de arquivos (`moonlight`, `duckstation_libretro.so`…) |
 | Avaliação do kernel mainline 7.3 para o RK3576 | módulos e compatibles conferidos no pacote `linux-aarch64` ([04](04-KERNEL-DEVICE-TREE.md)) |
 | DTS mainline da OK3576-C | compila; build autocontido e reproduzível |
-| Pipeline de rootfs (`build/mkrootfs.sh`, perfis, overlay) | revisado; **não executado** (precisa de ambiente aarch64) |
+| Pipeline de rootfs (`build/mkrootfs.sh`, perfis, overlay) | **executado de ponta a ponta na placa em 29/11** (imagem de produção, perfis base + hw-rk3576 + gaming): ver seção "Build completo da imagem" |
 | Seletor de boot com trial/fallback + `bigforlinx-boot` + hooks do pacman | escrito; validação no hardware pendente |
 | Pendrive de resgate (diagnóstico + restauração da GPT) | gerado e conferido (aritmética dos LBAs revisada; um erro de hex foi achado e corrigido antes do uso) |
 | Big ForlinxOS Home (launcher) | roda no PC; todas as telas renderizadas em Xvfb a 800×480, 1280×720 e 1920×1080, nos 5 temas; navegação por teclas testada; pt_BR completo (130 strings) |
@@ -86,6 +86,34 @@ Restantes, sem ação possível do nosso lado (documentados):
 - **rkvdec "Long and short term RPS not set"**, **sai "TX FIFO Underrun"**, **pl330 "usage count underflow"**: mensagens dos drivers upstream no início e no fim de streams. Decodificação e áudio funcionam.
 - **sdhci "Can't reduce the clock below 52MHz"**, **"forbid DMA for kernel console"**, **módulo fora da árvore**: informativos.
 - **dbus-broker "Service file ... not named after the D-Bus name"** (dunst, thunar, tumbler): empacotamento upstream.
+
+### Build completo da imagem (29/11)
+
+Rodado na própria placa, numa imagem ext4 em arquivo, **sem `--dev`** (produção):
+`build/build-packages.sh` + `sudo build/mkrootfs.sh -t /mnt/bfroot -p "base hw-rk3576 gaming" -r repo/aarch64`.
+
+Resultado: 489 pacotes, 4,1 GiB. Com o perfil `desktop`: 591 pacotes, 4,43 GiB
+instalados (não coube no arquivo de teste de 5 GB; na eMMC sobra espaço). A
+imagem foi inspecionada item a item:
+- flag de primeiro uso presente; senhas de `big` e root bloqueadas;
+- sudoers `440 root`, sem a regra de desenvolvimento; `visudo -c` OK;
+- os 4 pacotes `bigforlinx-*` instalados do repositório local;
+- os 3 módulos DKMS compilados dentro da imagem;
+- softdep do VOP; DTB pertencente ao pacote;
+- serviços habilitados; `graphical.target`; locale pt_BR; teclado ABNT2;
+- zram `lzo-rle`; nenhuma chave SSH sem `-k`.
+
+Bugs que só apareceram rodando o build de verdade (todos corrigidos):
+1. **`--overwrite` não resolve dois pacotes da mesma transação** (`libretro-core-info` × `libretro-pcsx-rearmed`): o segundo vai numa transação própria, dentro da imagem.
+2. `--hookdir` apontava para um diretório inexistente: a segunda transação agora roda com `arch-chroot`.
+3. O `arch-chroot` monta um tmpfs novo em `/tmp`: a configuração temporária vai em `/var/tmp`.
+4. `gpg-agent` órfão do `pacstrap -K` prendia a imagem após uma falha: `mkrootfs` o encerra ao sair.
+5. **Grave:** o `bigforlinx-boot` calculava o setor do estado de boot dentro da imagem (dispositivo loop, sem início de partição) e gravava `bf_state_lba=0x2b0d78`, um setor de **outra partição da eMMC**, que o U-Boot **escreve** numa atualização de kernel. Agora o setor só é calculado numa partição eMMC real. Sem isso, não existe `bootstate.env`, e o U-Boot não grava nada até o primeiro boot no aparelho, quando o serviço de confirmação o recalcula. Verificado: mesmo valor de antes na placa (`0x319a080`) e arquivo removido na imagem.
+6. O `[aur]` padrão do Arch Linux ARM gerava avisos sem banco de dados: desativado na imagem.
+
+Requisito para o futuro instalador: o `ROOT=PARTUUID=...` de
+`/etc/bigforlinx/boot.conf` é o desta placa. O instalador precisa gravar o
+PARTUUID da partição de destino (e rodar `bigforlinx-boot extlinux`).
 
 ### Memória do modo Gaming: análise
 

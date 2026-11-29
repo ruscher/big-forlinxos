@@ -54,7 +54,13 @@ done
 log "profiles: $PROFILES (${#PKGS[@]} packages)"
 
 CONF=$(mktemp)
-trap 'rm -f "$CONF"' EXIT
+cleanup() {
+	rm -f "$CONF"
+	# pacstrap -K starts a gpg-agent inside the target; left running (above
+	# all after a failure) it keeps the target busy and it cannot be unmounted
+	gpgconf --homedir "$TARGET/etc/pacman.d/gnupg" --kill all 2>/dev/null || true
+}
+trap cleanup EXIT
 cp "$HERE/pacman.conf" "$CONF"
 if [[ -n $LOCALREPO ]]; then
 	# The local repository holds Big ForlinxOS packages built with makepkg
@@ -64,8 +70,24 @@ fi
 log "pacstrap"
 # Upstream packaging overlap (same file in two Arch Linux ARM packages):
 #   libretro-core-info and libretro-pcsx-rearmed both ship pcsx_rearmed_libretro.info
+# --overwrite only covers files already on disk, never two packages of the
+# same transaction: install the second package in a transaction of its own.
+LATE=(libretro-pcsx-rearmed)
 OVERWRITE=(--overwrite /usr/share/libretro/info/pcsx_rearmed_libretro.info)
-pacstrap -C "$CONF" -K -c "$TARGET" "${PKGS[@]}" "${OVERWRITE[@]}"
+FIRST=() SECOND=()
+for p in "${PKGS[@]}"; do
+	if [[ " ${LATE[*]} " == *" $p "* ]]; then SECOND+=("$p"); else FIRST+=("$p"); fi
+done
+pacstrap -C "$CONF" -K -c "$TARGET" "${FIRST[@]}"
+if (( ${#SECOND[@]} )); then
+	# inside the new system (its keyring and hooks; arch-chroot mounts a fresh
+	# tmpfs on /tmp, hence /var/tmp) with the build's
+	# repositories, so versions match the first transaction
+	install -m644 "$CONF" "$TARGET/var/tmp/bigforlinx-build-pacman.conf"
+	arch-chroot "$TARGET" pacman --config /var/tmp/bigforlinx-build-pacman.conf -S --noconfirm \
+		--needed --disable-sandbox "${OVERWRITE[@]}" "${SECOND[@]}"
+	rm -f "$TARGET/var/tmp/bigforlinx-build-pacman.conf"
+fi
 install -Dm644 "$HERE/pacman.conf" "$TARGET/usr/share/bigforlinx/pacman.conf.build"
 # Keep the image's NoExtract rules for future updates on the device
 sed -n '/^NoExtract/p' "$HERE/pacman.conf" > "$TARGET/etc/pacman.d/bigforlinx-noextract.conf"

@@ -106,22 +106,39 @@ cmd_snapshot() {
 }
 
 # --- trial state: a 4 KiB pre-allocated file whose first sector U-Boot uses ---
+# Absolute eMMC sector of the state file, as U-Boot ("mmc dev 0") addresses
+# it. U-Boot WRITES this sector: it must only ever be computed on the real
+# eMMC partition. On an image file (loop device), a SD card or anything else
+# there is no valid answer, and a wrong one would overwrite another partition.
 state_lba() {
-	local part start phys
-	part=$(findmnt -no SOURCE --target "$STATE")
-	start=$(cat "/sys/class/block/$(basename "$(readlink -f "$part")")/start")
+	local part dev disk start phys
+	part=$(findmnt -no SOURCE --target "$STATE") || return 1
+	dev=$(basename "$(readlink -f "$part")")
+	[[ -r /sys/class/block/$dev/partition && -r /sys/class/block/$dev/start ]] || return 1
+	disk=$(basename "$(readlink -f "/sys/class/block/$dev/..")")
+	[[ $(cat "/sys/class/block/$disk/device/type" 2>/dev/null) == MMC ]] || return 1
+	start=$(cat "/sys/class/block/$dev/start")
 	phys=$(filefrag -e -b512 "$STATE" | awk '$1 == "0:" {gsub(/\.\./, "", $4); print $4+0}')
-	[[ -n $phys ]] || die "cannot locate $STATE on disk"
+	[[ $start =~ ^[0-9]+$ && $phys =~ ^[0-9]+$ ]] || return 1
 	printf '0x%x\n' $((start + phys))
 }
 
+# Without a trustworthy sector there is no bootstate.env: U-Boot then skips
+# the trial logic (boot.cmd tests bf_state_lba) and never writes anything.
 ensure_state() {
+	local lba
 	mkdir -p "$BF"
 	if [[ ! -s $STATE ]]; then
 		head -c 4096 /dev/zero > "$STATE"
 		sync "$STATE"
 	fi
-	printf 'bf_state_lba=%s\n' "$(state_lba)" | atomic_write "$BF/bootstate.env"
+	if lba=$(state_lba); then
+		printf 'bf_state_lba=%s\n' "$lba" | atomic_write "$BF/bootstate.env"
+	else
+		rm -f "$BF/bootstate.env"
+		msg "not on the eMMC system partition: trial boots disabled until the next boot on the device"
+		return 1
+	fi
 }
 
 state_write() { # 4-char tag
@@ -136,7 +153,10 @@ cmd_arm_trial() {
 	need_root
 	[[ -f $KG/Image ]] || { msg "no known-good kernel yet: not arming a trial"; cmd_extlinux; return 0; }
 	cmd_extlinux >/dev/null
-	ensure_state
+	if ! ensure_state; then
+		msg "WARNING: boot state sector unknown - the new kernel boots WITHOUT the automatic fallback"
+		return 0
+	fi
 	state_write TRY1
 	msg "next boot tries the new kernel once; known-good: $(cat "$KG/release")"
 }
@@ -146,7 +166,7 @@ current_entry() { sed -n 's/.*bigforlinx\.entry=\([^ ]*\).*/\1/p' "${BF_CMDLINE:
 cmd_confirm() {
 	need_root
 	local st entry
-	ensure_state
+	ensure_state || true
 	st=$(state_read)
 	entry=$(current_entry)
 	case $st in
@@ -166,7 +186,7 @@ cmd_confirm() {
 
 cmd_reset() {
 	need_root
-	ensure_state
+	ensure_state || true
 	state_write IDLE
 	rm -f "$STATE_DIR/last-failed-update"
 	msg "trial state cleared; the next boot uses the current kernel"
@@ -177,7 +197,7 @@ cmd_install_script() {
 	mkdir -p "$BF"
 	python3 "$LIB/mkscr.py" /usr/share/bigforlinx/boot/boot.cmd "$BF/boot.scr.new"
 	mv -f "$BF/boot.scr.new" "$BF/boot.scr"
-	ensure_state
+	ensure_state || true
 	msg "boot script installed"
 }
 
