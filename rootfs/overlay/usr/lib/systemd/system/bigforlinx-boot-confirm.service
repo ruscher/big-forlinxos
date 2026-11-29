@@ -1,0 +1,7 @@
+[Unit]
+Description=Big ForlinxOS - confirm a successful boot (kernel update trial)
+ConditionPathExists=/boot/bigforlinx/boot.scr
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/bigforlinx/boot-confirm

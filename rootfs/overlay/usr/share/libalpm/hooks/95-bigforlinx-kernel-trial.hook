@@ -1,0 +1,10 @@
+[Trigger]
+Type = Package
+Operation = Upgrade
+Target = linux-aarch64
+Target = bigforlinx-ok3576c-dtb
+
+[Action]
+Description = Scheduling a one-shot trial boot of the new kernel...
+When = PostTransaction
+Exec = /usr/bin/bigforlinx-boot arm-trial

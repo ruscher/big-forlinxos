@@ -1,0 +1,9 @@
+#!/bin/bash
+# Running the known-good kernel after a failed update: its modules were
+# replaced by the new kernel's; expose the copy kept by the snapshot.
+kver=$(uname -r)
+keep=/var/lib/bigforlinx/boot/modules
+[[ -d /usr/lib/modules/$kver/kernel ]] && exit 0
+[[ $(cat /var/lib/bigforlinx/boot/modules.release 2>/dev/null) == "$kver" ]] || exit 0
+mkdir -p "/usr/lib/modules/$kver"
+exec mount --bind "$keep" "/usr/lib/modules/$kver"

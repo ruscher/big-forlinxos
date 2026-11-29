@@ -1,0 +1,7 @@
+#!/bin/bash
+# A boot counts as good when the system reached a usable state.
+set -u
+state=$(systemctl is-system-running 2>/dev/null)
+case $state in running|degraded) ;; *) echo "boot-confirm: system $state, not confirming"; exit 1 ;; esac
+systemctl is-active -q sshd || { echo "boot-confirm: sshd not active"; exit 1; }
+exec /usr/bin/bigforlinx-boot confirm

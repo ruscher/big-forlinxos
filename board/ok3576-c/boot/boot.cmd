@@ -1,32 +1,40 @@
-# Big ForlinxOS - U-Boot boot selector (Forlinx OK3576-C, vendor U-Boot 2017.09)
+# Big ForlinxOS - trial boot logic, sourced by the second-stage mainline U-Boot
+# (board/ok3576-c/u-boot). Installed as /boot/bigforlinx/boot.scr.
 #
-# Loaded by distro boot from the BFBOOT FAT partition. Implements a one-shot
-# "trial" boot with automatic fallback:
-#   /bftry     present  -> next boot tries /bf/trial.conf once
-#   /bftrying  present  -> the trial did not confirm success: boot stable
-# Linux removes both files after a confirmed good boot (bigforlinx-boot).
-# Normal boots never write to the disk.
+# State: one 512-byte sector inside the pre-allocated file
+# /boot/bigforlinx/bootstate, whose disk address is in bootstate.env. Only
+# that data sector is rewritten here: ext4 metadata never changes.
+#   "TRY1" new kernel installed   -> mark TRY2, boot extlinux.conf (new kernel)
+#   "TRY2" trial not confirmed    -> mark FAIL, boot fallback.conf (known-good)
+#   "FAIL" new kernel failed      -> keep booting fallback.conf
+#   anything else                 -> return; the U-Boot boot command continues
+# Linux clears the state once a boot is confirmed (bigforlinx-boot confirm).
 
-setenv bfdev ${devnum}:${distro_bootpart}
-echo "== Big ForlinxOS boot selector (mmc ${bfdev}) =="
-
-if test -e mmc ${bfdev} /bftrying; then
-	echo "Trial boot was not confirmed: falling back to stable entry"
-else
-	if test -e mmc ${bfdev} /bftry; then
-		mw.b ${scriptaddr} 0x31 1
-		fatwrite mmc ${bfdev} ${scriptaddr} /bftrying 1
-		if test -e mmc ${bfdev} /bftrying; then
-			echo "Trial boot: /bf/trial.conf"
-			sysboot mmc ${bfdev} any ${pxefile_addr_r} /bf/trial.conf
-			echo "Trial entry failed to load"
-		else
-			echo "Could not record trial marker: refusing trial boot"
-		fi
-	fi
+setenv bf_state_lba
+if load mmc 0:8 ${loadaddr} /boot/bigforlinx/bootstate.env; then
+	env import -t ${loadaddr} ${filesize}
 fi
 
-echo "Stable boot: /bf/stable.conf"
-sysboot mmc ${bfdev} any ${pxefile_addr_r} /bf/stable.conf
-echo "Stable entry failed: trying rescue entry"
-sysboot mmc ${bfdev} any ${pxefile_addr_r} /bf/rescue.conf
+if test -n "${bf_state_lba}"; then
+	mmc dev 0
+	mmc read ${loadaddr} ${bf_state_lba} 1
+
+	if itest.l *${loadaddr} == 0x31595254; then
+		echo "Big ForlinxOS: trying the new kernel"
+		mw.l ${loadaddr} 0x32595254 1
+		mmc write ${loadaddr} ${bf_state_lba} 1
+		sysboot mmc 0:8 any ${pxefile_addr_r} /boot/extlinux/extlinux.conf
+	fi
+
+	if itest.l *${loadaddr} == 0x32595254; then
+		echo "Big ForlinxOS: the new kernel did not confirm its boot - using the known-good kernel"
+		mw.l ${loadaddr} 0x4c494146 1
+		mmc write ${loadaddr} ${bf_state_lba} 1
+		sysboot mmc 0:8 any ${pxefile_addr_r} /boot/extlinux/fallback.conf
+	fi
+
+	if itest.l *${loadaddr} == 0x4c494146; then
+		echo "Big ForlinxOS: booting the known-good kernel (last update failed)"
+		sysboot mmc 0:8 any ${pxefile_addr_r} /boot/extlinux/fallback.conf
+	fi
+fi

@@ -1,0 +1,14 @@
+[Unit]
+Description=Big ForlinxOS - kernel modules for the known-good kernel
+DefaultDependencies=no
+After=systemd-remount-fs.service
+Before=systemd-udevd.service systemd-modules-load.service sysinit.target
+ConditionPathExists=/var/lib/bigforlinx/boot/modules/modules.dep
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/bigforlinx/modules-fallback
+RemainAfterExit=yes
+
+[Install]
+WantedBy=sysinit.target

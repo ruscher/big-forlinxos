@@ -1,0 +1,10 @@
+[Trigger]
+Type = Package
+Operation = Upgrade
+Target = linux-aarch64
+Target = bigforlinx-ok3576c-dtb
+
+[Action]
+Description = Keeping the running kernel as the known-good boot entry...
+When = PreTransaction
+Exec = /usr/bin/bigforlinx-boot snapshot

@@ -1,0 +1,10 @@
+[Unit]
+Description=Big ForlinxOS - confirm the boot once startup has finished
+
+[Timer]
+# Runs outside the boot transaction, so "is-system-running" is meaningful.
+OnBootSec=60
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

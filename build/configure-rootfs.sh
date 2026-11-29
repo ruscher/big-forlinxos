@@ -50,13 +50,20 @@ if [[ -f /etc/mkinitcpio.d/linux-aarch64.preset ]]; then
 fi
 
 log "services"
-systemctl enable NetworkManager sshd nftables systemd-timesyncd avahi-daemon bigforlinx-vendor-macs >/dev/null
+systemctl enable NetworkManager sshd nftables systemd-timesyncd avahi-daemon \
+	bigforlinx-vendor-macs bigforlinx-boot-confirm.timer bigforlinx-modules-fallback >/dev/null
 systemctl enable systemd-oomd.service >/dev/null 2>&1 || true
 systemctl disable systemd-networkd systemd-resolved >/dev/null 2>&1 || true
 systemctl mask systemd-networkd-wait-online.service >/dev/null 2>&1 || true
 if has greetd; then systemctl enable greetd >/dev/null; fi
 systemctl set-default multi-user.target >/dev/null
 if has greetd; then systemctl set-default graphical.target >/dev/null; fi
+
+log "boot (second-stage U-Boot trial logic and entries)"
+if [[ -f /boot/Image ]]; then
+	bigforlinx-boot install-script
+	bigforlinx-boot extlinux
+fi
 
 log "journal / misc"
 install -d /var/log/journal
