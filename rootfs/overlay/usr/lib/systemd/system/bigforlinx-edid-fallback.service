@@ -1,0 +1,11 @@
+[Unit]
+Description=Big ForlinxOS fallback EDID for HDMI displays without a readable EDID
+After=systemd-modules-load.service sys-kernel-debug.mount
+Before=greetd.service display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/bigforlinx/edid-fallback
+
+[Install]
+WantedBy=multi-user.target

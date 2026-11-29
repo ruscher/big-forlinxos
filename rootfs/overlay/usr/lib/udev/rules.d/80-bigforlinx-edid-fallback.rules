@@ -1,0 +1,2 @@
+# Re-check the fallback EDID when a display is plugged or unplugged
+ACTION=="change", SUBSYSTEM=="drm", ENV{HOTPLUG}=="1", TAG+="systemd", ENV{SYSTEMD_WANTS}+="bigforlinx-edid-fallback.service"
