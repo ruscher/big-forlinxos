@@ -3,7 +3,8 @@ cage
 greetd
 pyside6
 python-evdev
-moonlight-qt
+# Moonlight built against the V4L2 Request FFmpeg (VPU decoding); replaces moonlight-qt
+bigforlinx-moonlight
 retroarch
 retroarch-assets-ozone
 libretro-core-info

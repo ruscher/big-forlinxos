@@ -43,8 +43,16 @@ Arch Linux ARM para a Forlinx OK3576-C (Rockchip RK3576): streaming de jogos, em
 Em qualquer Arch Linux ARM aarch64 (a própria placa, runner ARM64 ou QEMU):
 
 ```bash
-sudo build/mkrootfs.sh -t /mnt/bfroot -p "base hw-rk3576 gaming desktop" -k ~/.ssh/id_ed25519.pub
+# 1. pacotes próprios (FFmpeg com V4L2 Request, Moonlight, DTB, módulos DKMS)
+#    para o repositório local repo/aarch64 — como usuário comum, nunca root
+build/build-packages.sh
+# 2. rootfs a partir dos perfis + repositório local
+sudo build/mkrootfs.sh -t /mnt/bfroot -p "base hw-rk3576 gaming desktop" \
+    -r "$PWD/repo/aarch64" -k ~/.ssh/id_ed25519.pub
 ```
+
+Sem `-r`, os perfis `hw-rk3576` e `gaming` não resolvem: eles dependem dos
+pacotes `bigforlinx-*`.
 
 Device tree (em qualquer máquina com `dtc` e `cpp`):
 

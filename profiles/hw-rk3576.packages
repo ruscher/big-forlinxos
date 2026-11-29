@@ -16,3 +16,11 @@ pipewire-alsa
 wireplumber
 bluez
 bluez-utils
+# Big ForlinxOS board support (local repository, build/build-packages.sh):
+# device tree; RTC, OTP/thermal and VOP-handover modules (DKMS needs the
+# kernel headers); FFmpeg with the V4L2 Request hwaccel for the VPU
+linux-aarch64-headers
+dkms
+bigforlinx-ok3576c-dtb
+bigforlinx-ok3576c-dkms
+bigforlinx-ffmpeg-v4l2request

@@ -13,3 +13,4 @@ __pycache__/
 .venv/
 *.swp
 board/ok3576-c/dts/out/
+/repo/

@@ -73,8 +73,15 @@ cmd_snapshot() {
 	need_root; load_conf
 	local kver
 	kver=$(uname -r)
-	# only snapshot what is actually running: the files in /boot must match
-	if [[ -f $KG/release && $(cat "$KG/release") == "$kver" ]] && cmp -s "$BOOT/Image" "$KG/Image"; then
+	# After a failed update the system runs the known-good entry while /boot
+	# holds the kernel that failed: never promote that one.
+	if [[ $(current_entry) != current ]]; then
+		msg "running the '$(current_entry)' entry: known-good left unchanged"; return 0
+	fi
+	# only snapshot what is actually running: the files in /boot must match.
+	# The device tree counts too: a DTB-only update is confirmed the same way.
+	if [[ -f $KG/release && $(cat "$KG/release") == "$kver" ]] && cmp -s "$BOOT/Image" "$KG/Image" &&
+		cmp -s "$DTB" "$KG/$(basename "$DTB")"; then
 		msg "known-good already $kver"; return 0
 	fi
 	mkdir -p "$KG.new"
@@ -129,7 +136,7 @@ cmd_arm_trial() {
 	msg "next boot tries the new kernel once; known-good: $(cat "$KG/release")"
 }
 
-current_entry() { sed -n 's/.*bigforlinx\.entry=\([^ ]*\).*/\1/p' /proc/cmdline; }
+current_entry() { sed -n 's/.*bigforlinx\.entry=\([^ ]*\).*/\1/p' "${BF_CMDLINE:-/proc/cmdline}"; }
 
 cmd_confirm() {
 	need_root
