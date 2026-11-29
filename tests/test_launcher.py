@@ -140,6 +140,8 @@ class BootScriptTests(unittest.TestCase):
     def test_rescue_lbas_match_backup_gpt(self):
         cmd = (TOP / "recovery/usb-rescue/rescue.cmd").read_text()
         self.assertIn("mmc write 0x44100000 39cffdf 21", cmd)
+        self.assertIn("mmc dev ${emmc}", cmd)
+        self.assertNotIn("mmc dev 0\n", cmd)
         self.assertEqual(0x39cffdf + 0x21 - 1, 60620800 - 1)
         self.assertIn('test "${filesize}" = "4400"', cmd)
         self.assertEqual(0x4400, 34 * 512)
