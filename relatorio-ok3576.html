@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnóstico OK3576-C</title>
+<style>
+:root{
+  --bg:#f7f7f5;--panel:#ffffff;--ink:#1d1f23;--muted:#5d6470;--line:#e2e4e8;
+  --ok:#1f8a4c;--ok-bg:#e6f4ec;--warn:#a86400;--warn-bg:#fdf1dd;--bad:#c0362c;--bad-bg:#fbe6e4;
+  --info:#2457c5;--info-bg:#e7eefc;--accent:#2457c5;--bar:#2457c5;--code:#f0f1f3;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#14161a;--panel:#1c1f24;--ink:#e7e9ec;--muted:#9aa2ad;--line:#2d323a;
+  --ok:#4cc27e;--ok-bg:#16301f;--warn:#e0a443;--warn-bg:#33270f;--bad:#f0766b;--bad-bg:#3a1a17;
+  --info:#7ea2f2;--info-bg:#18233d;--accent:#7ea2f2;--bar:#7ea2f2;--code:#262a31;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#14161a;--panel:#1c1f24;--ink:#e7e9ec;--muted:#9aa2ad;--line:#2d323a;
+  --ok:#4cc27e;--ok-bg:#16301f;--warn:#e0a443;--warn-bg:#33270f;--bad:#f0766b;--bad-bg:#3a1a17;
+  --info:#7ea2f2;--info-bg:#18233d;--accent:#7ea2f2;--bar:#7ea2f2;--code:#262a31;color-scheme:dark;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding-inline:20px;padding-block:28px 64px}
+header h1{font-size:1.9rem;margin:0 0 4px;letter-spacing:-.01em}
+header p{margin:0;color:var(--muted)}
+nav{margin:20px 0 8px;display:flex;flex-wrap:wrap;gap:6px}
+nav a{font-size:.82rem;color:var(--accent);text-decoration:none;border:1px solid var(--line);background:var(--panel);padding:3px 10px;border-radius:999px}
+nav a:hover{border-color:var(--accent)}
+section{margin-top:36px}
+h2{font-size:1.3rem;margin:0 0 12px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+h3{font-size:1.05rem;margin:22px 0 8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.kpi .v{font-size:1.6rem;font-weight:650;font-variant-numeric:tabular-nums}
+.kpi .l{color:var(--muted);font-size:.85rem}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.03em;background:var(--bg)}
+tr:last-child td{border-bottom:0}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.b{display:inline-block;font-size:.75rem;font-weight:600;padding:1px 8px;border-radius:999px;white-space:nowrap}
+.ok{color:var(--ok);background:var(--ok-bg)}.warn{color:var(--warn);background:var(--warn-bg)}
+.bad{color:var(--bad);background:var(--bad-bg)}.info{color:var(--info);background:var(--info-bg)}
+code{font-family:ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;font-size:.85em;background:var(--code);padding:1px 5px;border-radius:4px}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto;font-size:.82rem;line-height:1.45}
+.callout{border-left:4px solid var(--accent);background:var(--panel);padding:12px 16px;border-radius:0 8px 8px 0;margin:12px 0}
+.callout.bad{border-color:var(--bad)}.callout.ok{border-color:var(--ok)}.callout.warn{border-color:var(--warn)}
+.callout p{margin:4px 0}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;min-width:80px}
+.bar>i{display:block;height:100%;background:var(--bar)}
+.score{display:flex;align-items:center;gap:10px}
+.score .n{font-weight:650;width:2.2em;text-align:right;font-variant-numeric:tabular-nums}
+ul.tight{margin:6px 0;padding-left:20px}ul.tight li{margin:3px 0}
+.muted{color:var(--muted)}
+.two{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+footer{margin-top:48px;color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padding-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Diagnóstico completo — Forlinx OK3576-C</h1>
+  <p>Rockchip RK3576 · Buildroot 2024.02 · Linux 6.1.75 · auditoria de 28/11/2026 · acesso via SSH (root)</p>
+</header>
+
+<nav>
+  <a href="#resumo">Resumo</a><a href="#hardware">Hardware</a><a href="#status">Status dos periféricos</a>
+  <a href="#bench">Benchmarks</a><a href="#seguranca">Segurança</a><a href="#correcoes">Correções aplicadas</a>
+  <a href="#hw-falhas">Falhas de hardware</a><a href="#possivel">O que dá pra fazer</a><a href="#notas">Notas</a>
+  <a href="#cegos">Pontos cegos</a><a href="#roadmap">Roadmap</a><a href="#opiniao">Opinião</a><a href="#limites">Limitações</a>
+</nav>
+
+<!-- ============================================================ -->
+<section id="resumo">
+<h2>1. Resumo executivo</h2>
+<div class="grid">
+  <div class="card kpi"><div class="v">8 núcleos</div><div class="l">4× Cortex‑A72 @ 2,2 GHz + 4× Cortex‑A53 @ 2,0 GHz</div></div>
+  <div class="card kpi"><div class="v">2 GB</div><div class="l">LPDDR4/4x @ 2112 MHz · eMMC 32 GB HS400</div></div>
+  <div class="card kpi"><div class="v">217 FPS</div><div class="l">NPU · MobileNet v1 INT8 (4,6 ms/inferência)</div></div>
+  <div class="card kpi"><div class="v">136 fps</div><div class="l">Decodificação 4K H.265 por hardware</div></div>
+  <div class="card kpi"><div class="v">940 Mbit/s</div><div class="l">Ethernet medida, nos dois sentidos</div></div>
+  <div class="card kpi"><div class="v">62 °C</div><div class="l">Pico com 8 núcleos a 100% por 60 s, sem throttling</div></div>
+</div>
+
+<div class="callout bad">
+<p><strong>Achado mais grave:</strong> a placa veio de fábrica com uma <strong>execução remota de comandos como root, sem senha</strong>. Qualquer equipamento da rede podia rodar comandos com <code>http://IP/execute-command.php?command=…</code>. Confirmei com <code>id</code>, que retornou <code>uid=0(root)</code>. Além disso, o ADB respondia por TCP na porta 5555 com shell root sem autenticação, havia FTP anônimo e nenhum firewall.</p>
+<p><strong>Status:</strong> <span class="b ok">corrigido e validado após reboot</span>. Agora só o SSH (porta 22) aceita conexões da rede.</p>
+</div>
+
+<div class="callout warn">
+<p><strong>Periféricos que não respondem:</strong> o módulo Wi‑Fi/Bluetooth (Marvell 88W8987), o codec de áudio NAU8822, o touchscreen, o IMU (ICM42607) e as câmeras não respondem nos barramentos. Escaneei o barramento e forcei a reinicialização do controlador SDIO, e continuaram mudos. Então é ausência física, falta de alimentação ou defeito, não problema de software. Isso exige verificação na bancada (seção 7).</p>
+</div>
+
+<p>O SoC, a memória, o armazenamento, a GPU, a NPU, a VPU, a Ethernet, os dois CAN‑FD, o HDMI, o USB 3.0, o RTC e a térmica estão <strong>funcionais e com desempenho dentro do esperado</strong>. O sistema operacional é a imagem de demonstração da Forlinx. Ela serve para avaliar a placa, mas não para produção: tem serviços de demo expostos, nenhum mecanismo de atualização, logs só em RAM, nem Python nem containers.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="hardware">
+<h2>2. Identidade do hardware</h2>
+<div class="tbl"><table>
+<tr><th>Item</th><th>Valor medido</th><th>Fonte</th></tr>
+<tr><td>Placa</td><td>Forlinx OK3576-C (SoM FET3576 + carrier OK3576)</td><td><code>/proc/device-tree/model</code></td></tr>
+<tr><td>SoC</td><td>Rockchip RK3576 (8 nm)</td><td>compatible <code>rockchip,rk3576</code></td></tr>
+<tr><td>CPU grande</td><td>4× Cortex‑A72 (0xd08), 408 MHz–2,208 GHz, capacity 1024</td><td>cpufreq policy4</td></tr>
+<tr><td>CPU pequeno</td><td>4× Cortex‑A53 (0xd03), 408 MHz–2,016 GHz, capacity 442</td><td>cpufreq policy0</td></tr>
+<tr><td>Governador</td><td>schedutil (CPU) · rknpu_ondemand (NPU) · simple_ondemand (GPU) · dmc_ondemand (DDR)</td><td>sysfs</td></tr>
+<tr><td>GPU</td><td>ARM Mali‑G52 MC3 (r1p0), até 900 MHz, OpenGL ES 3.2 (blob userspace g13p0, kbase g21p0)</td><td>glmark2, dmesg</td></tr>
+<tr><td>NPU</td><td>RKNPU 6 TOPS (INT8), até 950 MHz · driver 0.9.7 · librknnrt 2.0.0b0</td><td>debugfs, lib</td></tr>
+<tr><td>VPU</td><td>Rockchip MPP: H.264/H.265/VP9/AV1 decode, H.264/H.265/JPEG encode</td><td>GStreamer rockchipmpp</td></tr>
+<tr><td>RAM</td><td>2 GB (1955 MiB utilizáveis), DDR @ 2112 MHz, CMA 16 MiB</td><td>meminfo, devfreq</td></tr>
+<tr><td>Armazenamento</td><td>eMMC 32 GB (ID fab. 0xD6, modelo A3A55B, 12/2023), HS400 Enhanced Strobe, 8 bits, 200 MHz · desgaste 0–10%</td><td><code>/sys/block/mmcblk0/device</code></td></tr>
+<tr><td>Partições</td><td>uboot · misc · boot (64M) · recovery (256M) · backup · rootfs (14G, ext4) · oem (128M) · userdata (14G)</td><td>by-name</td></tr>
+<tr><td>Firmware de boot</td><td>DDR v1.05 · BL31 v1.09 · BL32 (OP‑TEE) v1.02 · U‑Boot 14/08/2024 · <em>verifiedbootstate=orange</em> (boot desbloqueado)</td><td>cmdline</td></tr>
+<tr><td>PMIC</td><td>Rockchip RK806</td><td>i2c‑1 0x23</td></tr>
+<tr><td>Rede</td><td>2× GbE (stmmac/GMAC, PHY externo, PTP/IEEE‑1588 em <code>/dev/ptp0</code> e <code>/dev/ptp1</code>)</td><td>ethtool</td></tr>
+<tr><td>Barramento de campo</td><td>2× CAN‑FD (rk3576_canfd)</td><td>ip -d link</td></tr>
+<tr><td>Vídeo</td><td>HDMI (1080p ativo), DisplayPort (via USB‑C), MIPI DSI (1024×600), Writeback</td><td>DRM</td></tr>
+<tr><td>USB</td><td>xHCI USB 3.0 + 2.0 (hub Cypress 04b4:6500/6502), USB‑C com FUSB302 (PD/OTG/DP alt), gadget ADB</td><td>lsusb</td></tr>
+<tr><td>Outros</td><td>RTC Epson RX8010 com bateria (OK), watchdog HW, TRNG, OP‑TEE (<code>/dev/tee0</code>), SARADC 8 canais, PWM, expansor GPIO PCAL6524, UARTs ttyS4/5/6, PCIe 2.1 (sem placa), slot SD (vazio)</td><td>sysfs</td></tr>
+</table></div>
+</section>
+
+<!-- ============================================================ -->
+<section id="status">
+<h2>3. Status de cada subsistema</h2>
+<div class="tbl"><table>
+<tr><th>Subsistema</th><th>Estado</th><th>Evidência</th></tr>
+<tr><td>CPU (8 núcleos, DVFS)</td><td><span class="b ok">OK</span></td><td>stress-ng 60 s nos 8 núcleos, sem erro e sem throttling</td></tr>
+<tr><td>RAM</td><td><span class="b ok">OK</span></td><td>memtester 256 MB, 1 ciclo completo, 0 falhas · banda ~15 GB/s escrita</td></tr>
+<tr><td>eMMC</td><td><span class="b ok">OK</span></td><td>HS400ES, 201 MB/s escrita / 307 MB/s leitura, vida útil 0–10%</td></tr>
+<tr><td>GPU Mali‑G52</td><td><span class="b ok">OK</span></td><td>glmark2‑es2‑wayland score 996</td></tr>
+<tr><td>NPU</td><td><span class="b ok">OK</span></td><td>rknn_common_test: top‑1 correto (classe 156, 93,5%)</td></tr>
+<tr><td>VPU decode / encode</td><td><span class="b ok">OK</span></td><td>GStreamer mppvideodec + mpi_enc_test</td></tr>
+<tr><td>eth1</td><td><span class="b ok">OK</span></td><td>1000 Mb/s full, ~940 Mbit/s medidos nos dois sentidos</td></tr>
+<tr><td>eth0</td><td><span class="b info">sem cabo</span></td><td>PHY detectado, "Link detected: no", não testado</td></tr>
+<tr><td>CAN0 / CAN1</td><td><span class="b ok">OK (loopback)</span></td><td>quadros clássico + FD 16 bytes @ 500k/2M ecoados nas duas interfaces. Transceptor físico não testado</td></tr>
+<tr><td>HDMI</td><td><span class="b ok">OK</span></td><td>1920×1080 ativo. Avisos "failed to get edid" no boot (veja seção 7)</td></tr>
+<tr><td>USB 3.0 / 2.0</td><td><span class="b ok">OK</span></td><td>teclado e mouse enumerados via hub</td></tr>
+<tr><td>RTC RX8010</td><td><span class="b ok">OK (após correção)</span></td><td>Estava sem hora válida (1970). Após o NTP gravar a hora, ela foi mantida no reboot, então a bateria está OK</td></tr>
+<tr><td>Térmica (6 zonas)</td><td><span class="b ok">OK</span></td><td>~40 °C em repouso, 62 °C no pico</td></tr>
+<tr><td>Wi‑Fi/BT 88W8987 (SDIO)</td><td><span class="b bad">não responde</span></td><td>mmc2 tenta 400→187 kHz e não encontra cartão, mesmo após rebind do controlador</td></tr>
+<tr><td>Codec áudio NAU8822</td><td><span class="b bad">não responde</span></td><td>"Failed to issue reset: -110". i2cdetect sem 0x1a e com timeout no barramento i2c‑5</td></tr>
+<tr><td>Touch FT5x06 (DSI)</td><td><span class="b warn">ausente</span></td><td>0x38 ausente no i2c‑2. Provavelmente não há LCD conectado</td></tr>
+<tr><td>IMU ICM42607</td><td><span class="b warn">ausente</span></td><td>0x68 ausente no i2c‑7</td></tr>
+<tr><td>Câmeras (OV5645 ×4, OV13855)</td><td><span class="b warn">não conectadas</span></td><td>timeouts de I2C. As regulators MIPI‑CSI estão desligadas</td></tr>
+<tr><td>PCIe / M.2</td><td><span class="b info">vazio</span></td><td>"PCIe Link Fail" e ~5 s de espera no boot</td></tr>
+<tr><td>Áudio disponível</td><td><span class="b info">só HDMI/DP</span></td><td><code>aplay -l</code> mostra apenas rockchip‑hdmi e rockchip‑dp0</td></tr>
+</table></div>
+</section>
+
+<!-- ============================================================ -->
+<section id="bench">
+<h2>4. Benchmarks (medições reais nesta placa)</h2>
+<div class="tbl"><table>
+<tr><th>Teste</th><th>Resultado</th><th style="width:30%">Relativo</th><th>Ferramenta</th></tr>
+<tr><td>CPU 1 núcleo A53</td><td class="num">19,4 bogo‑ops/s</td><td><div class="bar"><i style="width:12%"></i></div></td><td>stress-ng matrixprod</td></tr>
+<tr><td>CPU 1 núcleo A72</td><td class="num">30,4 bogo‑ops/s</td><td><div class="bar"><i style="width:18%"></i></div></td><td>stress-ng matrixprod</td></tr>
+<tr><td>CPU 8 núcleos</td><td class="num">166,6 bogo‑ops/s</td><td><div class="bar"><i style="width:100%"></i></div></td><td>stress-ng 60 s</td></tr>
+<tr><td>RAM escrita</td><td class="num">~15,3 GB/s</td><td><div class="bar"><i style="width:100%"></i></div></td><td>stress-ng memrate</td></tr>
+<tr><td>RAM leitura</td><td class="num">~8,6 GB/s</td><td><div class="bar"><i style="width:56%"></i></div></td><td>stress-ng memrate</td></tr>
+<tr><td>eMMC escrita sequencial</td><td class="num">201 MB/s</td><td><div class="bar"><i style="width:65%"></i></div></td><td>dd 512 MB, fsync</td></tr>
+<tr><td>eMMC leitura sequencial</td><td class="num">307 MB/s</td><td><div class="bar"><i style="width:100%"></i></div></td><td>dd, cache limpo</td></tr>
+<tr><td>eMMC leitura 4K aleatória QD1</td><td class="num">11,4 MB/s (~2,8k IOPS)</td><td><div class="bar"><i style="width:4%"></i></div></td><td>dd O_DIRECT</td></tr>
+<tr><td>NPU MobileNet v1</td><td class="num">217 FPS · 4,6 ms</td><td><div class="bar"><i style="width:100%"></i></div></td><td>rknn_common_test</td></tr>
+<tr><td>Decode 4K60 H.265</td><td class="num">~136 fps</td><td><div class="bar"><i style="width:100%"></i></div></td><td>gst mppvideodec</td></tr>
+<tr><td>Decode 4K60 H.264</td><td class="num">~97 fps</td><td><div class="bar"><i style="width:71%"></i></div></td><td>gst mppvideodec</td></tr>
+<tr><td>Decode 1080p60 VP9</td><td class="num">~695 fps</td><td><div class="bar"><i style="width:100%"></i></div></td><td>gst mppvideodec</td></tr>
+<tr><td>Encode 1080p H.264</td><td class="num">≥79 fps</td><td><div class="bar"><i style="width:58%"></i></div></td><td>mpi_enc_test*</td></tr>
+<tr><td>Encode 1080p H.265</td><td class="num">≥67 fps</td><td><div class="bar"><i style="width:49%"></i></div></td><td>mpi_enc_test*</td></tr>
+<tr><td>Encode 4K H.264 / H.265</td><td class="num">≥22 / ≥17 fps</td><td><div class="bar"><i style="width:16%"></i></div></td><td>mpi_enc_test*</td></tr>
+<tr><td>GPU glmark2 (1280×720)</td><td class="num">score 996</td><td><div class="bar"><i style="width:100%"></i></div></td><td>glmark2-es2-wayland</td></tr>
+<tr><td>Ethernet placa → PC</td><td class="num">117 MB/s (936 Mbit/s)</td><td><div class="bar"><i style="width:99%"></i></div></td><td>HTTP 300 MB</td></tr>
+<tr><td>Ethernet PC → placa</td><td class="num">118 MB/s (947 Mbit/s)</td><td><div class="bar"><i style="width:100%"></i></div></td><td>TCP 300 MB</td></tr>
+<tr><td>Boot até SSH</td><td class="num">~23 s</td><td></td><td>reboot cronometrado</td></tr>
+<tr><td>RAM em repouso (com GUI)</td><td class="num">241 MiB usados de 1955</td><td><div class="bar"><i style="width:12%"></i></div></td><td>free</td></tr>
+</table></div>
+<p class="muted">* O <code>mpi_enc_test</code> gera o quadro de teste na CPU, então os números de encode são <strong>limite inferior</strong>. O encoder em si é mais rápido. Com <code>videotestsrc</code> no GStreamer o gargalo foi a CPU (~35 fps), não a VPU. As barras comparam valores dentro do mesmo grupo de teste.</p>
+<p class="muted">Térmica sob carga total: 51 → 62 °C em 60 s nos núcleos grandes, sem queda de frequência (2,208 GHz mantidos). Para carga contínua em gabinete fechado, ainda vale um teste de 30 min ou mais com dissipador.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="seguranca">
+<h2>5. Segurança — antes e depois</h2>
+<div class="tbl"><table>
+<tr><th>#</th><th>Problema encontrado</th><th>Gravidade</th><th>Antes</th><th>Depois</th></tr>
+<tr><td>S1</td><td><code>execute-command.php</code> roda <code>shell_exec($_GET['command'])</code> como root, aberto na LAN (lighttpd em 0.0.0.0:80, rodando como root)</td><td><span class="b bad">P0 crítica</span></td><td>RCE confirmado (<code>uid=0</code>)</td><td>lighttpd escuta só em 127.0.0.1. A GUI local continua funcionando. Acesso pela LAN recusado</td></tr>
+<tr><td>S2</td><td>ADB por TCP :5555 → shell root sem autenticação</td><td><span class="b bad">P0 crítica</span></td><td>porta 5555 aberta</td><td>ADB só via USB. Porta fechada</td></tr>
+<tr><td>S3</td><td>FTP anônimo (vsftpd :21, texto puro)</td><td><span class="b warn">P1</span></td><td>aberto</td><td>vsftpd desativado e <code>anonymous_enable=NO</code>. Use SFTP (já disponível via dropbear + gesftpserver)</td></tr>
+<tr><td>S4</td><td>Hash da senha root em MD5‑crypt (<code>$1$</code>)</td><td><span class="b warn">P1</span></td><td>MD5</td><td>SHA‑512 (<code>$6$</code>) com a mesma senha. Login validado</td></tr>
+<tr><td>S5</td><td>dnsmasq escutando DNS em 0.0.0.0:53 sem uso</td><td><span class="b warn">P2</span></td><td>DNS aberto na LAN</td><td><code>bind-dynamic</code>: só escuta quando 10.201.126.1 existir (modo hotspot)</td></tr>
+<tr><td>S6</td><td>Arquivo de swap do vim (<code>.execute_command.sh.swp</code>) dentro do webroot</td><td><span class="b info">P3</span></td><td>exposto</td><td>removido</td></tr>
+<tr><td>S7</td><td>Firewall vazio (todas as políticas em ACCEPT)</td><td><span class="b warn">P2</span></td><td>—</td><td><span class="b warn">pendente</span>: com só a porta 22 aberta o risco caiu. Veja o roadmap R‑05</td></tr>
+<tr><td>S8</td><td>Login root por senha via SSH. A senha foi compartilhada nesta conversa</td><td><span class="b warn">P1</span></td><td>—</td><td><span class="b warn">pendente</span>: <strong>troque a senha</strong> e passe a usar chave SSH (decisão sua)</td></tr>
+<tr><td>S9</td><td>Navegador demo (QtWebEngine/Chromium 87) roda como root com <code>--no-sandbox</code></td><td><span class="b warn">P2</span></td><td>—</td><td><span class="b warn">pendente</span>: é a demo da Forlinx. Remover em imagem de produção</td></tr>
+<tr><td>S10</td><td>Boot não verificado (<code>verifiedbootstate=orange</code>), sem secure boot</td><td><span class="b info">P3</span></td><td>—</td><td>recomendação para produto (R‑12)</td></tr>
+<tr><td>S11</td><td>Ganchos de teste da Rockchip (<code>S99-auto-reboot</code> executa scripts de <code>/userdata</code> se existirem)</td><td><span class="b info">P3</span></td><td>inativo</td><td>remover em imagem de produção</td></tr>
+</table></div>
+<p><strong>Portas de rede expostas:</strong> antes eram <code>21 (FTP) · 22 (SSH) · 53 (DNS) · 80 (HTTP/RCE) · 5555 (ADB)</code>. Agora é só <code>22 (SSH)</code>. O socket DHCP 0.0.0.0:67 do dnsmasq continua, mas só atende a faixa 10.201.126.x, que não existe em nenhuma interface.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="correcoes">
+<h2>6. Todas as correções aplicadas (com rollback)</h2>
+<div class="tbl"><table>
+<tr><th>#</th><th>Correção</th><th>Arquivo</th><th>Validação</th></tr>
+<tr><td>C1</td><td>lighttpd: <code>server.bind = "127.0.0.1"</code></td><td>/etc/lighttpd/lighttpd.conf</td><td>curl da LAN recusado. wget local retorna a GUI. Persistiu no reboot</td></tr>
+<tr><td>C2</td><td>lighttpd: access log desativado. O navegador demo consulta o servidor 1×/s e o log crescia ~22 MB/dia em tmpfs (RAM): ~660 MB em 30 dias numa placa de 2 GB</td><td>/etc/lighttpd/lighttpd.conf</td><td>sem <code>lighttpd-access.log</code> após o boot</td></tr>
+<tr><td>C3</td><td>ADB TCP desativado (USB mantido)</td><td>/etc/profile.d/adbd.sh</td><td>adbd sem <code>ADB_TCP_PORT</code>. Porta 5555 fechada</td></tr>
+<tr><td>C4</td><td>vsftpd desativado e anônimo desligado</td><td>/etc/init.d.disabled/S70vsftpd, /etc/vsftpd.conf</td><td>porta 21 fechada</td></tr>
+<tr><td>C5</td><td>OpenSSH <code>S50sshd</code> desativado. Era um servidor duplicado que falhava no boot porque o dropbear já ocupa a porta 22</td><td>/etc/init.d.disabled/S50sshd</td><td>dropbear segue servindo SSH e SFTP</td></tr>
+<tr><td>C6</td><td>Senha root re‑hasheada em SHA‑512</td><td>/etc/shadow</td><td>novo login OK, prefixo <code>$6$</code></td></tr>
+<tr><td>C7</td><td>dnsmasq <code>bind-dynamic</code></td><td>/etc/dnsmasq.conf</td><td><code>dnsmasq --test</code> OK. Porta 53 fechada</td></tr>
+<tr><td>C8</td><td><strong>Rota padrão quebrada:</strong> eth0 (IP fixo .149, sem cabo) e eth1 (DHCP .188) estão na mesma sub‑rede, as duas com gateway. O kernel usava a rota da interface sem link. Resultado: <strong>50% de perda de pacotes</strong> para a internet, DNS falhando no boot e relógio errado. Correção: <code>ignore_routes_with_linkdown=1</code></td><td>/etc/sysctl.d/90-claude-audit.conf</td><td>ping 8.8.8.8: 50% → 0% de perda</td></tr>
+<tr><td>C9</td><td><strong>Relógio em 1970 por ~25 min após cada boot:</strong> o chrony só tinha <code>pool.ntp.org</code> e o DNS falhava no boot (C8). Correção: NTP.br + fallback por IP (a.st1 / e.st1.ntp.br) + <code>makestep 1.0 -1</code></td><td>/etc/chrony.conf</td><td>sincronizado em menos de 40 s após o boot, stratum 1. RTC passou a guardar a hora</td></tr>
+<tr><td>C10</td><td>Swap zram de 978 MiB (zstd) + <code>vm.swappiness=100</code>. A placa tem só 2 GB e o QtWebEngine é pesado. Isso evita o OOM‑killer</td><td>/etc/init.d/S03zram</td><td><code>/proc/swaps</code> mostra zram0 após o reboot</td></tr>
+</table></div>
+<div class="callout ok">
+<p><strong>Backup e rollback no próprio dispositivo:</strong> <code>/userdata/claude-backup-20261128/</code>. Lá estão <code>configs-originais.tar.gz</code> (todos os arquivos originais) e <code>ROLLBACK.sh</code>, que restaura tudo. Para desfazer: <code>sh /userdata/claude-backup-20261128/ROLLBACK.sh &amp;&amp; reboot</code>. Para reativar só o ADB por rede, descomente a linha em <code>/etc/profile.d/adbd.sh</code>.</p>
+</div>
+<p class="muted">Ciclo de validação: corrigir → reiniciar a placa → reverificar portas, rotas, NTP, RTC, zram, GUI e logs. Duas correções (dnsmasq e chrony) falharam na primeira tentativa por comentário na mesma linha da diretiva, que esses programas não aceitam. Foram corrigidas e revalidadas antes do reboot.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="hw-falhas">
+<h2>7. O que não dá pra corrigir por software (exige bancada)</h2>
+<div class="tbl"><table>
+<tr><th>Item</th><th>Diagnóstico</th><th>Próximo passo físico</th></tr>
+<tr><td>Wi‑Fi/BT 88W8987</td><td>O controlador SDIO (mmc2) não recebe resposta em nenhuma frequência, nem após o rebind. Os drivers <code>mlan.ko</code>/<code>moal.ko</code> e o firmware <code>sdiouart8987_combo_v0.bin</code> estão presentes, então o software está pronto.</td><td>Confirmar se a sua variante do kit tem o módulo soldado (algumas vêm sem Wi‑Fi). Medir VCC do módulo e o pino de reset (GPIO1_C6 / gpio‑54). Como alternativa, usar Wi‑Fi USB ou um módulo M.2/PCIe.</td></tr>
+<tr><td>Áudio NAU8822</td><td>Timeout no reset (‑110) e i2c‑5 lento/travado durante o scan. As câmeras no mesmo barramento também dão timeout.</td><td>Medir pull‑ups e alimentação do i2c‑5. Ver se há algum conector de câmera mal encaixado puxando o barramento. Enquanto isso, o áudio sai pelo HDMI/DP, ou por placa de som USB.</td></tr>
+<tr><td>Touch / LCD DSI</td><td>DSI sempre aparece "connected" (o painel é fixo no device tree), mas o touch 0x38 não responde.</td><td>Se não há LCD conectado, é esperado. Se há, conferir o flat cable do touch.</td></tr>
+<tr><td>IMU ICM42607</td><td>0x68 ausente, e não há driver vinculado.</td><td>Verificar se o componente existe nesta revisão da carrier.</td></tr>
+<tr><td>HDMI "failed to get edid"</td><td>Sete tentativas no boot. Depois o modo 1080p é usado normalmente.</td><td>Testar outro cabo ou monitor. Adaptadores e KVMs costumam atrasar o DDC.</td></tr>
+<tr><td>Ruído no dmesg</td><td>~195 linhas de erro por boot vêm de periféricos declarados no device tree e não conectados (câmeras, PCIe, codec, touch). Isso adiciona ~5 s ao boot por causa do PCIe.</td><td>Device tree próprio com só o que existe na sua montagem (R‑08).</td></tr>
+</table></div>
+</section>
+
+<!-- ============================================================ -->
+<section id="possivel">
+<h2>8. Tudo o que é possível fazer com esta placa</h2>
+<div class="two">
+<div class="card"><h3 style="margin-top:0">Visão computacional e IA na borda</h3>
+<ul class="tight">
+<li>Detecção de objetos (YOLOv5/v8/v11 INT8) em tempo real, com NPU de 6 TOPS. A MobileNet roda a 217 FPS.</li>
+<li>Pipeline completo em hardware: câmera MIPI → ISP (rkaiq) → RGA → NPU → encoder H.265 → RTSP.</li>
+<li>LLMs pequenos (Qwen 0.5–1.5B, TinyLlama) com RKLLM. Com 2 GB o limite prático fica em ~1,5B em W4A16.</li>
+<li>OCR, reconhecimento facial, leitura de placas, inspeção de qualidade em linha de produção.</li>
+</ul></div>
+<div class="card"><h3 style="margin-top:0">Vídeo e multimídia</h3>
+<ul class="tight">
+<li>NVR/DVR: decodifica ~2 fluxos 4K60 H.265 ou mais de 8 fluxos 1080p ao mesmo tempo.</li>
+<li>Digital signage / kiosk em 4K com HDMI + DSI (dois displays).</li>
+<li>Transcodificação e streaming (GStreamer + MPP, ffmpeg).</li>
+<li>Thin client, painel HMI com Qt5/QML ou Wayland.</li>
+</ul></div>
+<div class="card"><h3 style="margin-top:0">Indústria e automação</h3>
+<ul class="tight">
+<li>Gateway CAN‑FD duplo: automotivo, J1939, CANopen, máquinas agrícolas.</li>
+<li>Duas portas GbE com PTP (IEEE‑1588), para sincronização de tempo e gateway OT/IT.</li>
+<li>Modbus RTU/TCP nas UARTs, aquisição analógica no SARADC de 8 canais, PWM, GPIO.</li>
+<li>Edge computing com MQTT, Node‑RED e banco local (SQLite já instalado).</li>
+</ul></div>
+<div class="card"><h3 style="margin-top:0">Rede e conectividade</h3>
+<ul class="tight">
+<li>Roteador/firewall de duas portas, VPN e hotspot (o dnsmasq já está configurado para 10.201.126.0/24).</li>
+<li>Modem 4G/5G em M.2 (há GPIO <code>5g-pwr</code>, <code>quectel-CM</code> e driver QMI no kernel).</li>
+<li>NVMe/SATA via PCIe 2.1 (driver NVMe presente) para armazenamento rápido.</li>
+<li>USB‑C com DisplayPort alt‑mode, OTG e Power Delivery.</li>
+</ul></div>
+<div class="card"><h3 style="margin-top:0">Desenvolvimento e SO próprio</h3>
+<ul class="tight">
+<li>Base para uma distribuição própria (o diretório de trabalho se chama <em>forlinxos</em>).</li>
+<li>Kernel 6.1 com módulos, cgroups e namespaces. Faltam OverlayFS, veth, bridge e TUN: Docker/Podman exigem recompilar o kernel.</li>
+<li>OP‑TEE e TRNG para armazenar chaves e fazer boot seguro.</li>
+<li>Ferramentas já embarcadas: GStreamer, ffmpeg, Qt 5.15, PHP, SQLite, stress‑ng, iperf3, can‑utils.</li>
+</ul></div>
+<div class="card"><h3 style="margin-top:0">Limites a ter em mente</h3>
+<ul class="tight">
+<li>2 GB de RAM é o principal gargalo para IA generativa e navegadores. Existem versões de 4 e 8 GB do SoM.</li>
+<li>A GPU Mali‑G52 serve para UI e 3D leve, não para jogos pesados ou computação.</li>
+<li>Sem Python na imagem. Instalar exige outra imagem (Debian/Ubuntu da Forlinx) ou rebuild do Buildroot.</li>
+<li>Sem gerenciador de pacotes: tudo vem do build da imagem.</li>
+</ul></div>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="notas">
+<h2>9. Notas de maturidade (0–10)</h2>
+<p class="muted">Avalio a placa com a imagem atual como plataforma para um produto. Notas sem evidência não foram dadas. Os itens que não pude avaliar estão marcados.</p>
+<div class="tbl"><table>
+<tr><th>Categoria</th><th style="width:28%">Nota</th><th>Justificativa / como chegar a 10</th></tr>
+<tr><td>Hardware (o que funciona)</td><td><div class="score"><span class="n">8</span><div class="bar" style="flex:1"><i style="width:80%"></i></div></div></td><td>O núcleo do sistema está impecável. Wi‑Fi e áudio sem resposta tiram pontos. Para 10: resolver a bancada (seção 7).</td></tr>
+<tr><td>Desempenho</td><td><div class="score"><span class="n">8</span><div class="bar" style="flex:1"><i style="width:80%"></i></div></div></td><td>NPU, VPU e rede no limite teórico. Para 10: mais RAM e teste térmico de longa duração com dissipador.</td></tr>
+<tr><td>Segurança (antes)</td><td><div class="score"><span class="n">1</span><div class="bar" style="flex:1"><i style="width:10%"></i></div></div></td><td>RCE root sem autenticação, ADB aberto, FTP anônimo, sem firewall.</td></tr>
+<tr><td>Segurança (agora)</td><td><div class="score"><span class="n">6</span><div class="bar" style="flex:1"><i style="width:60%"></i></div></div></td><td>Só SSH exposto. Para 10: chave SSH sem senha, firewall default‑deny, sem processos de demo como root, secure boot, rootfs somente leitura, atualizações assinadas.</td></tr>
+<tr><td>Estabilidade</td><td><div class="score"><span class="n">7</span><div class="bar" style="flex:1"><i style="width:70%"></i></div></div></td><td>Sem crash, rede e hora corrigidas, zram ativo. Para 10: watchdog alimentado, teste de 72 h, teste de queda de energia.</td></tr>
+<tr><td>Atualização / manutenção</td><td><div class="score"><span class="n">2</span><div class="bar" style="flex:1"><i style="width:20%"></i></div></div></td><td>Imagem de 08/2024, sem OTA e sem pacotes. Para 10: build reprodutível + OTA A/B (RAUC/SWUpdate) com rollback.</td></tr>
+<tr><td>Observabilidade</td><td><div class="score"><span class="n">3</span><div class="bar" style="flex:1"><i style="width:30%"></i></div></div></td><td>Logs só em RAM, perdidos a cada reboot. O ramoops existe, mas não é coletado. Para 10: logs persistentes com limite, pstore coletado, métricas remotas.</td></tr>
+<tr><td>Prontidão para produção</td><td><div class="score"><span class="n">2</span><div class="bar" style="flex:1"><i style="width:20%"></i></div></div></td><td>É uma imagem de avaliação. Para 10: seguir o roadmap das fases 1–4.</td></tr>
+<tr><td>Ambiente de desenvolvimento</td><td><div class="score"><span class="n">5</span><div class="bar" style="flex:1"><i style="width:50%"></i></div></div></td><td>Boas ferramentas multimídia, mas sem Python, git, gcc ou containers.</td></tr>
+<tr><td>Acessibilidade / UX da GUI</td><td><div class="score"><span class="n muted">—</span><div class="bar" style="flex:1"><i style="width:0"></i></div></div></td><td>Não avaliado. Não tive acesso visual à tela. A GUI demo está em chinês (<code>--lang=zh</code>).</td></tr>
+</table></div>
+</section>
+
+<!-- ============================================================ -->
+<section id="cegos">
+<h2>10. Pontos cegos — o que normalmente passa despercebido</h2>
+<ul>
+<li><strong>A placa estava "invadível" por qualquer pessoa da sua rede.</strong> Imagens de demo de fabricante quase sempre vêm assim. Nunca coloque uma placa de avaliação em rede de cliente ou com IP público sem antes rodar o hardening.</li>
+<li><strong>Duas interfaces na mesma sub‑rede</strong> causam ARP flux. O IP .149 de eth0 (sem cabo) só respondia porque eth1 respondia ARP por ele. Se alguém ligar o cabo na eth0, o comportamento muda. Use sub‑redes diferentes ou remova o gateway da eth0.</li>
+<li><strong>Relógio errado quebra TLS, certificados, logs e bancos de dados.</strong> Por 25 minutos a cada boot, qualquer HTTPS falharia. O problema já está resolvido, mas o seu software deve tolerar um relógio inválido no início.</li>
+<li><strong>Logs em tmpfs consomem RAM.</strong> O access log enchia a RAM aos poucos, e um bug assim só aparece após semanas em campo.</li>
+<li><strong>Queda de energia no eMMC:</strong> o rootfs ext4 é montado <code>rw</code>. Em produto, prefira rootfs somente leitura com dados em partição separada (já existe <code>/userdata</code>).</li>
+<li><strong>O watchdog de hardware existe, mas ninguém o alimenta.</strong> Se o sistema travar em campo, ele não reinicia sozinho.</li>
+<li><strong>A senha root foi compartilhada em texto.</strong> Trate-a como comprometida.</li>
+<li><strong>A versão de librknnrt é beta</strong> (2.0.0b0). Modelos compilados com outro RKNN‑Toolkit podem não carregar. Fixe as versões de toolkit e runtime juntas.</li>
+<li><strong>O blob da GPU (g13p0) é de geração diferente do kbase (g21p0).</strong> Funciona hoje, mas vale alinhar ao atualizar o BSP.</li>
+</ul>
+</section>
+
+<!-- ============================================================ -->
+<section id="roadmap">
+<h2>11. Roadmap priorizado</h2>
+<div class="tbl"><table>
+<tr><th>ID</th><th>Prioridade</th><th>Tarefa</th><th>Esforço</th><th>Critério de aceite</th></tr>
+<tr><td>R‑01</td><td><span class="b ok">feito</span></td><td>Fechar RCE, ADB TCP, FTP e DNS. Corrigir rota, NTP e log. Adicionar zram.</td><td>—</td><td>validado após reboot</td></tr>
+<tr><td>R‑02</td><td><span class="b bad">P0</span></td><td>Trocar a senha root e instalar chave SSH. Depois, desabilitar login por senha (dropbear <code>-s</code>).</td><td>15 min</td><td>login só por chave</td></tr>
+<tr><td>R‑03</td><td><span class="b bad">P1</span></td><td>Verificação de bancada: Wi‑Fi 88W8987, NAU8822, i2c‑5 (seção 7)</td><td>1–2 h</td><td>periféricos aparecem no i2cdetect e no SDIO</td></tr>
+<tr><td>R‑04</td><td><span class="b bad">P1</span></td><td>Corrigir o design de rede: eth0 em sub‑rede própria ou sem gateway</td><td>15 min</td><td>uma rota default por destino, sem ARP flux</td></tr>
+<tr><td>R‑05</td><td><span class="b warn">P2</span></td><td>Firewall nftables/iptables default‑deny, liberando só a porta 22 (testar com acesso serial de reserva)</td><td>1 h</td><td>nmap da LAN mostra só a porta 22</td></tr>
+<tr><td>R‑06</td><td><span class="b warn">P2</span></td><td>Watchdog: <code>busybox watchdog -t 10 -T 30 /dev/watchdog</code> no boot</td><td>30 min</td><td>travamento forçado faz a placa reiniciar sozinha</td></tr>
+<tr><td>R‑07</td><td><span class="b warn">P2</span></td><td>Logs persistentes com limite em /userdata e coleta do pstore/ramoops</td><td>2 h</td><td>logs sobrevivem ao reboot, com teto de tamanho</td></tr>
+<tr><td>R‑08</td><td><span class="b warn">P2</span></td><td>Device tree próprio: desativar câmeras, PCIe e touch ausentes</td><td>1 dia</td><td>dmesg sem erros, boot ~5 s mais rápido</td></tr>
+<tr><td>R‑09</td><td><span class="b info">P3</span></td><td>Build reprodutível (Buildroot/Yocto a partir do SDK Forlinx) sem a demo, com Python, can‑utils e ferramentas de diagnóstico</td><td>1–2 semanas</td><td>imagem gerada por CI, idêntica a cada build</td></tr>
+<tr><td>R‑10</td><td><span class="b info">P3</span></td><td>OTA A/B com rollback (RAUC ou SWUpdate). As partições <code>recovery</code> e <code>backup</code> já existem</td><td>1–2 semanas</td><td>atualização interrompida volta à versão anterior</td></tr>
+<tr><td>R‑11</td><td><span class="b info">P3</span></td><td>Rootfs somente leitura (squashfs/ext4 ro) e dados em /userdata</td><td>3 dias</td><td>100 cortes de energia sem corrupção</td></tr>
+<tr><td>R‑12</td><td><span class="b info">P4</span></td><td>Secure boot (chaves no OTP do RK3576) + dm‑verity</td><td>1–2 semanas</td><td><code>verifiedbootstate=green</code></td></tr>
+<tr><td>R‑13</td><td><span class="b info">P4</span></td><td>Kernel com OverlayFS, veth, bridge e TUN para Podman/Docker</td><td>2 dias</td><td>container hello‑world roda</td></tr>
+<tr><td>R‑14</td><td><span class="b info">P5</span></td><td>Avaliar Linux mainline (o RK3576 já tem suporte upstream crescente) e PREEMPT_RT para controle em tempo real</td><td>pesquisa</td><td>latência cyclictest &lt; 100 µs</td></tr>
+</table></div>
+</section>
+
+<!-- ============================================================ -->
+<section id="opiniao">
+<h2>12. Minha opinião profissional</h2>
+<div class="card">
+<p><strong>O hardware é bom e honesto. O software de fábrica não é base para nada além de avaliação.</strong> O RK3576 entrega desempenho de NPU e VPU que há poucos anos exigia chips bem mais caros, e esta placa específica mede o que promete onde funciona. O risco do projeto não está no silício. Está em herdar a imagem demo: serviços root expostos, sem atualização, sem logs e sem device tree ajustado.</p>
+<p><strong>Se este projeto fosse meu (e o nome "forlinxos" sugere que você quer um SO próprio):</strong></p>
+<ol>
+<li><strong>Agora:</strong> trocar a senha, ir para chave SSH e resolver a bancada do Wi‑Fi e do áudio. Antes de investir em software, quero saber se estou numa placa íntegra.</li>
+<li><strong>Não</strong> evoluiria esta imagem à mão. Mudanças manuais em <code>/etc</code> não se reproduzem. Tudo o que fiz hoje deve virar overlay/patch num build Buildroot ou Yocto versionado em git, com CI.</li>
+<li>Manteria Buildroot se o produto for um appliance fechado (boot rápido, imagem pequena). Escolheria Yocto, ou Debian da Forlinx para prototipar, se precisar de pacotes e Python.</li>
+<li>Investiria cedo em <strong>OTA A/B + rootfs somente leitura + watchdog</strong>. É o trio que separa um protótipo de um produto que sobrevive em campo.</li>
+<li>Removeria: matrix‑gui/lighttpd/PHP, matrix‑browser, vsftpd, ganchos do rockchip‑test e o gadget ADB em produção.</li>
+</ol>
+<p><strong>As cinco melhorias que eu escolheria:</strong> (1) chave SSH + firewall; (2) build reprodutível com DT próprio; (3) OTA A/B; (4) rootfs somente leitura + watchdog; (5) pipeline de IA de referência (câmera → NPU → RTSP) como demonstração de valor.</p>
+<p><strong>Recomendação mais importante:</strong> trate qualquer placa de avaliação como comprometida até ser endurecida. Coloque o hardening no processo de build, não num checklist manual.</p>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="limites">
+<h2>13. Limitações desta auditoria</h2>
+<ul>
+<li>Não tive acesso físico. Por isso não verifiquei tela, cabos, conectores, transceptores CAN externos, áudio analógico nem consumo elétrico.</li>
+<li>eth0 não foi testada (sem cabo). O teste de CAN foi em loopback interno do controlador.</li>
+<li>O memtester cobriu 256 MB em 1 ciclo. Um teste de RAM completo exige rodar fora do SO (U‑Boot) ou por horas.</li>
+<li>O teste térmico durou 60 s. Comportamento em regime contínuo ou em gabinete não foi medido.</li>
+<li>Não existe código‑fonte local (o diretório do projeto estava vazio), então não houve auditoria de código, git ou CI.</li>
+<li>Os números de encode são limite inferior (veja a seção 4).</li>
+<li>Os periféricos marcados como "não responde" podem estar ausentes por projeto nesta variante do kit. Só a etiqueta ou a nota fiscal do kit confirma.</li>
+</ul>
+</section>
+
+<footer>
+Metodologia: inventário por sysfs/procfs/device tree, análise de dmesg/syslog, scan de I2C/SDIO, benchmarks (stress‑ng, memtester, dd, rknn_common_test, GStreamer/MPP, glmark2, TCP/HTTP), auditoria de serviços e portas, correção, reboot e revalidação. Nenhuma credencial aparece neste relatório.
+</footer>
+</div>
+</body>
+</html>

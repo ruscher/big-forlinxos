@@ -1,0 +1,14 @@
+# Backups, dumps and build output are never versioned
+/backup/
+/out/
+/work/
+*.img
+*.img.zst
+*.img.xz
+*.tar.zst
+*.pkg.tar.*
+!packages/**/PKGBUILD
+__pycache__/
+*.pyc
+.venv/
+*.swp
