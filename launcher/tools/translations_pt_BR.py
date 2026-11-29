@@ -80,6 +80,7 @@ PT_BR = {
     "No videos found": "Nenhum vídeo encontrado",
     "Not connected": "Desconectado",
     "Not installed. Package: %1": "Não instalado. Pacote: %1",
+    "Desktop mode is not installed. Profile: desktop (Xorg + Window Maker)": "O modo Desktop não está instalado. Perfil: desktop (Xorg + Window Maker)",
     "Not paired": "Não pareado",
     "Off": "Desligado",
     "Offline": "Sem rede",

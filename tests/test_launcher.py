@@ -12,8 +12,8 @@ TOP = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOP / "launcher"))
 sys.path.insert(0, str(TOP / "tools"))
 
-from bigforlinx_home import library, remote, systems  # noqa: E402
-import mkscr  # noqa: E402
+import mkscr
+from bigforlinx_home import library, remote, systems
 
 
 class PlatformTests(unittest.TestCase):

@@ -14,7 +14,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PKG = HERE.parent / "bigforlinx_home"
 sys.path.insert(0, str(HERE))
-from translations_pt_BR import PT_BR  # noqa: E402
+from translations_pt_BR import PT_BR
 
 KEEP_SOURCE = {"Small hardware. Big possibilities."}
 

@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from pathlib import Path
 
 HEADER_SPACE = 0x800   # first data blob position, as in the factory image
 ALIGN = 0x200
@@ -60,9 +61,9 @@ def build(fdt: bytes, kernel: bytes, resource: bytes, timestamp: int) -> bytes:
            "\t\t};\n\t};\n};\n")
     with tempfile.TemporaryDirectory() as tmp:
         src, out = os.path.join(tmp, "h.dts"), os.path.join(tmp, "h.dtb")
-        open(src, "w").write(dts)
+        Path(src).write_text(dts)
         subprocess.run(["dtc", "-q", "-I", "dts", "-O", "dtb", "-o", out, src], check=True)
-        header = open(out, "rb").read()
+        header = Path(out).read_bytes()
     if len(header) > HEADER_SPACE:
         sys.exit(f"FIT header too large ({len(header)} bytes)")
     img = bytearray(total)
@@ -80,7 +81,7 @@ def main() -> int:
     ap.add_argument("-o", "--output", required=True)
     a = ap.parse_args()
     ts = int(os.environ.get("SOURCE_DATE_EPOCH", time.time()))
-    rd = lambda p: open(p, "rb").read()  # noqa: E731
+    rd = lambda p: Path(p).read_bytes()
     resource = rd(a.resource)
     if resource[:4] != b"RSCE":
         sys.exit("resource image must start with RSCE")

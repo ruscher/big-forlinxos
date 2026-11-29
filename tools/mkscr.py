@@ -9,6 +9,7 @@ import struct
 import sys
 import time
 import zlib
+from pathlib import Path
 
 IH_MAGIC = 0x27051956
 IH_OS_LINUX, IH_ARCH_ARM64, IH_TYPE_SCRIPT, IH_COMP_NONE = 5, 22, 6, 0
@@ -31,11 +32,11 @@ def main() -> int:
     if len(sys.argv) != 3:
         print(f"usage: {sys.argv[0]} boot.cmd boot.scr", file=sys.stderr)
         return 2
-    src = open(sys.argv[1], "rb").read()
+    src = Path(sys.argv[1]).read_bytes()
     # SOURCE_DATE_EPOCH keeps the output reproducible.
     import os
     ts = int(os.environ.get("SOURCE_DATE_EPOCH", "0")) or None
-    open(sys.argv[2], "wb").write(build(src, timestamp=ts))
+    Path(sys.argv[2]).write_bytes(build(src, timestamp=ts))
     return 0
 
 

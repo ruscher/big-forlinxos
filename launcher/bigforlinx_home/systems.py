@@ -8,9 +8,9 @@ are referenced; availability is checked at runtime, never assumed.
 """
 from __future__ import annotations
 
+import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
-import shutil
 
 LIBRETRO_DIRS = (Path("/usr/lib/libretro"), Path.home() / ".config/retroarch/cores")
 

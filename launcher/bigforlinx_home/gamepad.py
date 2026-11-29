@@ -11,11 +11,10 @@ While a game runs the launcher ignores the pad, except for the exit combo
 """
 from __future__ import annotations
 
-import os
 import threading
 import time
 
-from PySide6.QtCore import Property, QObject, QTimer, Qt, Signal, Slot
+from PySide6.QtCore import Property, QObject, Qt, QTimer, Signal, Slot
 
 try:
     import evdev
@@ -36,7 +35,7 @@ class GamepadInput(QObject):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.game_running = False
-        self._devices: dict[str, "evdev.InputDevice"] = {}
+        self._devices: dict[str, evdev.InputDevice] = {}
         self._names: list[str] = []
         self._held: dict[int, float] = {}
         self._stop = threading.Event()

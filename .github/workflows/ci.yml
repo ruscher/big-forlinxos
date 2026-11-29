@@ -14,7 +14,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            shellcheck device-tree-compiler cpp python3-venv xvfb \
+            shellcheck device-tree-compiler cpp python3-venv xvfb edid-decode \
             libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 \
             libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 libxcb-randr0 \
             libxcb-render-util0 libxcb-image0 fonts-inter qt6-l10n-tools
@@ -24,8 +24,11 @@ jobs:
       - name: Lint (ruff, shellcheck, bash -n)
         run: |
           .venv/bin/ruff check launcher tools tests
-          shellcheck -S warning build/*.sh tools/*.sh \
-            rootfs/overlay/usr/bin/bigforlinx-* rootfs/overlay/usr/lib/bigforlinx/*
+          # only shell scripts (some helpers are Python)
+          scripts=$(grep -lE '^#!.*\b(ba)?sh\b' build/*.sh tools/*.sh \
+            rootfs/overlay/usr/bin/bigforlinx-* rootfs/overlay/usr/lib/bigforlinx/*)
+          shellcheck -S warning $scripts
+          for f in $scripts; do bash -n "$f"; done
 
       - name: Unit tests
         run: .venv/bin/python -m unittest discover -s tests -v
@@ -33,8 +36,18 @@ jobs:
       - name: Translations complete
         run: PATH=/usr/lib/qt6/bin:$PATH .venv/bin/python launcher/tools/i18n.py --check
 
-      - name: Device tree builds
-        run: make -C board/ok3576-c/dts OUT=$PWD/out check
+      - name: Device tree builds, no pin conflicts
+        run: |
+          make -C board/ok3576-c/dts OUT=$PWD/out check
+          python3 tools/check-pinconflicts.py out/rk3576-forlinx-ok3576-c.dtb
+
+      - name: Fallback EDIDs conform (edid-decode --check)
+        run: |
+          for m in 1024x768 1280x720 1920x1080; do
+            python3 tools/mkedid.py out/edid-$m.bin --preferred $m
+            edid-decode --check out/edid-$m.bin > out/edid-$m.txt
+            ! grep -qE '^(Warnings|Failures):' out/edid-$m.txt
+          done
 
       - name: Boot scripts
         run: |

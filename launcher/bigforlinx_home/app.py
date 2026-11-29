@@ -9,8 +9,18 @@ import sys
 import time
 from pathlib import Path
 
-from PySide6.QtCore import (Property, QCoreApplication, QLocale, QObject, QTimer, QTranslator, QUrl, Qt,
-                            Signal, Slot)
+from PySide6.QtCore import (
+    Property,
+    QCoreApplication,
+    QLocale,
+    QObject,
+    Qt,
+    QTimer,
+    QTranslator,
+    QUrl,
+    Signal,
+    Slot,
+)
 from PySide6.QtGui import QGuiApplication, QKeyEvent
 from PySide6.QtQml import QQmlApplicationEngine
 

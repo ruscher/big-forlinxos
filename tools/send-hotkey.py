@@ -30,7 +30,7 @@ while time.monotonic() - t0 < secs:
         print(f"[{time.strftime('%H:%M:%S')}] {txt}", flush=True)
     if time.monotonic() >= next_usb:
         next_usb = time.monotonic() + 1.0
-        usb = subprocess.run(["lsusb", "-d", "2207:"], capture_output=True, text=True).stdout.strip()
+        usb = subprocess.run(["lsusb", "-d", "2207:"], check=False, capture_output=True, text=True).stdout.strip()
         if usb:
             print(f"[{time.strftime('%H:%M:%S')}] USB Rockchip detectado: {usb}", flush=True)
             sys.exit(0)

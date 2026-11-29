@@ -2,8 +2,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Verify a FIT boot image the way the vendor U-Boot will read it:
 every external blob 512-byte aligned and matching its sha256."""
-import hashlib, subprocess, sys, tempfile
-img = open(sys.argv[1], "rb").read()
+import hashlib
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+img = Path(sys.argv[1]).read_bytes()
 with tempfile.NamedTemporaryFile(suffix=".dtb") as t:
     t.write(img[:0x800]); t.flush()
     def get(node, prop, fmt="u"):

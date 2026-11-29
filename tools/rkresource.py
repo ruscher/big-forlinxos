@@ -18,6 +18,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 BLK = 512
 
@@ -25,7 +26,7 @@ BLK = 512
 def parse(data: bytes):
     if data[:4] != b"RSCE":
         raise SystemExit("not a RSCE resource image")
-    hdr_blocks, tbl_off, ent_blocks = data[8], data[9], data[10]
+    _hdr_blocks, tbl_off, ent_blocks = data[8], data[9], data[10]
     count = struct.unpack_from("<I", data, 12)[0]
     entries = []
     for i in range(count):
@@ -79,14 +80,14 @@ def set_bootargs(data: bytes, bootargs: str) -> bytes:
         if name == "rk-kernel.dtb":
             with tempfile.TemporaryDirectory() as t:
                 p = os.path.join(t, "k.dtb")
-                open(p, "wb").write(blob)
+                Path(p).write_bytes(blob)
                 subprocess.run(["fdtput", "-t", "s", p, "/chosen", "bootargs", bootargs], check=True)
-                new = open(p, "rb").read()
+                new = Path(p).read_bytes()
                 got = subprocess.check_output(["fdtget", "-t", "s", p, "/chosen", "bootargs"], text=True).strip()
                 assert got == bootargs, "bootargs not applied"
                 # everything except /chosen must be unchanged
                 for f, b in (("a.dtb", blob), ("b.dtb", new)):
-                    open(os.path.join(t, f), "wb").write(b)
+                    Path(os.path.join(t, f)).write_bytes(b)
                 da = subprocess.check_output(["dtc", "-q", "-I", "dtb", "-O", "dts", os.path.join(t, "a.dtb")], text=True)
                 db = subprocess.check_output(["dtc", "-q", "-I", "dtb", "-O", "dts", os.path.join(t, "b.dtb")], text=True)
                 diff = [x for x in set(da.splitlines()) ^ set(db.splitlines())]
@@ -104,15 +105,15 @@ def edit_dtb(data: bytes, edits: list[tuple[str, str, str]]) -> bytes:
         if name == "rk-kernel.dtb":
             with tempfile.TemporaryDirectory() as t:
                 p = os.path.join(t, "k.dtb")
-                open(p, "wb").write(blob)
+                Path(p).write_bytes(blob)
                 for node, prop, value in edits:
                     subprocess.run(["fdtput", "-t", "s", p, node, prop, value], check=True)
                     got = subprocess.check_output(["fdtget", "-t", "s", p, node, prop], text=True).strip()
                     assert got == value, f"{node}:{prop} not applied"
-                new = open(p, "rb").read()
+                new = Path(p).read_bytes()
                 a, b = os.path.join(t, "a.dtb"), os.path.join(t, "b.dtb")
-                open(a, "wb").write(blob)
-                open(b, "wb").write(new)
+                Path(a).write_bytes(blob)
+                Path(b).write_bytes(new)
                 da = subprocess.check_output(["dtc", "-q", "-I", "dtb", "-O", "dts", a], text=True).splitlines()
                 db = subprocess.check_output(["dtc", "-q", "-I", "dtb", "-O", "dts", b], text=True).splitlines()
                 allowed = {prop for _, prop, _ in edits}
@@ -125,13 +126,13 @@ def edit_dtb(data: bytes, edits: list[tuple[str, str, str]]) -> bytes:
 
 def main() -> int:
     if len(sys.argv) >= 3 and sys.argv[1] == "list":
-        _, _, _, entries = parse(open(sys.argv[2], "rb").read())
+        _, _, _, entries = parse(Path(sys.argv[2]).read_bytes())
         for name, blob, _ in entries:
             print(f"{name:20s} {len(blob):8d} bytes")
         return 0
     if len(sys.argv) == 5 and sys.argv[1] == "set-bootargs":
-        new = set_bootargs(open(sys.argv[2], "rb").read(), sys.argv[4])
-        open(sys.argv[3], "wb").write(new)
+        new = set_bootargs(Path(sys.argv[2]).read_bytes(), sys.argv[4])
+        Path(sys.argv[3]).write_bytes(new)
         print(f"rkresource: {sys.argv[3]} ({len(new)} bytes)")
         return 0
     if len(sys.argv) >= 5 and sys.argv[1] == "set-props":
@@ -140,8 +141,8 @@ def main() -> int:
             path, _, kv = spec.partition(":")
             prop, _, value = kv.partition("=")
             edits.append((path, prop, value))
-        new = edit_dtb(open(sys.argv[2], "rb").read(), edits)
-        open(sys.argv[3], "wb").write(new)
+        new = edit_dtb(Path(sys.argv[2]).read_bytes(), edits)
+        Path(sys.argv[3]).write_bytes(new)
         print(f"rkresource: {sys.argv[3]} ({len(new)} bytes)")
         return 0
     print(__doc__, file=sys.stderr)
