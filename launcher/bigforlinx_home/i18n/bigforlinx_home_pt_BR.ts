@@ -45,12 +45,12 @@
         <translation>A senha atual está incorreta.</translation>
     </message>
     <message>
-        <location filename="../media.py" line="169" />
+        <location filename="../media.py" line="177" />
         <source>The game import tool is not installed.</source>
         <translation>A ferramenta de importação de jogos não está instalada.</translation>
     </message>
     <message>
-        <location filename="../media.py" line="194" />
+        <location filename="../media.py" line="202" />
         <source>The search failed.</source>
         <translation>A busca falhou.</translation>
     </message>
@@ -84,14 +84,44 @@ Procurar jogos nele? Eles entram na sua biblioteca separados por console; nada �
         <translation>Procurando jogos em %1…</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="72" />
+        <location filename="../media_prompt.py" line="70" />
         <source>%1 game(s) added to your library:</source>
         <translation>%1 jogo(s) adicionado(s) à sua biblioteca:</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="75" />
+        <location filename="../media_prompt.py" line="72" />
         <source>No games were found on this device.</source>
         <translation>Nenhum jogo foi encontrado neste dispositivo.</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="74" />
+        <source>Recognised, but MAME cannot run them (not added): %1</source>
+        <translation>Reconhecidos, mas o MAME não roda (não adicionados): %1</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="78" />
+        <source>Some games are variants and also need their main set: %1</source>
+        <translation>Alguns jogos são variantes e também precisam do conjunto principal: %1</translation>
+    </message>
+    <message>
+        <location filename="../mamedb.py" line="58" />
+        <source>pinball or mechanical machine: MAME does not emulate it as a game</source>
+        <translation>pinball ou máquina mecânica: o MAME não emula como jogo</translation>
+    </message>
+    <message>
+        <location filename="../mamedb.py" line="60" />
+        <source>not a runnable machine in MAME</source>
+        <translation>não é uma máquina executável no MAME</translation>
+    </message>
+    <message>
+        <location filename="../mamedb.py" line="62" />
+        <source>MAME's emulation of this system is preliminary (not playable)</source>
+        <translation>a emulação deste sistema no MAME é preliminar (não jogável)</translation>
+    </message>
+    <message>
+        <location filename="../mamedb.py" line="64" />
+        <source>damaged file or incomplete copy: copy it again</source>
+        <translation>arquivo danificado ou cópia incompleta: copie de novo</translation>
     </message>
 </context>
 <context>
@@ -304,52 +334,52 @@ Procurar jogos nele? Eles entram na sua biblioteca separados por console; nada �
 <context>
     <name>Home</name>
     <message>
-        <location filename="../app.py" line="160" />
+        <location filename="../app.py" line="161" />
         <source>Added to favorites</source>
         <translation>Adicionado aos favoritos</translation>
     </message>
     <message>
-        <location filename="../app.py" line="161" />
+        <location filename="../app.py" line="162" />
         <source>Removed from favorites</source>
         <translation>Removido dos favoritos</translation>
     </message>
     <message>
-        <location filename="../app.py" line="178" />
+        <location filename="../app.py" line="179" />
         <source>No emulator installed for %1. Install: %2</source>
         <translation>Nenhum emulador instalado para %1. Instale: %2</translation>
     </message>
     <message>
-        <location filename="../app.py" line="184" />
+        <location filename="../app.py" line="185" />
         <source>Emulator files are missing</source>
         <translation>Arquivos do emulador ausentes</translation>
     </message>
     <message>
-        <location filename="../app.py" line="257" />
+        <location filename="../app.py" line="258" />
         <source>Not installed. Package: %1</source>
         <translation>Não instalado. Pacote: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="271" />
+        <location filename="../app.py" line="272" />
         <source>Desktop mode is not installed. Profile: desktop (Xorg + Window Maker)</source>
         <translation>O modo Desktop não está instalado. Perfil: desktop (Xorg + Window Maker)</translation>
     </message>
     <message>
-        <location filename="../app.py" line="298" />
+        <location filename="../app.py" line="299" />
         <source>%1 closed unexpectedly (code %2)</source>
         <translation>%1 fechou inesperadamente (código %2)</translation>
     </message>
     <message>
-        <location filename="../app.py" line="303" />
+        <location filename="../app.py" line="304" />
         <source>Another application is already running</source>
         <translation>Outro aplicativo já está em execução</translation>
     </message>
     <message>
-        <location filename="../app.py" line="304" />
+        <location filename="../app.py" line="305" />
         <source>Program not installed</source>
         <translation>Programa não instalado</translation>
     </message>
     <message>
-        <location filename="../app.py" line="305" />
+        <location filename="../app.py" line="306" />
         <source>Could not start the program</source>
         <translation>Não foi possível iniciar o programa</translation>
     </message>
@@ -588,17 +618,32 @@ Procurar jogos nele? Eles entram na sua biblioteca separados por console; nada �
         <translation>Nenhum jogo foi encontrado neste dispositivo.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="191" />
+        <location filename="../qml/components/MediaPrompt.qml" line="193" />
+        <source>Recognised, but MAME cannot run them (not added): %1</source>
+        <translation>Reconhecidos, mas o MAME não roda (não adicionados): %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaPrompt.qml" line="208" />
+        <source>… and %1 more</source>
+        <translation>… e mais %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaPrompt.qml" line="216" />
+        <source>Some games are variants and also need their main set: %1</source>
+        <translation>Alguns jogos são variantes e também precisam do conjunto principal: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaPrompt.qml" line="223" />
         <source>Files not recognised as games (left out): %1</source>
         <translation>Arquivos não reconhecidos como jogos (ignorados): %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="197" />
+        <location filename="../qml/components/MediaPrompt.qml" line="229" />
         <source>A: confirm  ·  B: not now</source>
         <translation>A: confirmar  ·  B: agora não</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="197" />
+        <location filename="../qml/components/MediaPrompt.qml" line="229" />
         <source>A: OK</source>
         <translation>A: OK</translation>
     </message>

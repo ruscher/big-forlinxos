@@ -184,6 +184,38 @@ FocusScope {
                     }
                 }
             }
+            // recognised by MAME but not playable: say which and why
+            Column {
+                visible: prompt.state_ === "done" && (prompt.result.unsupported || []).length > 0
+                width: parent.width
+                spacing: Theme.px(6)
+                Text {
+                    text: qsTr("Recognised, but MAME cannot run them (not added): %1").arg((prompt.result.unsupported || []).length)
+                    color: Theme.warn; font.pixelSize: Theme.fontBody; font.bold: true
+                }
+                Repeater {
+                    model: (prompt.result.unsupported || []).slice(0, 6)
+                    Text {
+                        required property var modelData
+                        width: parent.width
+                        elide: Text.ElideRight
+                        text: "•  " + modelData.title + " — " + modelData.reason
+                        color: Theme.textDim; font.pixelSize: Theme.fontSmall
+                    }
+                }
+                Text {
+                    visible: (prompt.result.unsupported || []).length > 6
+                    text: qsTr("… and %1 more").arg((prompt.result.unsupported || []).length - 6)
+                    color: Theme.textDim; font.pixelSize: Theme.fontSmall
+                }
+            }
+            Text {
+                visible: prompt.state_ === "done" && (prompt.result.missingParents || []).length > 0
+                width: parent.width
+                wrapMode: Text.WordWrap
+                text: qsTr("Some games are variants and also need their main set: %1").arg((prompt.result.missingParents || []).map(n => n + ".zip").join(", "))
+                color: Theme.warn; font.pixelSize: Theme.fontSmall
+            }
             Text {
                 visible: prompt.state_ === "done" && (prompt.result.unknown || 0) > 0
                 width: parent.width

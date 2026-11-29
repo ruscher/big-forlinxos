@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 LIBRETRO_DIRS = (Path("/usr/lib/libretro"), Path.home() / ".config/retroarch/cores")
+RETROARCH_OVERRIDES = Path("/usr/share/bigforlinx/retroarch/bigforlinx.cfg")
 
 
 @dataclass(frozen=True)
@@ -36,7 +37,10 @@ class Emulator:
             path = core_path(self.core)
             if path is None:
                 raise FileNotFoundError(self.core)
-            return ["retroarch", "--fullscreen", "-L", str(path), str(rom)]
+            cmd = ["retroarch", "--fullscreen", "-L", str(path)]
+            if RETROARCH_OVERRIDES.is_file():           # controllers, input, menu combo
+                cmd += ["--appendconfig", str(RETROARCH_OVERRIDES)]
+            return cmd + [str(rom)]
         assert self.command is not None
         return [part.replace("{rom}", str(rom)) for part in self.command]
 
@@ -149,7 +153,9 @@ PLATFORMS: tuple[Platform, ...] = (
              (".pce", ".sgx", ".chd", ".cue", ".m3u"),
              (_ra("mednafen_pce_fast_libretro.so", "Beetle PCE Fast", "libretro-beetle-pce-fast"),
               _ra("mednafen_pce_libretro.so", "Beetle PCE", "libretro-beetle-pce")), "#ff8f00"),
-    Platform("arcade", "Arcade / Neo Geo", "Arcade", ("arcade", "mame", "neogeo", "fbneo"),
+    # Arcade = MAME (the only arcade emulator packaged for aarch64; FBNeo is
+    # not). Sets are identified by MAME's own list (mamedb, data/mame.json.gz).
+    Platform("arcade", "MAME (Arcade)", "Arcade", ("mame", "arcade", "neogeo", "fbneo"),
              (".zip", ".7z"),
              (_ra("mame_libretro.so", "MAME", "libretro-mame"),), "#c62828"),
     Platform("scummvm", "ScummVM (aventuras)", "PC", ("scummvm",), (".scummvm", ".svm"),

@@ -31,7 +31,7 @@ import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import systems
+from . import mamedb, systems
 from .library import GAMES_DIR
 
 PLATFORMS = {p.id: p for p in systems.PLATFORMS}
@@ -260,10 +260,42 @@ def set_members(head: Path) -> list[Path]:
 class Item:
     source: Path
     platform: str | None
-    how: str                                   # folder | content | extension | bios | -
+    how: str        # folder | content | extension | bios | mame | mame-support | unsupported
     members: list[Path] = field(default_factory=list)
     dest: Path | None = None
     bios_name: str = ""
+    title: str = ""                            # real title (MAME sets)
+    note: str = ""                             # why it is not playable / what it needs
+
+    @property
+    def is_game(self) -> bool:
+        return self.how not in ("mame-support", "unsupported")
+
+
+def classify_mame(p: Path, ext: str) -> Item | None:
+    """Arcade sets are identified by MAME itself (its set name = file name)."""
+    if ext not in systems.ARCHIVE_EXTENSIONS:
+        return None
+    if ext == ".zip":
+        pid = sniff(p, strict=True)
+        if pid and pid != "arcade":
+            return None                       # a zipped console cartridge
+    ms = mamedb.lookup(p.stem)
+    if ms is None:
+        return None
+    if ext == ".zip":
+        try:
+            with zipfile.ZipFile(p) as z:
+                z.infolist()
+        except (zipfile.BadZipFile, OSError):
+            # e.g. a copy interrupted before the end (no central directory)
+            return Item(p, "arcade", "unsupported", title=ms.title or ms.name, note="corrupt")
+    if ms.support:
+        return Item(p, "arcade", "mame-support", title=ms.name)
+    if ms.playable:
+        return Item(p, "arcade", "mame", title=ms.title,
+                    note=ms.parent)            # parent set, checked after planning
+    return Item(p, "arcade", "unsupported", title=ms.title, note=ms.why_not())
 
 
 def platform_from_folders(path: Path, root: Path) -> str | None:
@@ -313,6 +345,18 @@ def plan(sources: list[Path], dest: Path, strict: bool = False) -> tuple[list[It
                 name, pid = BIOS_MD5[digest]
                 items.append(Item(p, pid, "bios", bios_name=name))
                 continue
+        mame = classify_mame(p, ext)
+        if mame:
+            items.append(mame)
+            continue
+        if ext in systems.ARCHIVE_EXTENSIONS:
+            # a zipped console cartridge goes on; an arcade-looking archive MAME
+            # does not know would not run anywhere here
+            folder = platform_from_folders(p, root)
+            console = sniff(p, True) if ext == ".zip" else (folder if folder != "arcade" else None)
+            if console in (None, "arcade"):
+                unknown.append(p)
+                continue
         owners = EXT_OWNERS.get(ext, [])
         if not owners:
             if ext not in COMPANIONS:
@@ -335,8 +379,16 @@ def plan(sources: list[Path], dest: Path, strict: bool = False) -> tuple[list[It
     for it in items:
         if it.how == "bios":
             it.dest = dest / "bios" / it.bios_name
-        else:
+        elif it.how != "unsupported":
             it.dest = dest / PLATFORMS[it.platform].folders[0] / it.source.name
+    # a clone set (e.g. robocopu) needs its parent set (robocop) next to it
+    names = {i.source.stem.lower() for i in items}
+    for it in items:
+        if it.how == "mame":
+            parent, it.note = it.note, ""
+            if parent and parent not in names and not any(
+                    (dest / PLATFORMS["arcade"].folders[0] / f"{parent}{e}").exists() for e in (".zip", ".7z")):
+                it.note = f"needs-parent:{parent}"
     return items, unknown
 
 
@@ -360,6 +412,8 @@ def _place(src: Path, dst: Path, mode: str) -> str:
 def apply(items: list[Item], mode: str) -> dict[str, int]:
     stats = {"done": 0, "already": 0, "exists": 0, "error": 0}
     for it in items:
+        if it.how == "unsupported":
+            continue
         assert it.dest is not None
         try:
             if it.members:
@@ -396,23 +450,42 @@ def main(argv: list[str] | None = None) -> int:
     by_plat: dict[str, list[Item]] = {}
     for it in items:
         by_plat.setdefault(it.platform or "?", []).append(it)
+    games = [i for i in items if i.is_game]
+    support = [i for i in items if i.how == "mame-support"]
+    unsupported = [i for i in items if i.how == "unsupported"]
     if a.json:
-        print(json.dumps({"games": [{"source": str(i.source), "platform": i.platform, "how": i.how,
-                                     "dest": str(i.dest)} for i in items],
-                          "unknown": [str(u) for u in unknown]}, ensure_ascii=False, indent=1))
+        print(json.dumps({
+            "games": [{"source": str(i.source), "platform": i.platform, "how": i.how, "dest": str(i.dest),
+                       "title": i.title, "note": i.note} for i in games],
+            "support": [str(i.source) for i in support],
+            "unsupported": [{"source": str(i.source), "title": i.title, "reason": i.note} for i in unsupported],
+            "unknown": [str(u) for u in unknown], "mame": mamedb.version()}, ensure_ascii=False, indent=1))
     else:
-        for pid in sorted(by_plat, key=lambda k: PLATFORMS[k].name if k in PLATFORMS else k):
-            print(f"{PLATFORMS[pid].name} ({len(by_plat[pid])})")
-            for it in by_plat[pid]:
-                tag = {"folder": "pasta", "content": "conteúdo", "extension": "extensão", "bios": "BIOS"}[it.how]
-                print(f"   {it.source.name}  [{tag}]")
+        tags = {"folder": "pasta", "content": "conteúdo", "extension": "extensão", "bios": "BIOS",
+                "mame": f"MAME {mamedb.version()}"}
+        for pid in sorted({i.platform for i in games}, key=lambda k: PLATFORMS[k].name):
+            group = [i for i in games if i.platform == pid]
+            print(f"{PLATFORMS[pid].name} ({len(group)})")
+            for it in group:
+                extra = f" - {it.title}" if it.title else ""
+                need = f"  (precisa também de {it.note.split(':')[1]}.zip)" if it.note.startswith("needs-parent:") else ""
+                print(f"   {it.source.name}{extra}  [{tags[it.how]}]{need}")
+        if support:
+            print(f"Arquivos de BIOS/dispositivo do MAME ({len(support)}): " + ", ".join(i.source.name for i in support))
+        if unsupported:
+            print(f"Reconhecidos, mas o MAME {mamedb.version()} não roda ({len(unsupported)}):")
+            motivos = {"mechanical": "pinball/máquina mecânica", "not-runnable": "não executável no MAME",
+                       "preliminary": "emulação preliminar (não jogável)",
+                       "corrupt": "arquivo corrompido ou cópia incompleta"}
+            for it in unsupported:
+                print(f"   {it.source.name} - {it.title}: {motivos.get(it.note, it.note)}")
         if unknown:
             print(f"Não identificados ({len(unknown)}):")
             for u in unknown:
                 print(f"   {u}")
     if a.dry_run:
         return 0
-    if not items:
+    if not games:
         print("Nenhum jogo encontrado.")
         return 1
     stats = apply(items, a.mode)

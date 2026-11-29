@@ -19,6 +19,8 @@ libretro-pcsx-rearmed
 libretro-mupen64plus-next
 libretro-flycast
 libretro-melonds
+# Arcade: MAME, the only arcade emulator packaged for aarch64 (FBNeo is not)
+libretro-mame
 ppsspp
 scummvm
 mpv
@@ -28,3 +30,5 @@ noto-fonts-emoji
 inter-font
 ttf-jetbrains-mono
 papirus-icon-theme
+# RetroArch controller profiles (Xbox, PlayStation, Switch, 8BitDo, ...)
+bigforlinx-joypad-autoconfig

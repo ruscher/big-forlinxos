@@ -196,4 +196,11 @@ PT_BR = {
     'Files not recognised as games (left out): %1': 'Arquivos não reconhecidos como jogos (ignorados): %1',
     'A: confirm  ·  B: not now': 'A: confirmar  ·  B: agora não',
     'A: OK': 'A: OK',
+    'Recognised, but MAME cannot run them (not added): %1': 'Reconhecidos, mas o MAME não roda (não adicionados): %1',
+    'Some games are variants and also need their main set: %1': 'Alguns jogos são variantes e também precisam do conjunto principal: %1',
+    'pinball or mechanical machine: MAME does not emulate it as a game': 'pinball ou máquina mecânica: o MAME não emula como jogo',
+    'not a runnable machine in MAME': 'não é uma máquina executável no MAME',
+    "MAME's emulation of this system is preliminary (not playable)": 'a emulação deste sistema no MAME é preliminar (não jogável)',
+    '… and %1 more': '… e mais %1',
+    "damaged file or incomplete copy: copy it again": "arquivo danificado ou cópia incompleta: copie de novo",
 }

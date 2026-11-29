@@ -66,13 +66,18 @@ class DesktopPrompt:
         self.pending = [v for v in self.pending if v["path"] != res.get("path")]
         if res.get("error"):
             QMessageBox.warning(None, "Big ForlinxOS", res["error"])
-        elif res.get("total"):
-            lines = "\n".join(f"  • {p['name']}: {p['count']}" for p in res.get("platforms", []))
-            QMessageBox.information(None, "Big ForlinxOS",
-                                    tr("%1 game(s) added to your library:").replace("%1", str(res["total"]))
-                                    + "\n\n" + lines)
         else:
-            QMessageBox.information(None, "Big ForlinxOS", tr("No games were found on this device."))
+            text = (tr("%1 game(s) added to your library:").replace("%1", str(res["total"])) + "\n"
+                    + "\n".join(f"  • {p['name']}: {p['count']}" for p in res.get("platforms", []))
+                    if res.get("total") else tr("No games were found on this device."))
+            if res.get("unsupported"):
+                text += "\n\n" + tr("Recognised, but MAME cannot run them (not added): %1").replace(
+                    "%1", str(len(res["unsupported"]))) + "\n" + "\n".join(
+                    f"  • {u['title']} — {u['reason']}" for u in res["unsupported"][:10])
+            if res.get("missingParents"):
+                text += "\n\n" + tr("Some games are variants and also need their main set: %1").replace(
+                    "%1", ", ".join(n + ".zip" for n in res["missingParents"]))
+            QMessageBox.information(None, "Big ForlinxOS", text)
         self.ask()
 
 

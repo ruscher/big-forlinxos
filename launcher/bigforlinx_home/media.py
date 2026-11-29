@@ -26,7 +26,7 @@ from PySide6.QtCore import (
     Slot,
 )
 
-from . import systems
+from . import mamedb, systems
 
 MEDIA_ROOT = Path("/run/media") / getpass.getuser()
 IMPORTER = "bigforlinx-import-games"
@@ -119,7 +119,12 @@ def summarize(report: dict) -> dict:
         counts[g["platform"]] = counts.get(g["platform"], 0) + 1
     per = sorted(({"name": PLATFORM_NAMES.get(k, k), "count": v} for k, v in counts.items()),
                  key=lambda x: (-x["count"], x["name"]))
-    return {"total": sum(counts.values()), "platforms": per, "unknown": len(report.get("unknown", []))}
+    unsupported = [{"title": u.get("title") or Path(u["source"]).stem, "reason": mamedb.reason_text(u["reason"])}
+                   for u in report.get("unsupported", [])]
+    missing = sorted({g["note"].split(":", 1)[1] for g in report.get("games", [])
+                      if g.get("note", "").startswith("needs-parent:")})
+    return {"total": sum(counts.values()), "platforms": per, "unknown": len(report.get("unknown", [])),
+            "unsupported": unsupported, "missingParents": missing}
 
 
 class MediaMonitor(QObject):

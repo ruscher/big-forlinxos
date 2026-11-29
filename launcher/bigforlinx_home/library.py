@@ -18,7 +18,7 @@ import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from . import systems
+from . import mamedb, systems
 
 GAMES_DIR = Path(os.environ.get("BIGFORLINX_GAMES", Path.home() / "Jogos"))
 STATE_FILE = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "bigforlinx/library.json"
@@ -106,10 +106,17 @@ class Library:
                         if entry.suffix.lower() in (".cue", ".chd") and any(
                                 p.suffix.lower() == ".m3u" for p in entry.parent.iterdir()):
                             continue
+                        title = clean_title(entry.name)
+                        if plat.id == "arcade":
+                            ms = mamedb.lookup(entry.stem)
+                            if ms and (ms.support or not ms.playable):
+                                continue          # BIOS/device ROMs and unplayable sets are not games
+                            if ms:
+                                title = ms.title
                         key = str(entry)
                         old = self.games.get(key)
-                        g = old or Game(path=key, platform=plat.id,
-                                        title=clean_title(entry.name), size=entry.stat().st_size)
+                        g = old or Game(path=key, platform=plat.id, title=title, size=entry.stat().st_size)
+                        g.title = title
                         g.size = entry.stat().st_size
                         found[key] = g
         self.games = found

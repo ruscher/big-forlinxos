@@ -1,0 +1,24 @@
+# Maintainer: Big ForlinxOS <https://github.com/ruscher/big-forlinxos>
+#
+# RetroArch controller profiles (libretro/retroarch-joypad-autoconfig, MIT):
+# with them RetroArch maps Xbox, PlayStation, Switch, 8BitDo and hundreds of
+# other controllers by itself. Arch Linux ARM does not package them, and
+# without them RetroArch reports every controller as "not configured".
+# Only the udev profiles: Big ForlinxOS runs RetroArch with the udev drivers.
+pkgname=bigforlinx-joypad-autoconfig
+_commit=0a675f2e98bd43d2eff088a2dd580797d3a8e89f
+pkgver=20261113
+pkgrel=1
+pkgdesc='RetroArch controller autoconfiguration profiles (udev) for Big ForlinxOS'
+arch=('any')
+url='https://github.com/libretro/retroarch-joypad-autoconfig'
+license=('MIT')
+source=("retroarch-joypad-autoconfig-$_commit.tar.gz::https://github.com/libretro/retroarch-joypad-autoconfig/archive/$_commit.tar.gz")
+sha256sums=('540b5e4f2d1f10e798fd26fb83aa6b6c2b1a7209a5aca2c8002a5404ff72fd79')
+
+package() {
+	cd "retroarch-joypad-autoconfig-$_commit"
+	install -d "$pkgdir/usr/share/libretro/autoconfig/udev"
+	install -m644 -t "$pkgdir/usr/share/libretro/autoconfig/udev" udev/*.cfg
+	install -Dm644 COPYING "$pkgdir/usr/share/licenses/$pkgname/COPYING"
+}

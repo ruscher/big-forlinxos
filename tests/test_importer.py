@@ -81,9 +81,19 @@ class ImporterTests(unittest.TestCase):
         (s / "misc" / "Classic.pbp").write_bytes(bytes(pbp))
         with zipfile.ZipFile(s / "misc" / "Pocket.zip", "w") as z:
             z.writestr("Pocket.gba", b"\0" * 64)
-        with zipfile.ZipFile(s / "misc" / "fighter.zip", "w") as z:
-            for i in range(3):
-                z.writestr(f"chip{i}.bin", b"\0" * 64)
+        def rom_set(path, n=3):                                                # MAME-style ROM chips
+            with zipfile.ZipFile(path, "w") as z:
+                for i in range(n):
+                    z.writestr(f"ep0{i}-4.11c", b"\0" * 64)
+        (s / "arcade").mkdir()
+        rom_set(s / "arcade" / "robocop.zip")         # playable in MAME
+        rom_set(s / "arcade" / "robocopj.zip")        # clone: parent robocop present
+        rom_set(s / "misc" / "robocopb.zip")          # clone: its parent is in another folder - still fine
+        rom_set(s / "misc" / "wpt_1400.zip")          # Stern pinball: known, not playable
+        rom_set(s / "misc" / "neogeo.zip")            # BIOS set: support file
+        rom_set(s / "misc" / "fighter.zip")           # not a MAME set: unknown
+        good = (s / "arcade" / "robocop.zip").read_bytes()               # truncated copy of a set
+        (s / "misc" / "robocop2.zip").write_bytes(good[:40] + b"\0" * 200)
         for disc in (1, 2):                                                    # multi-disc m3u
             (s / "multi" / f"Epic (Disc {disc}).bin").write_bytes(raw_ps1_bin())
             (s / "multi" / f"Epic (Disc {disc}).cue").write_text(f'FILE "Epic (Disc {disc}).bin" BINARY\n')
@@ -110,11 +120,29 @@ class ImporterTests(unittest.TestCase):
             "Cube.iso": ("gc", "content"),
             "Classic.pbp": ("psx", "content"),
             "Pocket.zip": ("gba", "content"),
-            "fighter.zip": ("arcade", "content"),
+            "robocop.zip": ("arcade", "mame"),
+            "robocopj.zip": ("arcade", "mame"),
+            "robocopb.zip": ("arcade", "mame"),
+            "wpt_1400.zip": ("arcade", "unsupported"),
+            "neogeo.zip": ("arcade", "mame-support"),
+            "robocop2.zip": ("arcade", "unsupported"),
             "Epic.m3u": ("psx", "content"),
         }
         self.assertEqual(got, expect)
-        self.assertEqual([u.name for u in unknown], ["readme.txt"])
+        self.assertEqual(sorted(u.name for u in unknown), ["fighter.zip", "readme.txt"])
+        items, _ = importer.plan([self.src], self.dest)
+        by = {i.source.name: i for i in items}
+        self.assertEqual(by["robocop.zip"].title, "Robocop (World, revision 4)")
+        self.assertEqual(by["wpt_1400.zip"].note, "mechanical")
+        self.assertEqual(by["robocop2.zip"].note, "corrupt")
+        self.assertEqual(by["robocopj.zip"].note, "")                 # parent found among sources
+
+    def test_clone_without_parent_is_flagged(self):
+        only = Path(self.tmp.name) / "only"
+        only.mkdir()
+        (self.src / "arcade" / "robocopj.zip").rename(only / "robocopj.zip")
+        items, _ = importer.plan([only], self.dest)
+        self.assertEqual(items[0].note, "needs-parent:robocop")
 
     def test_sets_are_not_separate_games(self):
         got, _ = self.plan()
@@ -138,7 +166,9 @@ class ImporterTests(unittest.TestCase):
         self.assertNotIn(("psx", "Epic (Disc 1)"), titles)
         self.assertIn(("megadrive", "Sonic Clone"), titles)
         self.assertIn(("gba", "Pocket"), titles)              # zipped cartridge is listed
-        self.assertIn(("arcade", "fighter"), titles)
+        self.assertIn(("arcade", "Robocop (World, revision 4)"), titles)   # MAME title
+        self.assertTrue((self.dest / "mame" / "neogeo.zip").is_symlink())   # BIOS next to the games
+        self.assertFalse((self.dest / "mame" / "wpt_1400.zip").exists())    # not playable: not filed
         # running it again changes nothing
         again = importer.apply(importer.plan([self.src], self.dest)[0], "link")
         self.assertEqual(again["done"], 0)

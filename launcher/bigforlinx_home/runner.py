@@ -40,6 +40,7 @@ class Runner(QObject):
         self._label = ""
         self._context = ""
         self._t0 = 0.0
+        self._quit_sent = False
         self._kill_timer = QTimer(self)
         self._kill_timer.setSingleShot(True)
         self._kill_timer.timeout.connect(self._force_kill)
@@ -81,6 +82,7 @@ class Runner(QObject):
         proc.finished.connect(self._on_finished)
         proc.errorOccurred.connect(self._on_error)
         self._proc, self._label, self._context, self._t0 = proc, label, context, time.time()
+        self._quit_sent = False
         print(f"[runner] start: {shlex.join(argv)}", flush=True)
         proc.start()
         self.runningChanged.emit()
@@ -93,7 +95,22 @@ class Runner(QObject):
 
     @Slot()
     def stop(self) -> None:
-        """Ask the foreground app to quit (SIGTERM), then kill after 5 s."""
+        """Ask the foreground app to quit, gently first.
+
+        RetroArch ignores SIGTERM while a core runs; its stdin command QUIT
+        (stdin_cmd_enable, /usr/share/bigforlinx/retroarch/bigforlinx.cfg)
+        closes it cleanly in ~0.5 s, saving SRAM and memory cards. Others get
+        SIGTERM. Whatever is still alive is killed 5 s later."""
+        if self._proc is None:
+            return
+        if os.path.basename(self._proc.program()) == "retroarch" and not self._quit_sent:
+            self._quit_sent = True
+            self._proc.write(b"QUIT\n")
+            QTimer.singleShot(3000, self._terminate)
+            return
+        self._terminate()
+
+    def _terminate(self) -> None:
         if self._proc is None:
             return
         pid = self._proc.processId()
