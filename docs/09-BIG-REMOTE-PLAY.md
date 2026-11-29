@@ -11,8 +11,8 @@ a placa decodifica o vídeo **na VPU** e mostra na TV com baixa latência.
 |---|---|---|
 | Interface 10 pés | página **Remote Play** do Big ForlinxOS Home | implementada; testada no PC |
 | Pareamento, rede privada (Tailscale/ZeroTier/Headscale) | **Big Remote Play** (Python/GTK4, `arch=any`) | reutilizado como está; empacotamento ARM pendente |
-| Cliente de streaming | **moonlight-qt 6.2** (binário `moonlight`, pacote do Arch ARM) | no perfil `gaming` |
-| Decodificação | FFmpeg → V4L2 stateless (`rkvdec`, H.264/HEVC) → DRM-PRIME | **a validar no hardware** |
+| Cliente de streaming | **moonlight-qt 6.2**: pacote `bigforlinx-moonlight` (`moonlight-bf`), compilado contra o FFmpeg com V4L2 Request | **validado na placa** |
+| Decodificação | FFmpeg 8.1 + V4L2 Request → `rkvdec` (HEVC/H.264) → DRM-PRIME → EGL (sem cópia) | **validado: 60 fps na VPU** |
 
 ### Por que moonlight-qt e não moonlight-embedded
 
@@ -23,12 +23,34 @@ a placa decodifica o vídeo **na VPU** e mostra na TV com baixa latência.
 - O Big Remote Play já chama `moonlight`/`moonlight-qt` e edita o `Moonlight.conf`
   dele. A integração fica direta.
 
-**Risco conhecido:** se o FFmpeg do Arch ARM não tiver o hwaccel
-`v4l2request` habilitado, o Moonlight cai para decodificação por software. Os
-4 A72 aguentam 1080p60 H.264, mas não 4K. A página Sistema mostra se o
-decodificador está ativo durante o stream (estado runtime-PM do rkvdec), então
-o usuário **vê** se a VPU está sendo usada. Plano B, se necessário: empacotar
-um FFmpeg com `--enable-v4l2-request` ou um backend V4L2 no Moonlight.
+**Risco confirmado e resolvido:** o FFmpeg do Arch não tem o hwaccel
+`v4l2request`. Por isso o Big ForlinxOS traz o próprio FFmpeg
+(`bigforlinx-ffmpeg-v4l2request`, em `/opt/bigforlinx/ffmpeg`), e o Moonlight
+é compilado contra ele (`bigforlinx-moonlight`). O renderizador Vulkan
+(libplacebo) fica desligado: o caminho DRM/EGL é o melhor para o Mali-G52.
+
+## Resultado medido na placa (29/11/2026)
+
+Host: PC com Big Remote Play / Sunshine (AMD, codificação VAAPI), rede cabeada.
+Cliente: OK3576-C, kernel 7.3.6, saída HDMI 1024×768.
+
+`moonlight-bf stream <host> Desktop --1080 --fps 60 --video-codec HEVC --video-decoder hardware`
+
+| Medida | Resultado |
+|---|---|
+| Decodificador escolhido | `hevc_v4l2request` → `rkvdec` (7.3.6), quadros `drm_prime`, renderizador EGL/GLES com backend DRM |
+| Quadros decodificados pela VPU | **60/s** (interrupções do `27b00000.video-codec`), ou seja, 100 % na VPU |
+| CPU do Moonlight | **36 % de um núcleo** (~4,5 % da placa) |
+| CPU total da placa durante o stream | **11 %**, incluindo ~5 % da tempestade de IRQ do VOP (ver [30](30-PROGRESS.md)) |
+| Memória do Moonlight (RSS) | 182 MiB; placa inteira 502 MiB |
+| Pareamento | `moonlight-bf pair <host> --pin NNNN`, com o PIN digitado no Big Remote Play |
+
+Observações:
+
+- O Sunshine do host estava limitado a **3 Mbps** (`max_bitrate = 3000`). Para
+  1080p60 em rede cabeada, o recomendado é 20 Mbps.
+- O nome do processo é `moonlight-bf` (link simbólico para
+  `/opt/bigforlinx/moonlight/bin/moonlight`).
 
 ## Perfis de streaming (pontos de partida, a ajustar com medições)
 
@@ -44,7 +66,7 @@ um FFmpeg com `--enable-v4l2-request` ou um backend V4L2 no Moonlight.
 Linha de comando gerada (`launcher/bigforlinx_home/app.py`):
 
 ```
-moonlight stream <host> Desktop --resolution 1920x1080 --fps 60 --bitrate 20000 \
+moonlight-bf stream <host> Desktop --resolution 1920x1080 --fps 60 --bitrate 20000 \
   --display-mode fullscreen --video-decoder hardware --video-codec HEVC --frame-pacing
 ```
 
