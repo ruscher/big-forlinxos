@@ -59,6 +59,18 @@ class Platform:
         return [e for e in self.emulators if e.available()]
 
 
+# Cartridge systems whose libretro cores get zipped ROMs from RetroArch
+# (it extracts archives itself). Disc systems are not included.
+ARCHIVE_EXTENSIONS = (".zip", ".7z")
+ARCHIVE_PLATFORMS = frozenset({"nes", "snes", "gb", "gbc", "gba", "n64", "megadrive",
+                               "mastersystem", "gamegear", "pce", "atari2600"})
+
+
+def accepts(platform: Platform, ext: str) -> bool:
+    """Whether the library shows a file with this extension for the platform."""
+    return ext in platform.extensions or (ext in ARCHIVE_EXTENSIONS and platform.id in ARCHIVE_PLATFORMS)
+
+
 def core_path(core: str) -> Path | None:
     for d in LIBRETRO_DIRS:
         p = d / core
@@ -112,14 +124,14 @@ PLATFORMS: tuple[Platform, ...] = (
     Platform("gamegear", "Game Gear", "Sega", ("gamegear", "gg"), (".gg",),
              (_ra("genesis_plus_gx_libretro.so", "Genesis Plus GX", "libretro-genesis-plus-gx"),), "#37474f"),
     Platform("segacd", "Sega CD / 32X", "Sega", ("segacd", "megacd", "sega32x", "32x"),
-             (".chd", ".cue", ".32x"),
+             (".chd", ".cue", ".m3u", ".32x"),
              (_ra("picodrive_libretro.so", "PicoDrive", "libretro-picodrive"),
               _ra("genesis_plus_gx_libretro.so", "Genesis Plus GX", "libretro-genesis-plus-gx")), "#263238"),
-    Platform("saturn", "Sega Saturn", "Sega", ("saturn",), (".chd", ".cue", ".ccd", ".mds"),
+    Platform("saturn", "Sega Saturn", "Sega", ("saturn",), (".chd", ".cue", ".ccd", ".mds", ".m3u"),
              (_ra("yabause_libretro.so", "Yabause", "libretro-yabause"),
               _ra("kronos_libretro.so", "Kronos", "libretro-kronos")), "#455a64"),
     Platform("dreamcast", "Dreamcast / Naomi", "Sega", ("dreamcast", "dc", "naomi"),
-             (".chd", ".cdi", ".gdi", ".lst"),
+             (".chd", ".cdi", ".gdi", ".lst", ".m3u"),
              (_ra("flycast_libretro.so", "Flycast", "libretro-flycast"),), "#ff6f00"),
     Platform("psx", "PlayStation", "Sony", ("psx", "ps1", "playstation"),
              (".chd", ".cue", ".pbp", ".m3u", ".ccd", ".exe"),
@@ -134,7 +146,7 @@ PLATFORMS: tuple[Platform, ...] = (
              (Emulator("ppsspp", "PPSSPP", command=("PPSSPPSDL", "--fullscreen", "{rom}"), package="ppsspp"),),
              "#1a1a2e"),
     Platform("pce", "PC Engine / TurboGrafx", "NEC", ("pce", "pcengine", "tg16", "pcecd"),
-             (".pce", ".sgx", ".chd", ".cue"),
+             (".pce", ".sgx", ".chd", ".cue", ".m3u"),
              (_ra("mednafen_pce_fast_libretro.so", "Beetle PCE Fast", "libretro-beetle-pce-fast"),
               _ra("mednafen_pce_libretro.so", "Beetle PCE", "libretro-beetle-pce")), "#ff8f00"),
     Platform("arcade", "Arcade / Neo Geo", "Arcade", ("arcade", "mame", "neogeo", "fbneo"),

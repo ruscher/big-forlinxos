@@ -100,7 +100,7 @@ class Library:
                     for entry in sorted(d.rglob("*")):
                         if not entry.is_file() or entry.name.startswith("."):
                             continue
-                        if entry.suffix.lower() not in plat.extensions:
+                        if not systems.accepts(plat, entry.suffix.lower()):
                             continue
                         # multi-disc: a .m3u hides the .cue/.chd files it lists
                         if entry.suffix.lower() in (".cue", ".chd") and any(

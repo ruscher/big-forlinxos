@@ -1,0 +1,11 @@
+[Unit]
+Description=Big ForlinxOS removable media %I (mount + game import)
+BindsTo=dev-%i.device
+After=dev-%i.device
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/bigforlinx/media-mount add %I
+ExecStop=/usr/lib/bigforlinx/media-mount remove %I
+TimeoutStartSec=10min

@@ -115,6 +115,43 @@ Requisito para o futuro instalador: o `ROOT=PARTUUID=...` de
 `/etc/bigforlinx/boot.conf` é o desta placa. O instalador precisa gravar o
 PARTUUID da partição de destino (e rodar `bigforlinx-boot extlinux`).
 
+### Cartão SD (slot TF) não responde: hardware (29/11)
+
+O cartão é detectado na inserção, mas nunca responde a comandos (CMD8/CMD55 →
+`-110`). Testado:
+
+| Configuração / ambiente | Resultado |
+|---|---|
+| Linux, regulador GPIO ativo em alto + `cd-gpios` (modelo EVB1) | detecta, não responde |
+| Linux, `PWREN`/`CDETECT` nativos do controlador (modelo do BSP) | idem |
+| Linux, regulador ativo em baixo | idem |
+| U-Boot mainline 2026.10 (`mmc dev 1`) | `Card did not respond to voltage select! -110` |
+| **SPL de fábrica da Forlinx** (tenta o SD a cada boot) | `Card did not respond to voltage select!` `-95` |
+
+Pinos, *pull*, *drive strength* e tensão de I/O (`vccio_sd_s0` = 3,3 V) são
+idênticos aos de fábrica. Como **o próprio bootloader de fábrica também não lê
+o cartão**, a causa é o cartão ou o slot físico, não software. Isso também
+explica a falha do cartão como mídia de resgate no início do projeto. O DTS
+ficou como antes.
+
+Alternativas: pendrive USB (montado e importado do mesmo jeito) ou cópia
+pela rede.
+
+### Biblioteca de jogos: importação automática (29/11)
+
+`bigforlinx-import-games` + montagem automática de SD/USB: ver
+[26](26-JOGOS-BIBLIOTECA.md). Testado na placa com um cartão FAT simulado:
+- inserção → montagem → importação por atalhos → o launcher passa de 0 para 4
+  jogos sozinho;
+- remoção → 0 jogos;
+- reinserção → 4 jogos.
+
+Bugs encontrados e corrigidos no teste:
+- cartuchos zipados não apareciam na biblioteca;
+- `.m3u` de Saturn/Sega CD seriam classificados como PS1;
+- o relatório da importação saía do log do serviço (sessão PAM do `runuser`);
+- a reinserção não atualizava o launcher.
+
 ### Memória do modo Gaming: análise
 
 - O sistema base (systemd, NetworkManager, sshd, journald, PipeWire) mais o

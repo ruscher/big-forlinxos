@@ -1,0 +1,81 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# media-mount add|remove DEVICE - mount SD cards and USB drives for the device
+# user and file the games they carry into the library.
+#
+# Started by udev (80-bigforlinx-media.rules) through bigforlinx-media@.service,
+# only for SD cards and USB storage - never the internal eMMC. The mount point
+# depends on the volume, not on the slot (/run/media/big/<LABEL or UUID>), so
+# the library links (bigforlinx-import-games --mode link) stay valid across
+# insertions. nosuid,nodev,noexec: media content never runs as a program.
+set -uo pipefail
+umask 022
+
+USER_NAME=big
+BASE=/run/media/$USER_NAME
+log() { echo "media-mount: $*"; }
+
+action=${1:-}; dev=/dev/${2:-}
+[[ -b $dev ]] || { [[ $action == remove ]] || { log "no such device: $dev"; exit 1; }; }
+
+mountpoint_for() {
+	local label uuid name
+	label=$(blkid -o value -s LABEL "$dev" 2>/dev/null)
+	uuid=$(blkid -o value -s UUID "$dev" 2>/dev/null)
+	name=${label:-$uuid}
+	name=${name//[^A-Za-z0-9._-]/_}       # no slashes, spaces or shell surprises
+	[[ -n $name && $name != . && $name != .. ]] || name=${dev##*/}
+	echo "$BASE/$name"
+}
+
+case $action in
+add)
+	fstype=$(blkid -o value -s TYPE "$dev" 2>/dev/null)
+	uid=$(id -u "$USER_NAME") gid=$(id -g "$USER_NAME")
+	opts=nosuid,nodev,noexec,noatime
+	case $fstype in
+	vfat) opts+=",uid=$uid,gid=$gid,fmask=0133,dmask=0022,utf8,shortname=mixed" ;;
+	exfat) opts+=",uid=$uid,gid=$gid,fmask=0133,dmask=0022" ;;
+	ntfs|ntfs3) fstype=ntfs3; opts+=",uid=$uid,gid=$gid,fmask=0133,dmask=0022" ;;
+	ext2|ext3|ext4|btrfs|f2fs|xfs) ;;
+	*) log "$dev: unsupported filesystem '${fstype:-none}', not mounted"; exit 0 ;;
+	esac
+	mp=$(mountpoint_for)
+	if findmnt -rno TARGET "$dev" >/dev/null; then
+		log "$dev already mounted"; exit 0
+	fi
+	install -d -m 0755 -o "$USER_NAME" -g "$USER_NAME" "$BASE"
+	install -d -m 0755 "$mp"
+	if ! mount -t "$fstype" -o "$opts" "$dev" "$mp"; then
+		rmdir "$mp" 2>/dev/null
+		log "$dev: mount failed"; exit 1
+	fi
+	log "$dev ($fstype) mounted at $mp"
+	# games: Games/, ROMs/ (any case) at the top of the volume
+	srcs=()
+	while IFS= read -r -d '' d; do srcs+=("$d"); done < <(
+		find "$mp" -mindepth 1 -maxdepth 1 -type d \( -iname games -o -iname roms \) -print0)
+	if (( ${#srcs[@]} )); then
+		log "importing games from ${srcs[*]}"
+		# as the user, without a PAM session (runuser would move the process to
+		# a session scope and its report would leave this unit's journal)
+		home=$(getent passwd "$USER_NAME" | cut -d: -f6)
+		lang=$(sed -n 's/^LANG=//p' /etc/locale.conf 2>/dev/null)
+		setpriv --reuid="$uid" --regid="$gid" --init-groups --inh-caps=-all \
+			env -i HOME="$home" USER="$USER_NAME" LOGNAME="$USER_NAME" LANG="${lang:-C.UTF-8}" \
+			PATH=/usr/bin PYTHONUNBUFFERED=1 /usr/bin/bigforlinx-import-games --mode link "${srcs[@]}" ||
+			log "import finished with errors"
+	fi
+	;;
+remove)
+	# the device is already gone: find what was mounted from it
+	while read -r target; do
+		umount -l "$target" && rmdir "$target" 2>/dev/null
+		log "unmounted $target"
+	done < <(findmnt -rno TARGET -S "$dev" 2>/dev/null; findmnt -rno SOURCE,TARGET | awk -v d="$dev" '$1 == d {print $2}')
+	;;
+*)
+	echo "usage: media-mount add|remove DEVICE" >&2; exit 2 ;;
+esac
+exit 0

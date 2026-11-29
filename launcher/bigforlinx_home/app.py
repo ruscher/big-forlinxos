@@ -12,6 +12,7 @@ from pathlib import Path
 from PySide6.QtCore import (
     Property,
     QCoreApplication,
+    QFileSystemWatcher,
     QLocale,
     QObject,
     Qt,
@@ -77,6 +78,16 @@ class Home(QObject):
         pad.exitCombo.connect(runner.stop)
         QTimer.singleShot(50, self.rescan)
         QTimer.singleShot(80, self.refreshHosts)
+        # rescan by itself when games arrive (bigforlinx-import-games, a card
+        # being inserted, files copied over the network): one rescan per burst
+        self._rescan_later = QTimer(self, singleShot=True, interval=1500)
+        self._rescan_later.timeout.connect(self.rescan)
+        self._watcher = QFileSystemWatcher(self)
+        # /run/media/<user>: a card being mounted brings its linked games back
+        media = Path("/run/media") / Path.home().name
+        dirs = [str(library.GAMES_DIR), str(media)] + [str(library.GAMES_DIR / p.folders[0]) for p in systems.PLATFORMS]
+        self._watcher.addPaths([d for d in dirs if Path(d).is_dir()])
+        self._watcher.directoryChanged.connect(lambda _: self._rescan_later.start())
 
     # -- info ----------------------------------------------------------------
     @Property(str, constant=True)
