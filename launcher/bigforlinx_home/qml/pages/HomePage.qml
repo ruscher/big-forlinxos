@@ -1,0 +1,196 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick
+import QtQuick.Layouts
+import ".."
+import "../components"
+
+FocusScope {
+    id: page
+    property string pageTitle: ""
+    property var hints: [{btn: "A", text: qsTr("Open")}, {btn: "MENU", text: qsTr("Quick menu")}]
+    focus: true
+    Component.onCompleted: tiles.itemAt(0).forceActiveFocus()
+
+    // Static model: rebuilding it would destroy the focused tile.
+    readonly property var modes: [
+        {id: "games", icon: "games", title: qsTr("Games"), tint: "#22d3ee", tint2: "#2563eb"},
+        {id: "remote", icon: "remote", title: qsTr("Remote Play"), tint: "#a78bfa", tint2: "#7c3aed"},
+        {id: "media", icon: "media", title: qsTr("Media"), tint: "#fb7185", tint2: "#be123c"},
+        {id: "desktop", icon: "desktop", title: qsTr("Desktop"), tint: "#34d399", tint2: "#047857"},
+        {id: "system", icon: "system", title: qsTr("System"), tint: "#fbbf24", tint2: "#c2410c"},
+        {id: "settings", icon: "settings", title: qsTr("Settings"), tint: "#94a3b8", tint2: "#334155"}
+    ]
+    function subtitle(id) {
+        switch (id) {
+        case "games": return home.gameCount === 0 ? qsTr("Retro consoles and your library")
+                           : (home.gameCount === 1 ? qsTr("1 game in your library") : qsTr("%1 games in your library").arg(home.gameCount))
+        case "remote": return home.hosts.length === 0 ? qsTr("Play your PC games on this screen")
+                           : (home.hosts.length === 1 ? qsTr("1 computer paired") : qsTr("%1 computers paired").arg(home.hosts.length))
+        case "media": return qsTr("Videos and music with hardware decoding")
+        case "desktop": return qsTr("Full Linux desktop")
+        case "system": return qsTr("Live hardware status")
+        case "settings": return qsTr("Appearance, streaming, sessions")
+        }
+        return ""
+    }
+
+    function activate(id) {
+        switch (id) {
+        case "games": win.open("GamesPage"); break
+        case "remote": win.open("RemotePage"); break
+        case "media": win.open("MediaPage"); break
+        case "desktop": home.switchSession("desktop"); break
+        case "system": win.open("SystemPage"); break
+        case "settings": win.open("SettingsPage"); break
+        }
+    }
+
+    Flickable {
+        id: flick
+        anchors.fill: parent
+        contentHeight: content.implicitHeight + Theme.px(40)
+        clip: true
+        interactive: true
+        boundsBehavior: Flickable.StopAtBounds
+
+        ColumnLayout {
+            id: content
+            x: Theme.margin
+            width: page.width - 2 * Theme.margin
+            spacing: Theme.px(40)
+
+            Item { Layout.preferredHeight: Theme.px(10) }
+
+            // ---- greeting ----
+            Column {
+                spacing: Theme.px(6)
+                Text {
+                    text: {
+                        const h = new Date().getHours()
+                        return (h >= 5 && h < 12) ? qsTr("Good morning") : ((h >= 12 && h < 18) ? qsTr("Good afternoon") : qsTr("Good evening"))
+                    }
+                    color: Theme.text
+                    font { family: Theme.font; pixelSize: Theme.fontHuge; weight: Font.Black }
+                }
+                Text {
+                    text: qsTr("What do you want to play today?")
+                    color: Theme.textDim
+                    font { family: Theme.font; pixelSize: Theme.fontLarge }
+                }
+            }
+
+            // ---- modes ----
+            Row {
+                id: modeRow
+                spacing: Theme.gap
+                Layout.preferredHeight: Theme.px(380)
+                Repeater {
+                    id: tiles
+                    model: page.modes
+                    Tile {
+                        icon: modelData.icon
+                        title: modelData.title
+                        subtitle: page.subtitle(modelData.id)
+                        tint: modelData.tint
+                        tint2: modelData.tint2
+                        width: Math.floor((content.width - 5 * Theme.gap) / 6)
+                        height: Theme.px(360)
+                        KeyNavigation.left: index > 0 ? tiles.itemAt(index - 1) : null
+                        KeyNavigation.right: index < tiles.count - 1 ? tiles.itemAt(index + 1) : null
+                        KeyNavigation.down: recentRow.count > 0 ? recentRow : (hostRow.count > 0 ? hostRow : null)
+                        onActivated: page.activate(modelData.id)
+                        onActiveFocusChanged: if (activeFocus) flick.contentY = 0
+                    }
+                }
+            }
+
+            // ---- continue playing ----
+            SectionTitle {
+                text: qsTr("Continue playing")
+                visible: home.recent.length > 0
+            }
+            ListView {
+                id: recentRow
+                visible: count > 0
+                Layout.fillWidth: true
+                Layout.preferredHeight: Theme.px(220)
+                orientation: ListView.Horizontal
+                spacing: Theme.gap
+                clip: false
+                model: home.recent
+                keyNavigationEnabled: true
+                highlightMoveDuration: Theme.normal
+                preferredHighlightBegin: 0
+                preferredHighlightEnd: width * 0.8
+                highlightRangeMode: ListView.ApplyRange
+                KeyNavigation.up: tiles.itemAt(0)
+                KeyNavigation.down: hostRow.count > 0 ? hostRow : null
+                onActiveFocusChanged: if (activeFocus) flick.contentY = Math.max(0, recentRow.y - Theme.px(80))
+                delegate: GameCard {
+                    game: modelData
+                    focus: ListView.isCurrentItem
+                    onActivated: home.launchGame(modelData.path)
+                    onFavorite: home.toggleFavorite(modelData.path)
+                }
+            }
+
+            // ---- empty library hint ----
+            Rectangle {
+                visible: home.gameCount === 0
+                Layout.fillWidth: true
+                Layout.preferredHeight: Theme.px(150)
+                radius: Theme.radius
+                color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, Theme.cardOpacity)
+                border.color: Theme.border
+                RowLayout {
+                    anchors { fill: parent; margins: Theme.px(32) }
+                    spacing: Theme.px(28)
+                    Icon { name: "folder"; size: Theme.px(64); color: Theme.accent }
+                    Column {
+                        Layout.fillWidth: true
+                        spacing: Theme.px(6)
+                        Text {
+                            text: qsTr("Your library is empty")
+                            color: Theme.text
+                            font { family: Theme.font; pixelSize: Theme.fontLarge; weight: Font.Bold }
+                        }
+                        Text {
+                            width: parent.width
+                            wrapMode: Text.WordWrap
+                            text: qsTr("Copy your own games to %1/<console>, e.g. %1/snes. Big ForlinxOS does not include games or BIOS files.").arg(home.gamesDir)
+                            color: Theme.textDim
+                            font { family: Theme.font; pixelSize: Theme.fontSmall }
+                        }
+                    }
+                }
+            }
+
+            // ---- paired computers ----
+            SectionTitle {
+                text: qsTr("Your computers")
+                visible: home.hosts.length > 0
+            }
+            ListView {
+                id: hostRow
+                visible: count > 0
+                Layout.fillWidth: true
+                Layout.preferredHeight: Theme.px(140)
+                orientation: ListView.Horizontal
+                spacing: Theme.gap
+                model: home.hosts
+                KeyNavigation.up: recentRow.count > 0 ? recentRow : tiles.itemAt(0)
+                onActiveFocusChanged: if (activeFocus) flick.contentY = Math.max(0, hostRow.y - Theme.px(120))
+                delegate: ListRow {
+                    width: Theme.px(440)
+                    height: Theme.px(120)
+                    focus: ListView.isCurrentItem
+                    icon: "remote"
+                    title: modelData.name
+                    subtitle: modelData.address + (modelData.paired ? "" : " · " + qsTr("not paired"))
+                    onActivated: home.streamHost(modelData.address)
+                }
+            }
+            Item { Layout.preferredHeight: Theme.px(20) }
+        }
+    }
+}

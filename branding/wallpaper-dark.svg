@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <!-- Big ForlinxOS default wallpaper. Original artwork, CC-BY-SA-4.0. -->
+  <defs>
+    <radialGradient id="a" cx="0.18" cy="0.12" r="0.75">
+      <stop offset="0" stop-color="#1e3a8a" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#070b16" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="b" cx="0.92" cy="0.95" r="0.7">
+      <stop offset="0" stop-color="#6d28d9" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#070b16" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="c" cx="0.62" cy="0.38" r="0.35">
+      <stop offset="0" stop-color="#0891b2" stop-opacity=".25"/>
+      <stop offset="1" stop-color="#070b16" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="64" height="64" patternUnits="userSpaceOnUse">
+      <path d="M64 0H0V64" fill="none" stroke="#ffffff" stroke-opacity=".035" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1920" height="1080" fill="#070b16"/>
+  <rect width="1920" height="1080" fill="url(#a)"/>
+  <rect width="1920" height="1080" fill="url(#b)"/>
+  <rect width="1920" height="1080" fill="url(#c)"/>
+  <rect width="1920" height="1080" fill="url(#grid)"/>
+  <g fill="none" stroke="#22d3ee" stroke-opacity=".10" stroke-width="2">
+    <path d="M1460 160 L1640 264 V472 L1460 576 L1280 472 V264 Z"/>
+    <path d="M1540 420 L1720 524 V732 L1540 836 L1360 732 V524 Z" stroke="#8b5cf6" stroke-opacity=".10"/>
+    <path d="M0 860 C 420 760, 820 980, 1920 820" stroke-opacity=".07"/>
+    <path d="M0 900 C 460 800, 860 1020, 1920 860" stroke="#8b5cf6" stroke-opacity=".07"/>
+  </g>
+</svg>

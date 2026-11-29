@@ -1,0 +1,392 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Big ForlinxOS Home - the TV / controller-first launcher."""
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from PySide6.QtCore import (Property, QCoreApplication, QLocale, QObject, QTimer, QTranslator, QUrl, Qt,
+                            Signal, Slot)
+from PySide6.QtGui import QGuiApplication, QKeyEvent
+from PySide6.QtQml import QQmlApplicationEngine
+
+from . import __version__, library, remote, systems
+from .gamepad import GamepadInput
+from .runner import Runner
+from .settings import Settings
+from .system import SystemMonitor
+
+HERE = Path(__file__).resolve().parent
+
+# Streaming profiles (docs/09-BIG-REMOTE-PLAY.md). Starting points, tuned by
+# measurements on the RK3576; the user can change them in Settings.
+STREAM_PROFILES = {
+    "economy":     {"w": 1280, "h": 720,  "fps": 30, "kbps": 5000},
+    "balanced":    {"w": 1280, "h": 720,  "fps": 60, "kbps": 10000},
+    "recommended": {"w": 1920, "h": 1080, "fps": 60, "kbps": 20000},
+    "high":        {"w": 1920, "h": 1080, "fps": 60, "kbps": 40000},
+    "ultra":       {"w": 2560, "h": 1440, "fps": 60, "kbps": 50000},
+    "cinema":      {"w": 3840, "h": 2160, "fps": 60, "kbps": 80000},
+}
+
+# Applications reachable from the home screen. 'cmd' is checked at runtime:
+# a tile whose program is not installed says which package provides it.
+APPS = [
+    {"id": "remoteplay", "cmd": ["big-remote-play"], "alt": ["moonlight"], "package": "big-remote-play / moonlight-qt"},
+    {"id": "moonlight", "cmd": ["moonlight"], "package": "moonlight-qt"},
+    {"id": "retroarch", "cmd": ["retroarch", "--fullscreen"], "package": "retroarch"},
+    {"id": "ppsspp", "cmd": ["PPSSPPSDL", "--fullscreen"], "package": "ppsspp"},
+    {"id": "scummvm", "cmd": ["scummvm", "--fullscreen"], "package": "scummvm"},
+    {"id": "media", "cmd": ["bigforlinx-media"], "package": "bigforlinx-home"},
+    {"id": "terminal", "cmd": ["foot"], "alt": ["xterm"], "package": "foot"},
+]
+
+
+class Home(QObject):
+    libraryChanged = Signal()
+    hostsChanged = Signal()
+    toast = Signal(str, str)        # kind (info|ok|warn|error), message
+    gameRunningChanged = Signal()
+
+    def __init__(self, engine: QQmlApplicationEngine, settings: Settings, runner: Runner,
+                 pad: GamepadInput, parent=None):
+        super().__init__(parent)
+        self.engine, self.settings, self.runner, self.pad = engine, settings, runner, pad
+        library.ensure_layout()
+        self.lib = library.Library()
+        self._hosts: list[dict] = []
+        self._game_started = 0.0
+        runner.finished.connect(self._on_app_finished)
+        runner.failed.connect(self._on_app_failed)
+        runner.runningChanged.connect(self._on_running_changed)
+        pad.exitCombo.connect(runner.stop)
+        QTimer.singleShot(50, self.rescan)
+        QTimer.singleShot(80, self.refreshHosts)
+
+    # -- info ----------------------------------------------------------------
+    @Property(str, constant=True)
+    def version(self) -> str:
+        return __version__
+
+    @Property(str, constant=True)
+    def gamesDir(self) -> str:
+        home = str(Path.home())
+        d = str(library.GAMES_DIR)
+        return "~" + d[len(home):] if d.startswith(home + "/") else d
+
+    @Property(bool, notify=gameRunningChanged)
+    def gameRunning(self) -> bool:
+        return self.runner.running
+
+    # -- library -------------------------------------------------------------
+    @Slot()
+    def rescan(self) -> None:
+        n = self.lib.scan()
+        print(f"[library] {n} games in {library.GAMES_DIR}", flush=True)
+        self.libraryChanged.emit()
+
+    def _game_dict(self, g: library.Game) -> dict:
+        plat = systems.BY_ID.get(g.platform)
+        return {"path": g.path, "title": g.title, "platform": g.platform,
+                "platformName": plat.name if plat else g.platform,
+                "color": plat.color if plat else "#444", "favorite": g.favorite,
+                "playSeconds": int(g.play_seconds), "lastPlayed": g.last_played,
+                "playCount": g.play_count, "size": g.size}
+
+    @Property("QVariantList", notify=libraryChanged)
+    def platforms(self):
+        counts = {k: len(v) for k, v in self.lib.by_platform().items()}
+        out = []
+        for p in systems.PLATFORMS:
+            emus = p.available_emulators()
+            out.append({"id": p.id, "name": p.name, "maker": p.maker, "color": p.color,
+                        "folder": p.folders[0], "count": counts.get(p.id, 0),
+                        "emulators": [e.name for e in emus], "ready": bool(emus),
+                        "packages": sorted({e.package for e in p.emulators}),
+                        "expectation": p.expectation})
+        return out
+
+    @Slot(str, result="QVariantList")
+    def games(self, platform: str):
+        return [self._game_dict(g) for g in self.lib.by_platform().get(platform, [])]
+
+    @Property("QVariantList", notify=libraryChanged)
+    def recent(self):
+        return [self._game_dict(g) for g in self.lib.recent()]
+
+    @Property("QVariantList", notify=libraryChanged)
+    def favorites(self):
+        return [self._game_dict(g) for g in self.lib.favorites()]
+
+    @Property(int, notify=libraryChanged)
+    def gameCount(self) -> int:
+        return len(self.lib.games)
+
+    @Slot(str, result="QVariantList")
+    def search(self, text: str):
+        return [self._game_dict(g) for g in self.lib.search(text)] if text.strip() else []
+
+    @Slot(str)
+    def toggleFavorite(self, path: str) -> None:
+        if path in self.lib.games:
+            fav = self.lib.toggle_favorite(path)
+            self.toast.emit("ok", QCoreApplication.translate("Home", "Added to favorites") if fav
+                            else QCoreApplication.translate("Home", "Removed from favorites"))
+            self.libraryChanged.emit()
+
+    @Property("QVariantList", notify=libraryChanged)
+    def bios(self):
+        return [vars(b) for b in library.check_bios()]
+
+    @Slot(str)
+    def launchGame(self, path: str) -> None:
+        g = self.lib.games.get(path)
+        if not g:
+            return
+        plat = systems.BY_ID[g.platform]
+        emus = plat.available_emulators()
+        if g.emulator:
+            emus = [e for e in emus if e.id == g.emulator] or emus
+        if not emus:
+            self.toast.emit("warn", QCoreApplication.translate("Home", "No emulator installed for %1. Install: %2")
+                            .replace("%1", plat.name).replace("%2", ", ".join(sorted({e.package for e in plat.emulators}))))
+            return
+        try:
+            argv = emus[0].build_command(Path(g.path))
+        except FileNotFoundError:
+            self.toast.emit("error", QCoreApplication.translate("Home", "Emulator files are missing"))
+            return
+        self._game_started = time.time()
+        self.runner.run(argv, g.title, context=g.path, env=_game_env())
+
+    # -- remote play ----------------------------------------------------------
+    @Slot()
+    def refreshHosts(self) -> None:
+        self._hosts = remote.paired_hosts()
+        self.hostsChanged.emit()
+
+    @Property("QVariantList", notify=hostsChanged)
+    def hosts(self):
+        return self._hosts
+
+    @Property("QVariantList", constant=True)
+    def streamProfiles(self):
+        return [{"id": k, **v} for k, v in STREAM_PROFILES.items()]
+
+    @Slot(str)
+    def streamHost(self, address: str) -> None:
+        prof = STREAM_PROFILES.get(self.settings.streamProfile, STREAM_PROFILES["recommended"])
+        argv = ["moonlight", "stream", address, "Desktop",
+                "--resolution", f"{prof['w']}x{prof['h']}", "--fps", str(prof["fps"]),
+                "--bitrate", str(prof["kbps"]), "--display-mode", "fullscreen",
+                "--video-decoder", "hardware", "--video-codec", "HEVC", "--frame-pacing"]
+        self.runner.run(argv, address, env=_game_env())
+
+    # -- media -----------------------------------------------------------------
+    @Slot(str, result="QVariantList")
+    def mediaFiles(self, kind: str):
+        """Video/music files from the user's XDG folders (newest first)."""
+        exts = MEDIA_EXT.get(kind)
+        if not exts:
+            return []
+        out = []
+        for d in _xdg_dirs(kind):
+            if not d.is_dir():
+                continue
+            for p in d.rglob("*"):
+                if p.is_file() and p.suffix.lower() in exts and not p.name.startswith("."):
+                    st = p.stat()
+                    out.append({"path": str(p), "title": p.stem, "folder": p.parent.name,
+                                "size": st.st_size, "mtime": st.st_mtime})
+        out.sort(key=lambda x: x["mtime"], reverse=True)
+        return out[:500]
+
+    @Slot(str)
+    def playMedia(self, path: str) -> None:
+        if not Path(path).is_file():
+            return
+        # mpv: hardware decoding (V4L2 request / DRM-PRIME) when available,
+        # falling back to software automatically for unsupported codecs.
+        argv = ["mpv", "--fs", "--hwdec=auto-safe", "--hwdec-codecs=all", "--osd-level=1",
+                "--keep-open=no", path]
+        self.runner.run(argv, Path(path).stem)
+
+    # -- apps / session / power ----------------------------------------------
+    @Slot(str, result=bool)
+    def appAvailable(self, app_id: str) -> bool:
+        a = next((a for a in APPS if a["id"] == app_id), None)
+        return bool(a and (shutil.which(a["cmd"][0]) or any(shutil.which(x) for x in a.get("alt", []))))
+
+    @Slot(str)
+    def openApp(self, app_id: str) -> None:
+        a = next((a for a in APPS if a["id"] == app_id), None)
+        if not a:
+            return
+        argv = a["cmd"] if shutil.which(a["cmd"][0]) else next(([x] for x in a.get("alt", []) if shutil.which(x)), None)
+        if not argv:
+            self.toast.emit("warn", QCoreApplication.translate("Home", "Not installed. Package: %1").replace("%1", a["package"]))
+            return
+        self.runner.run(argv, app_id)
+
+    @Slot(str)
+    def switchSession(self, mode: str) -> None:
+        if mode not in ("gaming", "desktop"):
+            return
+        cfg = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "bigforlinx"
+        cfg.mkdir(parents=True, exist_ok=True)
+        (cfg / "next-session").write_text(mode + "\n")
+        QGuiApplication.quit()
+
+    @Slot(str)
+    def power(self, action: str) -> None:
+        cmds = {"poweroff": ["systemctl", "poweroff"], "reboot": ["systemctl", "reboot"],
+                "suspend": ["systemctl", "suspend"]}
+        if action in cmds:
+            subprocess.Popen(cmds[action])
+
+    # -- runner callbacks ------------------------------------------------------
+    def _on_running_changed(self) -> None:
+        self.pad.game_running = self.runner.running
+        self.gameRunningChanged.emit()
+
+    def _on_app_finished(self, label: str, code: int, secs: float) -> None:
+        ctx = self.runner.context
+        if ctx and ctx in self.lib.games and self._game_started:
+            self.lib.record_session(ctx, self._game_started)
+            self._game_started = 0.0
+            self.libraryChanged.emit()
+        if code not in (0, 15, -15) and secs < 5:
+            self.toast.emit("error", QCoreApplication.translate("Home", "%1 closed unexpectedly (code %2)")
+                            .replace("%1", label).replace("%2", str(code)))
+        self.refreshHosts()
+
+    def _on_app_failed(self, label: str, reason: str) -> None:
+        msg = {"busy": QCoreApplication.translate("Home", "Another application is already running"),
+               "missing": QCoreApplication.translate("Home", "Program not installed"),
+               "failed-to-start": QCoreApplication.translate("Home", "Could not start the program")}.get(reason, reason)
+        self.toast.emit("error", msg)
+
+
+MEDIA_EXT = {
+    "video": {".mkv", ".mp4", ".webm", ".mov", ".avi", ".ts", ".m2ts", ".mpg", ".mpeg", ".wmv", ".flv", ".m4v"},
+    "music": {".mp3", ".flac", ".ogg", ".opus", ".m4a", ".aac", ".wav", ".wma"},
+}
+
+
+def _xdg_dirs(kind: str) -> list[Path]:
+    """XDG user folders for a media kind (handles localized names)."""
+    key = {"video": "VIDEOS", "music": "MUSIC"}[kind]
+    found: list[Path] = []
+    cfg = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "user-dirs.dirs"
+    try:
+        for line in cfg.read_text().splitlines():
+            if line.startswith(f"XDG_{key}_DIR="):
+                found.append(Path(line.split("=", 1)[1].strip('"').replace("$HOME", str(Path.home()))))
+    except OSError:
+        pass
+    names = {"video": ("Vídeos", "Videos"), "music": ("Músicas", "Music")}[kind]
+    found += [Path.home() / n for n in names]
+    # removable media mounted by udisks
+    media = Path("/run/media") / os.environ.get("USER", "")
+    if media.is_dir():
+        found += [p for p in media.iterdir() if p.is_dir()]
+    seen, out = set(), []
+    for p in found:
+        if p not in seen:
+            seen.add(p)
+            out.append(p)
+    return out
+
+
+def _game_env() -> dict[str, str]:
+    """Environment for games: Wayland first, SDL on Wayland, no compositor vsync doubling."""
+    env = {"SDL_VIDEODRIVER": "wayland,x11", "QT_QPA_PLATFORM": "wayland;xcb"}
+    if shutil.which("gamemoderun"):
+        env["LD_PRELOAD"] = ":".join(filter(None, [os.environ.get("LD_PRELOAD", ""), "libgamemodeauto.so.0"]))
+    return env
+
+
+class KeyForwarder(QObject):
+    """Delivers controller 'keys' to the window as real key events."""
+
+    def __init__(self, engine: QQmlApplicationEngine):
+        super().__init__()
+        self.engine = engine
+
+    @Slot(int)
+    def press(self, key: int) -> None:
+        roots = self.engine.rootObjects()
+        if not roots:
+            return
+        win = roots[0]
+        for etype in (QKeyEvent.Type.KeyPress, QKeyEvent.Type.KeyRelease):
+            QCoreApplication.postEvent(win, QKeyEvent(etype, key, Qt.KeyboardModifier.NoModifier))
+
+
+def _setup_screenshot(engine: QQmlApplicationEngine, fwd: KeyForwarder) -> None:
+    """Test hook: BIGFORLINX_SCREENSHOT=out.png [BIGFORLINX_KEYS="Right,Return"].
+
+    Sends the keys (one every 400 ms), saves a screenshot and quits. Used by
+    tests/ui and the documentation; inactive unless the variable is set.
+    """
+    out = os.environ.get("BIGFORLINX_SCREENSHOT")
+    if not out:
+        return
+    keys = [k for k in os.environ.get("BIGFORLINX_KEYS", "").split(",") if k]
+    step = 400
+    for i, name in enumerate(keys):
+        code = getattr(Qt.Key, f"Key_{name}")
+        QTimer.singleShot(1200 + i * step, lambda c=code: fwd.press(c))
+
+    win = engine.rootObjects()[0]
+    size = os.environ.get("BIGFORLINX_SIZE", "")
+    if "x" in size:
+        w, h = (int(v) for v in size.split("x"))
+        win.resize(w, h)
+
+    def grab() -> None:
+        ok = win.screen().grabWindow(win.winId()).save(out)
+        print(f"[screenshot] {out} saved={ok}", flush=True)
+        QGuiApplication.quit()
+
+    QTimer.singleShot(1200 + len(keys) * step + 900, grab)
+
+
+def main() -> int:
+    os.environ.setdefault("QT_QUICK_CONTROLS_STYLE", "Basic")
+    QGuiApplication.setApplicationName("Big ForlinxOS Home")
+    QGuiApplication.setOrganizationName("bigforlinx")
+    QGuiApplication.setDesktopFileName("bigforlinx-home")
+    app = QGuiApplication(sys.argv)
+
+    translator = QTranslator()
+    lang = Settings().get("language") or QLocale.system().name()
+    if translator.load(f"bigforlinx_home_{lang}", str(HERE / "i18n")):
+        app.installTranslator(translator)
+
+    engine = QQmlApplicationEngine()
+    settings = Settings()
+    monitor = SystemMonitor()
+    runner = Runner()
+    pad = GamepadInput()
+    home = Home(engine, settings, runner, pad)
+    fwd = KeyForwarder(engine)
+    pad.key.connect(fwd.press)
+
+    ctx = engine.rootContext()
+    for name, obj in (("home", home), ("settings", settings), ("system", monitor), ("runner", runner)):
+        ctx.setContextProperty(name, obj)
+    ctx.setContextProperty("gamepads", pad)
+    engine.load(QUrl.fromLocalFile(str(HERE / "qml" / "Main.qml")))
+    if not engine.rootObjects():
+        return 1
+    _setup_screenshot(engine, fwd)
+    code = app.exec()
+    pad.shutdown()
+    # The QML engine must go before the objects it references.
+    del engine
+    return code

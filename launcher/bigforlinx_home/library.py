@@ -1,0 +1,202 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Game library: scans the user's ROM folders and keeps play statistics.
+
+Layout (created on first run):
+    ~/Jogos/<platform folder>/<game files>     e.g. ~/Jogos/snes/Game.sfc
+    ~/Jogos/bios/                              BIOS files provided by the user
+State is stored in ~/.local/share/bigforlinx/library.json (atomic writes).
+Big ForlinxOS never ships ROMs or BIOS files.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import tempfile
+import time
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+from . import systems
+
+GAMES_DIR = Path(os.environ.get("BIGFORLINX_GAMES", Path.home() / "Jogos"))
+STATE_FILE = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "bigforlinx/library.json"
+_TAGS = re.compile(r"\s*[\(\[][^\)\]]*[\)\]]")
+
+
+@dataclass
+class Game:
+    path: str
+    platform: str
+    title: str
+    size: int
+    favorite: bool = False
+    last_played: float = 0.0
+    play_seconds: float = 0.0
+    play_count: int = 0
+    emulator: str = ""          # user override (emulator id); empty = default
+    sha1: str = ""              # filled lazily for duplicate detection
+
+    @property
+    def key(self) -> str:
+        return self.path
+
+
+def clean_title(name: str) -> str:
+    """'Super Game (USA) [!].sfc' -> 'Super Game'"""
+    stem = name.rsplit(".", 1)[0] if "." in name else name
+    title = _TAGS.sub("", stem).replace("_", " ").strip()
+    return title or stem
+
+
+def ensure_layout(base: Path = GAMES_DIR) -> None:
+    base.mkdir(parents=True, exist_ok=True)
+    (base / "bios").mkdir(exist_ok=True)
+    for plat in systems.PLATFORMS:
+        (base / plat.folders[0]).mkdir(exist_ok=True)
+
+
+class Library:
+    def __init__(self, base: Path = GAMES_DIR, state_file: Path = STATE_FILE):
+        self.base = base
+        self.state_file = state_file
+        self.games: dict[str, Game] = {}
+        self._load()
+
+    # -- persistence -----------------------------------------------------
+    def _load(self) -> None:
+        try:
+            data = json.loads(self.state_file.read_text())
+        except (OSError, ValueError):
+            return
+        for item in data.get("games", []):
+            try:
+                g = Game(**item)
+            except TypeError:
+                continue
+            self.games[g.path] = g
+
+    def save(self) -> None:
+        self.state_file.parent.mkdir(parents=True, exist_ok=True)
+        payload = {"version": 1, "games": [asdict(g) for g in self.games.values()]}
+        fd, tmp = tempfile.mkstemp(dir=self.state_file.parent, prefix=".library.")
+        with os.fdopen(fd, "w") as fh:
+            json.dump(payload, fh, ensure_ascii=False, indent=1)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, self.state_file)
+
+    # -- scanning --------------------------------------------------------
+    def scan(self) -> int:
+        """Rescan the games folder. Returns the number of games found."""
+        found: dict[str, Game] = {}
+        if self.base.is_dir():
+            for plat in systems.PLATFORMS:
+                for folder in plat.folders:
+                    d = self.base / folder
+                    if not d.is_dir():
+                        continue
+                    for entry in sorted(d.rglob("*")):
+                        if not entry.is_file() or entry.name.startswith("."):
+                            continue
+                        if entry.suffix.lower() not in plat.extensions:
+                            continue
+                        # multi-disc: a .m3u hides the .cue/.chd files it lists
+                        if entry.suffix.lower() in (".cue", ".chd") and any(
+                                p.suffix.lower() == ".m3u" for p in entry.parent.iterdir()):
+                            continue
+                        key = str(entry)
+                        old = self.games.get(key)
+                        g = old or Game(path=key, platform=plat.id,
+                                        title=clean_title(entry.name), size=entry.stat().st_size)
+                        g.size = entry.stat().st_size
+                        found[key] = g
+        self.games = found
+        self.save()
+        return len(found)
+
+    # -- queries ---------------------------------------------------------
+    def by_platform(self) -> dict[str, list[Game]]:
+        out: dict[str, list[Game]] = {}
+        for g in self.games.values():
+            out.setdefault(g.platform, []).append(g)
+        for lst in out.values():
+            lst.sort(key=lambda g: g.title.lower())
+        return out
+
+    def recent(self, limit: int = 12) -> list[Game]:
+        played = [g for g in self.games.values() if g.last_played > 0]
+        return sorted(played, key=lambda g: g.last_played, reverse=True)[:limit]
+
+    def favorites(self) -> list[Game]:
+        return sorted((g for g in self.games.values() if g.favorite), key=lambda g: g.title.lower())
+
+    def search(self, text: str) -> list[Game]:
+        t = text.lower().strip()
+        return sorted((g for g in self.games.values() if t in g.title.lower()), key=lambda g: g.title.lower())
+
+    def duplicates(self) -> list[list[Game]]:
+        """Groups of identical files (same size, then same SHA-1)."""
+        by_size: dict[int, list[Game]] = {}
+        for g in self.games.values():
+            by_size.setdefault(g.size, []).append(g)
+        groups: list[list[Game]] = []
+        for same in by_size.values():
+            if len(same) < 2:
+                continue
+            by_hash: dict[str, list[Game]] = {}
+            for g in same:
+                if not g.sha1:
+                    g.sha1 = file_hash(Path(g.path), "sha1")
+                by_hash.setdefault(g.sha1, []).append(g)
+            groups.extend(v for v in by_hash.values() if len(v) > 1)
+        return groups
+
+    # -- updates ---------------------------------------------------------
+    def toggle_favorite(self, path: str) -> bool:
+        g = self.games[path]
+        g.favorite = not g.favorite
+        self.save()
+        return g.favorite
+
+    def record_session(self, path: str, started: float, ended: float | None = None) -> None:
+        g = self.games.get(path)
+        if not g:
+            return
+        ended = ended or time.time()
+        g.last_played = ended
+        g.play_count += 1
+        g.play_seconds += max(0.0, ended - started)
+        self.save()
+
+
+def file_hash(path: Path, algo: str = "md5") -> str:
+    h = hashlib.new(algo)
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+@dataclass
+class BiosStatus:
+    platform: str
+    file: str
+    expected_md5: str
+    state: str          # "ok", "missing", "mismatch"
+    found_md5: str = ""
+
+
+def check_bios(base: Path = GAMES_DIR) -> list[BiosStatus]:
+    out: list[BiosStatus] = []
+    bios_dir = base / "bios"
+    for plat in systems.PLATFORMS:
+        for name, md5 in plat.bios:
+            p = bios_dir / name
+            if not p.is_file():
+                out.append(BiosStatus(plat.id, name, md5, "missing"))
+                continue
+            got = file_hash(p)
+            out.append(BiosStatus(plat.id, name, md5, "ok" if got == md5 else "mismatch", got))
+    return out

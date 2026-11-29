@@ -1,0 +1,200 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Game controller navigation for the launcher (Linux evdev).
+
+xpad, hid-playstation, hid-nintendo and generic HID gamepads all report the
+standard Linux gamepad codes (BTN_SOUTH, ABS_HAT0X, ...), so no per-model
+mapping is needed for navigation. Events become key presses delivered to the
+focused QML item, so keyboard, remote and controller share one code path.
+
+While a game runs the launcher ignores the pad, except for the exit combo
+(SELECT + START held for 1 s, or the HOME/guide button held for 1 s).
+"""
+from __future__ import annotations
+
+import os
+import threading
+import time
+
+from PySide6.QtCore import Property, QObject, QTimer, Qt, Signal, Slot
+
+try:
+    import evdev
+    from evdev import ecodes as E
+except ImportError:  # development hosts without python-evdev
+    evdev = None
+    E = None
+
+AXIS_THRESHOLD = 0.6
+REPEAT_DELAY, REPEAT_RATE = 0.40, 0.11
+
+
+class GamepadInput(QObject):
+    key = Signal(int)                # Qt.Key code
+    exitCombo = Signal()             # request to close the running game
+    devicesChanged = Signal()
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.game_running = False
+        self._devices: dict[str, "evdev.InputDevice"] = {}
+        self._names: list[str] = []
+        self._held: dict[int, float] = {}
+        self._stop = threading.Event()
+        self._lock = threading.Lock()
+        self._dir_state: dict[str, int] = {}
+        self._next_repeat: dict[int, float] = {}
+        if evdev is None:
+            print("[gamepad] python-evdev not available: controller navigation disabled", flush=True)
+            return
+        self._scan_timer = QTimer(self)
+        self._scan_timer.setInterval(2000)
+        self._scan_timer.timeout.connect(self.rescan)
+        self._scan_timer.start()
+        self.rescan()
+        threading.Thread(target=self._loop, name="gamepad", daemon=True).start()
+
+    def _get_names(self) -> list[str]:
+        return list(self._names)
+
+    names = Property("QStringList", _get_names, notify=devicesChanged)
+
+    @Slot()
+    def rescan(self) -> None:
+        if evdev is None:
+            return
+        present = set()
+        for path in evdev.list_devices():
+            present.add(path)
+            if path in self._devices:
+                continue
+            try:
+                dev = evdev.InputDevice(path)
+            except OSError:
+                continue
+            caps = dev.capabilities()
+            keys = set(caps.get(E.EV_KEY, []))
+            if E.BTN_SOUTH not in keys and E.BTN_GAMEPAD not in keys:
+                dev.close()
+                continue
+            with self._lock:
+                self._devices[path] = dev
+            print(f"[gamepad] connected: {dev.name} ({path})", flush=True)
+        gone = [p for p in self._devices if p not in present]
+        with self._lock:
+            for p in gone:
+                try:
+                    self._devices.pop(p).close()
+                except OSError:
+                    pass
+        names = sorted(d.name for d in self._devices.values())
+        if names != self._names:
+            self._names = names
+            self.devicesChanged.emit()
+
+    # -- event loop (background thread) ----------------------------------
+    def _loop(self) -> None:
+        import select
+        while not self._stop.is_set():
+            with self._lock:
+                devs = dict(self._devices)
+            if not devs:
+                time.sleep(0.5)
+                continue
+            try:
+                r, _, _ = select.select(list(devs.values()), [], [], REPEAT_RATE)
+            except (OSError, ValueError):
+                time.sleep(0.2)
+                continue
+            for dev in r:
+                try:
+                    for ev in dev.read():
+                        self._handle(dev, ev)
+                except OSError:
+                    continue
+            self._repeat()
+            self._check_combo()
+
+    def _emit_key(self, qt_key: int) -> None:
+        if not self.game_running:
+            self.key.emit(qt_key)
+
+    def _handle(self, dev, ev) -> None:
+        if ev.type == E.EV_KEY:
+            if ev.value == 1:
+                self._held[ev.code] = time.monotonic()
+                k = BUTTONS.get(ev.code)
+                if k:
+                    self._emit_key(k)
+                    if ev.code in DPAD_BUTTONS:
+                        self._next_repeat[k] = time.monotonic() + REPEAT_DELAY
+            elif ev.value == 0:
+                self._held.pop(ev.code, None)
+                k = BUTTONS.get(ev.code)
+                if k:
+                    self._next_repeat.pop(k, None)
+        elif ev.type == E.EV_ABS and ev.code in AXES:
+            info = dev.absinfo(ev.code)
+            span = (info.max - info.min) / 2 or 1
+            center = (info.max + info.min) / 2
+            norm = (ev.value - center) / span
+            name, neg, pos = AXES[ev.code]
+            state = -1 if norm < -AXIS_THRESHOLD else (1 if norm > AXIS_THRESHOLD else 0)
+            if ev.code in (E.ABS_HAT0X, E.ABS_HAT0Y):
+                state = max(-1, min(1, ev.value))
+            if state != self._dir_state.get(name, 0):
+                old = self._dir_state.get(name, 0)
+                if old:
+                    self._next_repeat.pop(neg if old < 0 else pos, None)
+                self._dir_state[name] = state
+                if state:
+                    k = neg if state < 0 else pos
+                    self._emit_key(k)
+                    self._next_repeat[k] = time.monotonic() + REPEAT_DELAY
+
+    def _repeat(self) -> None:
+        now = time.monotonic()
+        for k, t in list(self._next_repeat.items()):
+            if now >= t:
+                self._emit_key(k)
+                self._next_repeat[k] = now + REPEAT_RATE
+
+    def _check_combo(self) -> None:
+        if not self.game_running:
+            return
+        now = time.monotonic()
+        combo = (E.BTN_SELECT in self._held and E.BTN_START in self._held and
+                 now - max(self._held[E.BTN_SELECT], self._held[E.BTN_START]) > 1.0)
+        home = E.BTN_MODE in self._held and now - self._held[E.BTN_MODE] > 1.0
+        if combo or home:
+            self._held.clear()
+            self.exitCombo.emit()
+
+    def shutdown(self) -> None:
+        self._stop.set()
+
+
+if E is not None:
+    BUTTONS = {
+        E.BTN_SOUTH: Qt.Key.Key_Return,      # A / Cross: select
+        E.BTN_EAST: Qt.Key.Key_Escape,       # B / Circle: back
+        E.BTN_NORTH: Qt.Key.Key_F3,          # X/Y (north): search
+        E.BTN_WEST: Qt.Key.Key_F2,           # Y/X (west): favourite / options
+        E.BTN_TL: Qt.Key.Key_PageUp,         # LB: previous section
+        E.BTN_TR: Qt.Key.Key_PageDown,       # RB: next section
+        E.BTN_START: Qt.Key.Key_Menu,        # Start: quick menu
+        E.BTN_SELECT: Qt.Key.Key_F1,         # Select: help
+        E.BTN_MODE: Qt.Key.Key_Home,         # Guide/PS/Home: home
+        E.BTN_DPAD_UP: Qt.Key.Key_Up,
+        E.BTN_DPAD_DOWN: Qt.Key.Key_Down,
+        E.BTN_DPAD_LEFT: Qt.Key.Key_Left,
+        E.BTN_DPAD_RIGHT: Qt.Key.Key_Right,
+    }
+    DPAD_BUTTONS = {E.BTN_DPAD_UP, E.BTN_DPAD_DOWN, E.BTN_DPAD_LEFT, E.BTN_DPAD_RIGHT}
+    AXES = {
+        E.ABS_X: ("lx", Qt.Key.Key_Left, Qt.Key.Key_Right),
+        E.ABS_Y: ("ly", Qt.Key.Key_Up, Qt.Key.Key_Down),
+        E.ABS_HAT0X: ("hx", Qt.Key.Key_Left, Qt.Key.Key_Right),
+        E.ABS_HAT0Y: ("hy", Qt.Key.Key_Up, Qt.Key.Key_Down),
+    }
+else:
+    BUTTONS, DPAD_BUTTONS, AXES = {}, set(), {}

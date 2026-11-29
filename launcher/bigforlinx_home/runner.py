@@ -1,0 +1,116 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Runs games and applications on behalf of the launcher.
+
+Only one foreground application runs at a time. While it runs the launcher
+stops polling and rendering (the compositor shows the application on top),
+and comes back when the application exits. Exit codes and run time are
+recorded; a crashing app never takes the launcher down.
+"""
+from __future__ import annotations
+
+import os
+import shlex
+import shutil
+import signal
+import time
+
+from PySide6.QtCore import Property, QObject, QProcess, QProcessEnvironment, QTimer, Signal, Slot
+
+
+class Runner(QObject):
+    runningChanged = Signal()
+    started = Signal(str)                 # label
+    finished = Signal(str, int, float)    # label, exit code, seconds
+    failed = Signal(str, str)             # label, reason
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._proc: QProcess | None = None
+        self._label = ""
+        self._context = ""
+        self._t0 = 0.0
+        self._kill_timer = QTimer(self)
+        self._kill_timer.setSingleShot(True)
+        self._kill_timer.timeout.connect(self._force_kill)
+
+    @Property(bool, notify=runningChanged)
+    def running(self) -> bool:
+        return self._proc is not None
+
+    @Property(str, notify=runningChanged)
+    def label(self) -> str:
+        return self._label
+
+    @property
+    def context(self) -> str:
+        return self._context
+
+    @Slot(str, result=bool)
+    def available(self, program: str) -> bool:
+        return shutil.which(program) is not None
+
+    def run(self, argv: list[str], label: str, context: str = "", env: dict[str, str] | None = None) -> bool:
+        if self._proc is not None:
+            self.failed.emit(label, "busy")
+            return False
+        if not argv or shutil.which(argv[0]) is None:
+            self.failed.emit(label, "missing")
+            return False
+        proc = QProcess(self)
+        penv = QProcessEnvironment.systemEnvironment()
+        for k, v in (env or {}).items():
+            penv.insert(k, v)
+        proc.setProcessEnvironment(penv)
+        proc.setProgram(argv[0])
+        proc.setArguments(argv[1:])
+        proc.setProcessChannelMode(QProcess.ProcessChannelMode.ForwardedChannels)
+        proc.finished.connect(self._on_finished)
+        proc.errorOccurred.connect(self._on_error)
+        self._proc, self._label, self._context, self._t0 = proc, label, context, time.time()
+        print(f"[runner] start: {shlex.join(argv)}", flush=True)
+        proc.start()
+        self.runningChanged.emit()
+        self.started.emit(label)
+        return True
+
+    @Slot(str, str, result=bool)
+    def runCommand(self, command: str, label: str) -> bool:
+        return self.run(shlex.split(command), label)
+
+    @Slot()
+    def stop(self) -> None:
+        """Ask the foreground app to quit (SIGTERM), then kill after 5 s."""
+        if self._proc is None:
+            return
+        pid = self._proc.processId()
+        if pid > 0:
+            try:
+                os.kill(pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+        self._kill_timer.start(5000)
+
+    def _force_kill(self) -> None:
+        if self._proc is not None:
+            self._proc.kill()
+
+    def _on_error(self, err) -> None:
+        if err == QProcess.ProcessError.FailedToStart and self._proc is not None:
+            label = self._label
+            self._cleanup()
+            self.failed.emit(label, "failed-to-start")
+
+    def _on_finished(self, code: int, status) -> None:
+        label, secs = self._label, time.time() - self._t0
+        crashed = status == QProcess.ExitStatus.CrashExit
+        print(f"[runner] exit: {label} code={code} crashed={crashed} {secs:.0f}s", flush=True)
+        self._cleanup()
+        self.finished.emit(label, -1 if crashed else code, secs)
+
+    def _cleanup(self) -> None:
+        self._kill_timer.stop()
+        if self._proc is not None:
+            self._proc.deleteLater()
+        self._proc = None
+        self._label = ""
+        self.runningChanged.emit()
