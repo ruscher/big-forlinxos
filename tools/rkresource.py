@@ -9,6 +9,8 @@ that property and keeps every other byte of the DTB and the logos.
 usage:
   rkresource.py list resource.bin
   rkresource.py set-bootargs resource.bin out.bin "<bootargs>"
+  rkresource.py set-props resource.bin out.bin /node:prop=value [...]
+      e.g. /display-subsystem/route/route-hdmi:status=disabled
 """
 import hashlib
 import os
@@ -94,6 +96,33 @@ def set_bootargs(data: bytes, bootargs: str) -> bytes:
     return build(head, tbl_off, ent_blocks, out)
 
 
+def edit_dtb(data: bytes, edits: list[tuple[str, str, str]]) -> bytes:
+    """Set string properties in rk-kernel.dtb; nothing else may change."""
+    head, tbl_off, ent_blocks, entries = parse(data)
+    out = []
+    for name, blob, raw in entries:
+        if name == "rk-kernel.dtb":
+            with tempfile.TemporaryDirectory() as t:
+                p = os.path.join(t, "k.dtb")
+                open(p, "wb").write(blob)
+                for node, prop, value in edits:
+                    subprocess.run(["fdtput", "-t", "s", p, node, prop, value], check=True)
+                    got = subprocess.check_output(["fdtget", "-t", "s", p, node, prop], text=True).strip()
+                    assert got == value, f"{node}:{prop} not applied"
+                new = open(p, "rb").read()
+                a, b = os.path.join(t, "a.dtb"), os.path.join(t, "b.dtb")
+                open(a, "wb").write(blob)
+                open(b, "wb").write(new)
+                da = subprocess.check_output(["dtc", "-q", "-I", "dtb", "-O", "dts", a], text=True).splitlines()
+                db = subprocess.check_output(["dtc", "-q", "-I", "dtb", "-O", "dts", b], text=True).splitlines()
+                allowed = {prop for _, prop, _ in edits}
+                changed = set(da) ^ set(db)
+                assert all(any(f"{p} =" in x for p in allowed) for x in changed), f"unexpected DTB change: {list(changed)[:3]}"
+            blob = new
+        out.append((name, blob, raw))
+    return build(head, tbl_off, ent_blocks, out)
+
+
 def main() -> int:
     if len(sys.argv) >= 3 and sys.argv[1] == "list":
         _, _, _, entries = parse(open(sys.argv[2], "rb").read())
@@ -102,6 +131,16 @@ def main() -> int:
         return 0
     if len(sys.argv) == 5 and sys.argv[1] == "set-bootargs":
         new = set_bootargs(open(sys.argv[2], "rb").read(), sys.argv[4])
+        open(sys.argv[3], "wb").write(new)
+        print(f"rkresource: {sys.argv[3]} ({len(new)} bytes)")
+        return 0
+    if len(sys.argv) >= 5 and sys.argv[1] == "set-props":
+        edits = []
+        for spec in sys.argv[4:]:
+            path, _, kv = spec.partition(":")
+            prop, _, value = kv.partition("=")
+            edits.append((path, prop, value))
+        new = edit_dtb(open(sys.argv[2], "rb").read(), edits)
         open(sys.argv[3], "wb").write(new)
         print(f"rkresource: {sys.argv[3]} ({len(new)} bytes)")
         return 0

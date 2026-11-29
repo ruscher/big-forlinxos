@@ -37,6 +37,7 @@ load_conf() {
 	ROOT="PARTUUID=b2090000-0000-4e07-8000-1c2000007483"
 	DTB=$BF/rk3576-forlinx-ok3576-c.dtb
 	CMDLINE="rw rootwait console=tty1 console=ttyS0,115200 loglevel=4 cma=256M panic=10"
+	VENDOR_LOGO=no
 	# shellcheck source=/dev/null
 	[[ -r $CONF ]] && . "$CONF"
 }
@@ -184,7 +185,19 @@ for name, blob, _ in rkresource.parse(open(sys.argv[1], "rb").read())[3]:
     if name == "rk-kernel.dtb":
         open(sys.argv[2], "wb").write(blob)
 PY
-	python3 "$LIB/mkfit.py" --fdt "$work/vendor.dtb" --kernel "$ub" --resource "$STATE_DIR/resource.bin" -o "$work/boot.itb"
+	load_conf
+	local res=$STATE_DIR/resource.bin
+	if [[ $VENDOR_LOGO == no ]]; then
+		# The vendor U-Boot would light the display for its logo and retry the
+		# HDMI EDID for seconds; the kernel then finds the VOP busy (IOMMU reset
+		# timeouts). Disable only its logo routes (rk-kernel.dtb is used by the
+		# vendor U-Boot alone: the kernel boots with the mainline DTB).
+		python3 "$LIB/rkresource.py" set-props "$res" "$work/resource.bin" \
+			/display-subsystem/route/route-hdmi:status=disabled \
+			/display-subsystem/route/route-dsi:status=disabled >/dev/null
+		res=$work/resource.bin
+	fi
+	python3 "$LIB/mkfit.py" --fdt "$work/vendor.dtb" --kernel "$ub" --resource "$res" -o "$work/boot.itb"
 	python3 "$LIB/checkfit.py" "$work/boot.itb" >/dev/null || die "FIT verification failed"
 	(( $(stat -c %s "$work/boot.itb") <= $(blockdev --getsize64 "$PART") )) || die "image too large"
 	[[ -s $STATE_DIR/current.itb ]] && cp -f "$STATE_DIR/current.itb" "$STATE_DIR/previous.itb"

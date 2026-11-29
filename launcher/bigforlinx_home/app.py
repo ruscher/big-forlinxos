@@ -37,7 +37,7 @@ STREAM_PROFILES = {
 # a tile whose program is not installed says which package provides it.
 APPS = [
     {"id": "remoteplay", "cmd": ["big-remote-play"], "alt": ["moonlight"], "package": "big-remote-play / moonlight-qt"},
-    {"id": "moonlight", "cmd": ["moonlight"], "package": "moonlight-qt"},
+    {"id": "moonlight", "cmd": ["moonlight-bf"], "alt": ["moonlight"], "package": "bigforlinx-moonlight / moonlight-qt"},
     {"id": "retroarch", "cmd": ["retroarch", "--fullscreen"], "package": "retroarch"},
     {"id": "ppsspp", "cmd": ["PPSSPPSDL", "--fullscreen"], "package": "ppsspp"},
     {"id": "scummvm", "cmd": ["scummvm", "--fullscreen"], "package": "scummvm"},
@@ -180,7 +180,10 @@ class Home(QObject):
     @Slot(str)
     def streamHost(self, address: str) -> None:
         prof = STREAM_PROFILES.get(self.settings.streamProfile, STREAM_PROFILES["recommended"])
-        argv = ["moonlight", "stream", address, "Desktop",
+        # moonlight-bf: built against FFmpeg with the V4L2 Request hwaccel, so
+        # the stream is decoded by the RK3576 VPU (zero-copy DRM PRIME)
+        exe = "moonlight-bf" if shutil.which("moonlight-bf") else "moonlight"
+        argv = [exe, "stream", address, "Desktop",
                 "--resolution", f"{prof['w']}x{prof['h']}", "--fps", str(prof["fps"]),
                 "--bitrate", str(prof["kbps"]), "--display-mode", "fullscreen",
                 "--video-decoder", "hardware", "--video-codec", "HEVC", "--frame-pacing"]
