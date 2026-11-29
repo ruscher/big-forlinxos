@@ -53,6 +53,7 @@ etapa.
 | Indicador | Resultado | Meta |
 |---|---|---|
 | Kernel + userspace (`systemd-analyze`) | 1,2 s + 5,0 s = **6,2 s** | — |
+| Mesmo, sem o logo do U-Boot de fábrica (`VENDOR_LOGO=no`) | 1,4 s + 6,0 s = **7,5 s**, sem avisos de IOMMU | — |
 | `reboot` → SSH respondendo (cadeia completa) | **28 s** | ≤ 15 s até a UI (otimizar U-Boot/EDID) |
 | RAM usada, sem interface gráfica | **223 MiB** | — |
 | RAM usada, modo Gaming ocioso | **407 MiB** (launcher PSS 163 MiB, cage 47 MiB) | 150–250 MiB: **não atingida** |
@@ -68,13 +69,17 @@ etapa.
 5. O rootfs não confiava nas chaves do Arch Linux ARM, e toda atualização falhava.
 6. O `umask 077` do sistema de fábrica foi herdado pelo build. Arquivos de sistema e o banco do pacman ficaram restritos ao root; `/etc/resolv.conf` em 600 quebrava o NTP. Os scripts agora fixam `umask 022`, e a placa foi reparada.
 7. Conflito de arquivos upstream (`libretro-core-info` × `libretro-pcsx-rearmed`): resolvido com `--overwrite` explícito.
+8. Compilar com `-j8` (8 núcleos, 2 GB) esgotou a memória. A placa ficou travada por cerca de 13 minutos até um reset forçado, e o reset deixou arquivos `.o` vazios no diretório de build. Correção: `makepkg` usa 1 job a cada ~600 MB de RAM (3 na OK3576-C), e o `systemd-oomd` mata o processo culpado quando o swap zram ou a memória da sessão se esgota, sem derrubar o sistema.
+9. O logo do U-Boot da Forlinx deixava o VOP ativo, e o kernel registrava *timeouts* de IOMMU e *flip_done*. Com `VENDOR_LOGO=no`, esses avisos sumiram e o boot ficou mais rápido.
 
 ### Pendências abertas (próximas)
-- Driver do RTC RX8010 ausente no kernel do Arch (módulo DKMS).
-- MAC aleatório a cada boot (fixar a partir da vendor storage).
 - EDID do HDMI não é lido (DDC; o mesmo acontece no sistema de fábrica): a resolução cai para 1024×768.
 - Memória do launcher (meta 150–250 MiB).
-- Fallback automático para kernel que trava (bootcount na partição `backup`).
+- **Tempestade de interrupções `POST_BUF_EMPTY` no VOP (vp0):** cerca de 92 mil interrupções/s, ou ~40 % de um núcleo, enquanto a saída HDMI está ligada.
+  - Testado: o mesmo com e sem a interface, em 640×480 e 1024×768, com plano Cluster ou Esmart. O AXI do VOP está em 702 MHz, o que descarta falta de banda.
+  - É um defeito do VOP2 mainline: ao limpar o bit, ele volta a disparar enquanto a porta de vídeo está em *underflow*.
+  - Correção upstream em andamento ([OpenWrt PR #26622](https://github.com/openwrt/openwrt/pull/26622), "drm/rockchip: vop2: Report POST_BUF_EMPTY once per configuration"). Quando entrar no kernel do Arch, resolve; se demorar, a opção é um kernel próprio com o patch.
+  - O *underflow* contínuo também pode vir do EDID não lido. A testar com outro monitor ou cabo.
 - Perfil desktop, Remote Play com decodificação por hardware, benchmarks.
 
 ### Incidente de boot: resolvido (29/11, 05:05)
