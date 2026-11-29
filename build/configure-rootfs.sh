@@ -35,7 +35,15 @@ usermod -p '*' big   # no usable password until the first-run wizard sets one
 log "sudo / polkit"
 install -d -m750 /etc/sudoers.d
 echo '%wheel ALL=(ALL:ALL) ALL' > /etc/sudoers.d/10-wheel
-chmod 440 /etc/sudoers.d/10-wheel
+chmod 750 /etc/sudoers.d
+chown root:root /etc/sudoers.d/* /usr/lib/bigforlinx/firstboot-helper
+chmod 440 /etc/sudoers.d/*
+chmod 755 /usr/lib/bigforlinx/firstboot-helper
+visudo -c >/dev/null || { echo "configure-rootfs: sudoers syntax error" >&2; exit 1; }
+# First-run wizard: the launcher asks for a password and a device name while
+# this root-owned flag exists (see /usr/lib/bigforlinx/firstboot-helper)
+install -d -m755 /var/lib/bigforlinx
+: > /var/lib/bigforlinx/firstboot
 if [[ ${BF_DEV:-0} == 1 ]]; then
 	echo 'big ALL=(ALL:ALL) NOPASSWD: ALL' > /etc/sudoers.d/90-bigforlinx-dev
 	chmod 440 /etc/sudoers.d/90-bigforlinx-dev

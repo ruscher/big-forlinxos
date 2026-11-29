@@ -1,6 +1,194 @@
 <?xml version='1.0' encoding='utf-8'?>
 <TS version="2.1" language="pt_BR">
 <context>
+    <name />
+    <message>
+        <location filename="../firstrun.py" line="34" />
+        <source>Use at least 8 characters.</source>
+        <translation>Use pelo menos 8 caracteres.</translation>
+    </message>
+    <message>
+        <location filename="../firstrun.py" line="36" />
+        <source>Use at most 128 characters.</source>
+        <translation>Use no máximo 128 caracteres.</translation>
+    </message>
+    <message>
+        <location filename="../firstrun.py" line="38" />
+        <source>The password has an invalid character.</source>
+        <translation>A senha tem um caractere inválido.</translation>
+    </message>
+    <message>
+        <location filename="../firstrun.py" line="40" />
+        <source>The passwords do not match.</source>
+        <translation>As senhas não conferem.</translation>
+    </message>
+    <message>
+        <location filename="../firstrun.py" line="46" />
+        <source>Use lowercase letters, digits and hyphens (up to 63), not starting or ending with a hyphen.</source>
+        <translation>Use letras minúsculas, números e hífen (até 63), sem começar ou terminar com hífen.</translation>
+    </message>
+    <message>
+        <location filename="../firstrun.py" line="79" />
+        <location filename="../firstrun.py" line="123" />
+        <source>Failed.</source>
+        <translation>Falhou.</translation>
+    </message>
+    <message>
+        <location filename="../firstrun.py" line="107" />
+        <source>The new password must be different.</source>
+        <translation>A nova senha precisa ser diferente da atual.</translation>
+    </message>
+    <message>
+        <location filename="../firstrun.py" line="122" />
+        <source>The current password is wrong.</source>
+        <translation>A senha atual está incorreta.</translation>
+    </message>
+</context>
+<context>
+    <name>EntryForm</name>
+    <message>
+        <location filename="../qml/components/EntryForm.qml" line="11" />
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/EntryForm.qml" line="78" />
+        <source>Next</source>
+        <translation>Próximo</translation>
+    </message>
+</context>
+<context>
+    <name>FirstRunPage</name>
+    <message>
+        <location filename="../qml/pages/FirstRunPage.qml" line="12" />
+        <source>Welcome</source>
+        <translation>Boas-vindas</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FirstRunPage.qml" line="12" />
+        <location filename="../qml/pages/FirstRunPage.qml" line="143" />
+        <source>Password</source>
+        <translation>Senha</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FirstRunPage.qml" line="12" />
+        <location filename="../qml/pages/FirstRunPage.qml" line="183" />
+        <source>Device name</source>
+        <translation>Nome do dispositivo</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FirstRunPage.qml" line="12" />
+        <source>Ready</source>
+        <translation>Pronto</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FirstRunPage.qml" line="99" />
+        <source>Welcome to Big ForlinxOS</source>
+        <translation>Bem-vindo ao Big ForlinxOS</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FirstRunPage.qml" line="107" />
+        <source>Games, streaming from your PC, media and a full desktop. Two quick steps and it is ready: an administrator password and a name for this device.</source>
+        <translation>Jogos, streaming do seu PC, mídia e um desktop completo. Dois passos rápidos e está pronto: uma senha de administrador e um nome para este dispositivo.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FirstRunPage.qml" line="112" />
+        <source>Use the controller or a keyboard. Press A or Enter to start.</source>
+        <translation>Use o controle ou um teclado. Pressione A ou Enter para começar.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FirstRunPage.qml" line="127" />
+        <source>Create the administrator password</source>
+        <translation>Crie a senha do administrador</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FirstRunPage.qml" line="135" />
+        <source>Asked to install software, updates and change system settings. At least %1 characters.</source>
+        <translation>Pedida para instalar programas e atualizações e mudar configurações do sistema. Pelo menos %1 caracteres.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FirstRunPage.qml" line="144" />
+        <source>Confirm the password</source>
+        <translation>Confirme a senha</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FirstRunPage.qml" line="145" />
+        <location filename="../qml/pages/FirstRunPage.qml" line="184" />
+        <source>Save</source>
+        <translation>Salvar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FirstRunPage.qml" line="164" />
+        <source>Name this device</source>
+        <translation>Dê um nome a este dispositivo</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FirstRunPage.qml" line="172" />
+        <source>It identifies it on your network (Remote Play, file sharing, SSH). Lowercase letters, digits and hyphens.</source>
+        <translation>Ele identifica o aparelho na sua rede (Remote Play, compartilhamento de arquivos, SSH). Letras minúsculas, números e hífen.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FirstRunPage.qml" line="210" />
+        <source>All set!</source>
+        <translation>Tudo pronto!</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FirstRunPage.qml" line="214" />
+        <source>Menu (≡) opens power, desktop mode and settings.</source>
+        <translation>O botão Menu (≡) abre energia, modo desktop e configurações.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FirstRunPage.qml" line="215" />
+        <source>In a game, hold SELECT + START (or the guide button) for 1 second to return here.</source>
+        <translation>Durante um jogo, segure SELECT + START (ou o botão guia) por 1 segundo para voltar aqui.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FirstRunPage.qml" line="216" />
+        <source>Change the password later in Settings › Administrator password.</source>
+        <translation>Para trocar a senha depois: Configurações › Senha do administrador.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FirstRunPage.qml" line="232" />
+        <source>Press A or Enter to start using it.</source>
+        <translation>Pressione A ou Enter para começar a usar.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FirstRunPage.qml" line="243" />
+        <source>Type</source>
+        <translation>Digitar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FirstRunPage.qml" line="243" />
+        <source>Erase</source>
+        <translation>Apagar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FirstRunPage.qml" line="243" />
+        <source>Shift</source>
+        <translation>Maiúsculas</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FirstRunPage.qml" line="244" />
+        <source>Space</source>
+        <translation>Espaço</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FirstRunPage.qml" line="244" />
+        <source>Field</source>
+        <translation>Campo</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FirstRunPage.qml" line="244" />
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/FirstRunPage.qml" line="245" />
+        <source>Continue</source>
+        <translation>Continuar</translation>
+    </message>
+</context>
+<context>
     <name>GamesPage</name>
     <message>
         <location filename="../qml/pages/GamesPage.qml" line="10" />
@@ -66,52 +254,52 @@
 <context>
     <name>Home</name>
     <message>
-        <location filename="../app.py" line="147" />
+        <location filename="../app.py" line="148" />
         <source>Added to favorites</source>
         <translation>Adicionado aos favoritos</translation>
     </message>
     <message>
-        <location filename="../app.py" line="148" />
+        <location filename="../app.py" line="149" />
         <source>Removed from favorites</source>
         <translation>Removido dos favoritos</translation>
     </message>
     <message>
-        <location filename="../app.py" line="165" />
+        <location filename="../app.py" line="166" />
         <source>No emulator installed for %1. Install: %2</source>
         <translation>Nenhum emulador instalado para %1. Instale: %2</translation>
     </message>
     <message>
-        <location filename="../app.py" line="171" />
+        <location filename="../app.py" line="172" />
         <source>Emulator files are missing</source>
         <translation>Arquivos do emulador ausentes</translation>
     </message>
     <message>
-        <location filename="../app.py" line="244" />
+        <location filename="../app.py" line="245" />
         <source>Not installed. Package: %1</source>
         <translation>Não instalado. Pacote: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="258" />
+        <location filename="../app.py" line="259" />
         <source>Desktop mode is not installed. Profile: desktop (Xorg + Window Maker)</source>
         <translation>O modo Desktop não está instalado. Perfil: desktop (Xorg + Window Maker)</translation>
     </message>
     <message>
-        <location filename="../app.py" line="285" />
+        <location filename="../app.py" line="286" />
         <source>%1 closed unexpectedly (code %2)</source>
         <translation>%1 fechou inesperadamente (código %2)</translation>
     </message>
     <message>
-        <location filename="../app.py" line="290" />
+        <location filename="../app.py" line="291" />
         <source>Another application is already running</source>
         <translation>Outro aplicativo já está em execução</translation>
     </message>
     <message>
-        <location filename="../app.py" line="291" />
+        <location filename="../app.py" line="292" />
         <source>Program not installed</source>
         <translation>Programa não instalado</translation>
     </message>
     <message>
-        <location filename="../app.py" line="292" />
+        <location filename="../app.py" line="293" />
         <source>Could not start the program</source>
         <translation>Não foi possível iniciar o programa</translation>
     </message>
@@ -305,6 +493,82 @@
         <location filename="../qml/pages/MediaPage.qml" line="95" />
         <source>Put files in ~/Músicas or plug in a USB drive.</source>
         <translation>Coloque arquivos em ~/Músicas ou conecte um pendrive.</translation>
+    </message>
+</context>
+<context>
+    <name>OnScreenKeyboard</name>
+    <message>
+        <location filename="../qml/components/OnScreenKeyboard.qml" line="14" />
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/OnScreenKeyboard.qml" line="33" />
+        <source>space</source>
+        <translation>espaço</translation>
+    </message>
+</context>
+<context>
+    <name>PasswordPage</name>
+    <message>
+        <location filename="../qml/pages/PasswordPage.qml" line="9" />
+        <source>Administrator password</source>
+        <translation>Senha do administrador</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PasswordPage.qml" line="11" />
+        <source>Type</source>
+        <translation>Digitar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PasswordPage.qml" line="11" />
+        <source>Erase / back</source>
+        <translation>Apagar / voltar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PasswordPage.qml" line="12" />
+        <source>Shift</source>
+        <translation>Maiúsculas</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PasswordPage.qml" line="12" />
+        <source>Field</source>
+        <translation>Campo</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PasswordPage.qml" line="12" />
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PasswordPage.qml" line="24" />
+        <source>At least %1 characters. It is asked to install software and updates and to change system settings.</source>
+        <translation>Pelo menos %1 caracteres. Ela é pedida para instalar programas e atualizações e mudar configurações do sistema.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PasswordPage.qml" line="31" />
+        <source>Current password</source>
+        <translation>Senha atual</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PasswordPage.qml" line="32" />
+        <source>New password</source>
+        <translation>Nova senha</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PasswordPage.qml" line="33" />
+        <source>Confirm the new password</source>
+        <translation>Confirme a nova senha</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PasswordPage.qml" line="34" />
+        <source>Change</source>
+        <translation>Alterar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PasswordPage.qml" line="38" />
+        <source>Password changed.</source>
+        <translation>Senha alterada.</translation>
     </message>
 </context>
 <context>
@@ -515,6 +779,7 @@
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="10" />
+        <location filename="../qml/pages/SettingsPage.qml" line="53" />
         <source>Change</source>
         <translation>Alterar</translation>
     </message>
@@ -602,26 +867,31 @@
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="53" />
+        <source>Administrator password</source>
+        <translation>Senha do administrador</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="54" />
         <source>Rescan game library</source>
         <translation>Reescanear biblioteca de jogos</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="54" />
+        <location filename="../qml/pages/SettingsPage.qml" line="55" />
         <source>BIOS files</source>
         <translation>Arquivos de BIOS</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="55" />
+        <location filename="../qml/pages/SettingsPage.qml" line="56" />
         <source>About Big ForlinxOS</source>
         <translation>Sobre o Big ForlinxOS</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="78" />
+        <location filename="../qml/pages/SettingsPage.qml" line="79" />
         <source>Place your own BIOS files in %1/bios</source>
         <translation>Coloque seus próprios arquivos de BIOS em %1/bios</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="79" />
+        <location filename="../qml/pages/SettingsPage.qml" line="80" />
         <source>Small hardware. Big possibilities.</source>
         <translation>Small hardware. Big possibilities.</translation>
     </message>

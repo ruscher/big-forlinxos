@@ -1,0 +1,4 @@
+# Big ForlinxOS first-run wizard: the launcher sets the first password and the
+# device name without a password. The helper refuses everything once the first
+# run is complete or a password exists (see the helper's header).
+big ALL=(root) NOPASSWD: /usr/lib/bigforlinx/firstboot-helper

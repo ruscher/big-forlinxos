@@ -30,6 +30,8 @@ if [[ -r $kb ]]; then
 		[[ -n $v ]] && export "XKB_DEFAULT_${f^^}=$v"
 	done
 fi
+# the first-run wizard lives in the game-mode launcher
+[[ -e /var/lib/bigforlinx/firstboot ]] && mode=gaming
 # the desktop profile is optional: never loop on a session that is not installed
 if [[ $mode == desktop ]] && ! { command -v startx && command -v wmaker; } >/dev/null 2>&1; then
 	echo "$(date -Is) desktop session requested but not installed (profile 'desktop'); starting gaming" >>"$logdir/desktop.log"

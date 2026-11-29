@@ -1,0 +1,60 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# firstboot-helper - the only privileged step of the Big ForlinxOS first-run
+# wizard, run by the launcher through sudo without a password
+# (/etc/sudoers.d/20-bigforlinx-firstboot).
+#
+#   set-password        read the new password of the calling user from stdin
+#   set-hostname NAME   name the device
+#   finish              end the first run (requires a password to be set)
+#
+# A password-less sudo rule that can set a password would let any program of
+# that user become root. Hence every action requires the root-owned flag
+# /var/lib/bigforlinx/firstboot, and set-password also requires the account
+# password to be still locked: once a password exists this helper can never
+# set one again. Later changes go through "sudo" with the current password.
+set -euo pipefail
+umask 077
+
+FLAG=/var/lib/bigforlinx/firstboot
+die() { echo "firstboot-helper: $*" >&2; exit 1; }
+
+[[ $EUID -eq 0 ]] || die "must run through sudo"
+[[ -e $FLAG && ! -L $FLAG ]] || die "the first run is already complete"
+user=${SUDO_USER:-}
+[[ -n $user && $user != root ]] || die "must be called by the device user through sudo"
+uid=$(id -u "$user" 2>/dev/null) || die "unknown user"
+(( uid >= 1000 )) || die "not a regular user"
+
+pw_state() { passwd -S "$user" | awk '{print $2}'; }   # P = usable, L/NP = none
+
+case ${1:-} in
+set-password)
+	[[ $(pw_state) == L || $(pw_state) == NP ]] || die "a password is already set"
+	IFS= read -r pw || true
+	# 8..128 characters, no control characters (chpasswd format: user:password)
+	(( ${#pw} >= 8 && ${#pw} <= 128 )) || die "the password must have 8 to 128 characters"
+	[[ $pw != *[[:cntrl:]]* ]] || die "invalid character in the password"
+	printf '%s:%s\n' "$user" "$pw" | chpasswd
+	unset pw
+	[[ $(pw_state) == P ]] || die "the password was not set"
+	echo "password set"
+	;;
+set-hostname)
+	name=${2:-}
+	# RFC 1123 label: letters, digits and hyphens, 1..63, no hyphen at the ends
+	[[ $name =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]] || die "invalid device name"
+	hostnamectl set-hostname "$name"
+	echo "hostname set"
+	;;
+finish)
+	[[ $(pw_state) == P ]] || die "set a password first"
+	rm -f "$FLAG"
+	echo "first run complete"
+	;;
+*)
+	sed -n '4,11p' "$0" >&2
+	exit 2
+	;;
+esac

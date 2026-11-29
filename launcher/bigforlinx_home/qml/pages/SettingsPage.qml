@@ -50,6 +50,7 @@ FocusScope {
         {id: "sounds", icon: "media", title: qsTr("Interface sounds"), value: settings.sounds ? qsTr("On") : qsTr("Off")},
         {id: "clock", icon: "info", title: qsTr("Clock format"), value: settings.clock24h ? "24h" : "12h"},
         {id: "session", icon: "desktop", title: qsTr("Start in"), value: settings.defaultSession === "gaming" ? qsTr("Game mode") : qsTr("Desktop")},
+        {id: "password", icon: "lock", title: qsTr("Administrator password"), value: qsTr("Change")},
         {id: "rescan", icon: "refresh", title: qsTr("Rescan game library"), value: home.gameCount + ""},
         {id: "bios", icon: "lock", title: qsTr("BIOS files"), value: biosSummary()},
         {id: "about", icon: "info", title: qsTr("About Big ForlinxOS"), value: home.version}
@@ -80,6 +81,7 @@ FocusScope {
             onActivated: {
                 if (modelData.id === "rescan") home.rescan()
                 else if (modelData.id === "about" || modelData.id === "bios") win.open("SystemPage")
+                else if (modelData.id === "password") win.open("PasswordPage")
                 else page.step(modelData.id, 1)
             }
             onStepLeft: page.step(modelData.id, -1)

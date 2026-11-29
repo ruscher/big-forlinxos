@@ -16,6 +16,12 @@ ApplicationWindow {
     property bool windowed: Qt.application.arguments.indexOf("--windowed") >= 0
     visibility: runner.running ? Window.Hidden : (windowed ? Window.Windowed : Window.FullScreen)
     color: Theme.bg
+    // the first-run wizard keeps the keyboard focus while it is open (pages
+    // behind it try to take it when they are created)
+    onActiveFocusItemChanged: {
+        if (firstRunLoader.active && firstRunLoader.item && !firstRunLoader.item.activeFocus)
+            Qt.callLater(() => { if (firstRunLoader.item) firstRunLoader.item.forceActiveFocus() })
+    }
     title: "Big ForlinxOS"
     font.family: Theme.font
 
@@ -60,6 +66,8 @@ ApplicationWindow {
         anchors { left: parent.left; right: parent.right; top: topBar.bottom; bottom: hints.top }
         initialItem: HomePage {}
         focus: true
+        // behind the first-run wizard nothing may take the keyboard focus
+        enabled: !firstRunLoader.active
         pushEnter: Transition {
             ParallelAnimation {
                 NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.normal }
@@ -82,7 +90,35 @@ ApplicationWindow {
         hints: stack.currentItem && stack.currentItem.hints !== undefined ? stack.currentItem.hints : []
     }
 
-    Toast { id: toast; z: 100 }
+    // First-run wizard: over everything until the administrator password exists
+    Loader {
+        id: firstRunLoader
+        anchors.fill: parent
+        z: 200
+        active: firstRun.pending
+        source: "pages/FirstRunPage.qml"
+        onLoaded: item.forceActiveFocus()
+        onActiveChanged: if (!active) Qt.callLater(() => stack.currentItem ? stack.currentItem.forceActiveFocus() : stack.forceActiveFocus())
+    }
+    // B / Backspace erase text in forms instead of going back
+    readonly property bool textEntryActive: firstRunLoader.active
+        || (stack.currentItem !== null && stack.currentItem.textEntry === true)
+
+    Toast { id: toast; z: 300 }
+
+    // TV first: hide the pointer after 3 s without mouse movement; it comes
+    // back as soon as the mouse moves (clicks pass through untouched)
+    MouseArea {
+        id: pointer
+        anchors.fill: parent
+        z: 1000
+        acceptedButtons: Qt.NoButton
+        hoverEnabled: true
+        property bool moving: false
+        cursorShape: moving ? Qt.ArrowCursor : Qt.BlankCursor
+        onPositionChanged: { moving = true; pointerIdle.restart() }
+        Timer { id: pointerIdle; interval: 3000; onTriggered: pointer.moving = false }
+    }
     PowerMenu { id: powerMenu; z: 90; anchors.fill: parent }
     Sounds { id: sounds }
 
@@ -105,8 +141,9 @@ ApplicationWindow {
         while (stack.depth > 1) stack.pop(null, StackView.Immediate)
     }
 
-    Shortcut { sequences: ["Esc", "Back", "Backspace"]; onActivated: win.back() }
-    Shortcut { sequence: "Home"; onActivated: win.goHome() }
-    Shortcut { sequences: ["Menu", "Ctrl+Q"]; onActivated: powerMenu.opened ? powerMenu.close() : powerMenu.open() }
+    Shortcut { sequences: ["Esc", "Back", "Backspace"]; enabled: !win.textEntryActive; onActivated: win.back() }
+    Shortcut { sequence: "Home"; enabled: !firstRunLoader.active; onActivated: win.goHome() }
+    Shortcut { sequences: ["Menu", "Ctrl+Q"]; enabled: !firstRunLoader.active
+               onActivated: powerMenu.opened ? powerMenu.close() : powerMenu.open() }
     Shortcut { sequence: "F11"; onActivated: win.windowed = !win.windowed }
 }

@@ -13,7 +13,7 @@ sys.path.insert(0, str(TOP / "launcher"))
 sys.path.insert(0, str(TOP / "tools"))
 
 import mkscr
-from bigforlinx_home import library, remote, systems
+from bigforlinx_home import firstrun, library, remote, systems
 
 
 class PlatformTests(unittest.TestCase):
@@ -150,6 +150,27 @@ class BootScriptTests(unittest.TestCase):
     def test_boot_cmd_is_ascii(self):
         for p in ("board/ok3576-c/boot/boot.cmd", "recovery/usb-rescue/rescue.cmd"):
             (TOP / p).read_bytes().decode("ascii")
+
+
+class FirstRunValidationTests(unittest.TestCase):
+    """UI-side checks; firstboot-helper repeats them as the security boundary."""
+
+    def test_password_rules(self):
+        ok = firstrun.password_problem
+        self.assertEqual(ok("abcdefgh", "abcdefgh"), "")
+        self.assertEqual(ok("pässwörd çom espaço", "pässwörd çom espaço"), "")
+        self.assertNotEqual(ok("abcdefg", "abcdefg"), "")             # too short
+        self.assertNotEqual(ok("a" * 129, "a" * 129), "")             # too long
+        self.assertNotEqual(ok("abcdefgh", "abcdefgX"), "")           # mismatch
+        for bad in ("abc\ndefgh", "abcd\x00efgh", "abcdefg\x7f"):     # chpasswd format/control
+            self.assertNotEqual(ok(bad, bad), "", repr(bad))
+
+    def test_hostname_rules(self):
+        ok = firstrun.hostname_problem
+        for good in ("bigforlinx", "sala-tv", "a", "x" * 63, "ok3576c-01"):
+            self.assertEqual(ok(good), "", good)
+        for bad in ("", "-tv", "tv-", "Sala", "sala tv", "sala_tv", "x" * 64, "tv.local", "ação"):
+            self.assertNotEqual(ok(bad), "", bad)
 
 
 if __name__ == "__main__":

@@ -25,6 +25,7 @@ from PySide6.QtGui import QGuiApplication, QKeyEvent
 from PySide6.QtQml import QQmlApplicationEngine
 
 from . import __version__, library, remote, systems
+from .firstrun import FirstRun
 from .gamepad import GamepadInput
 from .runner import Runner
 from .settings import Settings
@@ -395,6 +396,7 @@ def main() -> int:
     monitor = SystemMonitor()
     runner = Runner()
     pad = GamepadInput()
+    first_run = FirstRun()
     home = Home(engine, settings, runner, pad)
     fwd = KeyForwarder(engine)
     pad.key.connect(fwd.press)
@@ -403,6 +405,7 @@ def main() -> int:
     for name, obj in (("home", home), ("settings", settings), ("system", monitor), ("runner", runner)):
         ctx.setContextProperty(name, obj)
     ctx.setContextProperty("gamepads", pad)
+    ctx.setContextProperty("firstRun", first_run)
     engine.load(QUrl.fromLocalFile(str(HERE / "qml" / "Main.qml")))
     if not engine.rootObjects():
         return 1
