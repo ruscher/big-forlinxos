@@ -4,22 +4,30 @@
 #  - rtc-rx8010:         Epson RX8010SJ RTC (battery-backed clock)
 #  - nvmem_rockchip_otp: RK3576 OTP; provides the TSADC calibration, without
 #                        it the thermal driver never registers (no throttling)
+#  - bigforlinx-vop-reset: resets the VOP the vendor U-Boot leaves scanning
+#                        its logo, before rockchipdrm binds (else: no HDMI
+#                        picture, POST_BUF_EMPTY storm, IOMMU stalls)
 pkgname=bigforlinx-ok3576c-dkms
 pkgver=7.3
-pkgrel=1
-pkgdesc='Big ForlinxOS: RX8010 RTC and Rockchip OTP drivers (upstream Linux) as DKMS modules'
+pkgrel=2
+pkgdesc='Big ForlinxOS: RX8010 RTC, Rockchip OTP (upstream Linux) and VOP handover DKMS modules'
 arch=('any')
 url='https://kernel.org'
 license=('GPL-2.0-only')
 depends=('dkms')
 replaces=('bigforlinx-rtc-rx8010-dkms')
 conflicts=('bigforlinx-rtc-rx8010-dkms')
-source=('rtc-rx8010.c' 'rockchip-otp.c' 'Makefile' 'dkms.conf' 'bigforlinx-ok3576c.conf')
-sha256sums=('edbf4ad9793774661d557d3624a38f900e63c49c7e800f8ef043cfabd1f6c4f3' '0611acb930f8f3d34408bc37816a2839a74fd27f134783bc5c2630ecf6c5a850' 'SKIP' 'SKIP' 'SKIP')
+source=('rtc-rx8010.c' 'rockchip-otp.c' 'bigforlinx-vop-reset.c' 'Makefile' 'dkms.conf'
+        'bigforlinx-ok3576c.conf' 'bigforlinx-vop-reset.modprobe.conf')
+sha256sums=('edbf4ad9793774661d557d3624a38f900e63c49c7e800f8ef043cfabd1f6c4f3' '0611acb930f8f3d34408bc37816a2839a74fd27f134783bc5c2630ecf6c5a850'
+            '4430e100c30aacf8bf2792bdd6d5f4e6f4956a472a127ff788ddc17d85bb2a44'
+            'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 package() {
 	local d="$pkgdir/usr/src/bigforlinx-ok3576c-$pkgver"
-	install -Dm644 -t "$d" rtc-rx8010.c rockchip-otp.c Makefile dkms.conf
+	install -Dm644 -t "$d" rtc-rx8010.c rockchip-otp.c bigforlinx-vop-reset.c Makefile dkms.conf
 	# load the OTP driver early so the thermal driver gets its calibration
 	install -Dm644 bigforlinx-ok3576c.conf "$pkgdir/usr/lib/modules-load.d/bigforlinx-ok3576c.conf"
+	# reset the VOP before the display driver binds
+	install -Dm644 bigforlinx-vop-reset.modprobe.conf "$pkgdir/usr/lib/modprobe.d/bigforlinx-vop-reset.conf"
 }

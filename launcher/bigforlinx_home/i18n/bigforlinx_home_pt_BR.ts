@@ -91,6 +91,10 @@
         <translation>Não instalado. Pacote: %1</translation>
     </message>
     <message>
+        <source>Desktop mode is not installed. Profile: desktop (Xorg + Window Maker)</source>
+        <translation>O modo Desktop não está instalado. Perfil: desktop (Xorg + Window Maker)</translation>
+    </message>
+    <message>
         <location filename="../app.py" line="263" />
         <source>%1 closed unexpectedly (code %2)</source>
         <translation>%1 fechou inesperadamente (código %2)</translation>

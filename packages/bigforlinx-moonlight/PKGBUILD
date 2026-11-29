@@ -2,15 +2,21 @@
 #
 # Moonlight 6.2.0 built against bigforlinx-ffmpeg-v4l2request so game streams
 # are decoded by the RK3576 video engine (V4L2 stateless rkvdec, DRM PRIME
-# zero-copy import into the GPU) on mainline Linux. Installed under /opt and
-# exposed as "moonlight-bf"; the distribution moonlight-qt stays untouched.
+# zero-copy import into the GPU) on mainline Linux. Installed under /opt; it
+# replaces moonlight-qt and owns /usr/bin/moonlight, so every caller (the
+# Big ForlinxOS launcher, Big Remote Play) gets hardware decoding. The Arch
+# FFmpeg lacks the v4l2request hwaccel: with it Moonlight refuses HEVC with
+# "forced hardware decoding" on this board.
 pkgname=bigforlinx-moonlight
 pkgver=6.2.0
-pkgrel=1
+pkgrel=2
 pkgdesc='Moonlight game streaming client with RK3576 hardware decoding'
 arch=('aarch64')
 url='https://moonlight-stream.org'
 license=('GPL-3.0-or-later')
+provides=('moonlight-qt')
+conflicts=('moonlight-qt')
+replaces=('moonlight-qt')
 depends=('bigforlinx-ffmpeg-v4l2request' 'qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-wayland'
          'sdl2-compat' 'sdl2_ttf' 'openssl' 'libdrm' 'opus' 'libpulse' 'mesa' 'wayland' 'libxkbcommon')
 makedepends=('qt6-tools')
@@ -31,5 +37,15 @@ build() {
 package() {
 	make INSTALL_ROOT="$pkgdir" install
 	install -dm755 "$pkgdir/usr/bin"
+	ln -s $_prefix/bin/moonlight "$pkgdir/usr/bin/moonlight"
 	ln -s $_prefix/bin/moonlight "$pkgdir/usr/bin/moonlight-bf"
+	# desktop entry and icons where the desktop looks for them
+	local f
+	for f in "$pkgdir$_prefix"/share/applications/*.desktop; do
+		[[ -e $f ]] && install -Dm644 "$f" "$pkgdir/usr/share/applications/${f##*/}"
+	done
+	if [[ -d $pkgdir$_prefix/share/icons ]]; then
+		install -d "$pkgdir/usr/share/icons"
+		cp -a "$pkgdir$_prefix/share/icons/." "$pkgdir/usr/share/icons/"
+	fi
 }

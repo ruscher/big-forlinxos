@@ -188,13 +188,20 @@ PY
 	load_conf
 	local res=$STATE_DIR/resource.bin
 	if [[ $VENDOR_LOGO == no ]]; then
-		# The vendor U-Boot would light the display for its logo and retry the
-		# HDMI EDID for seconds; the kernel then finds the VOP busy (IOMMU reset
-		# timeouts). Disable only its logo routes (rk-kernel.dtb is used by the
-		# vendor U-Boot alone: the kernel boots with the mainline DTB).
+		# The vendor U-Boot lights HDMI (1080p) and the MIPI-DSI panel output for
+		# its logo, scanning out 0xbdf00000, and retries the HDMI EDID for seconds.
+		# The mainline kernel then inherits a running VOP it cannot take over:
+		# endless POST_BUF_EMPTY underflow (no picture), IOMMU stall timeouts and
+		# the shared IRQ 31 disabled ("nobody cared"). Disabling only the logo
+		# routes is not enough - that U-Boot ignores their status. Disable the
+		# connectors: it then skips them ("can't find connect driver"), as it
+		# already does for DP/eDP. rk-kernel.dtb is read by the vendor U-Boot
+		# alone (anti-clone I2C + display); the kernel boots the mainline DTB.
 		python3 "$LIB/rkresource.py" set-props "$res" "$work/resource.bin" \
 			/display-subsystem/route/route-hdmi:status=disabled \
-			/display-subsystem/route/route-dsi:status=disabled >/dev/null
+			/display-subsystem/route/route-dsi:status=disabled \
+			/hdmi@27da0000:status=disabled \
+			/dsi@27d80000:status=disabled >/dev/null
 		res=$work/resource.bin
 	fi
 	python3 "$LIB/mkfit.py" --fdt "$work/vendor.dtb" --kernel "$ub" --resource "$res" -o "$work/boot.itb"

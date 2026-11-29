@@ -12,3 +12,4 @@ __pycache__/
 *.pyc
 .venv/
 *.swp
+board/ok3576-c/dts/out/

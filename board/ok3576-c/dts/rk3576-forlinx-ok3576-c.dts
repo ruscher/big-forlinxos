@@ -112,6 +112,20 @@
 		};
 	};
 
+	/*
+	 * The vendor U-Boot (first stage, cannot be replaced: anti-clone check)
+	 * always lights HDMI and MIPI-DSI for its logo and hands over a running
+	 * VOP that the mainline vop2 driver cannot take over. The DKMS module
+	 * bigforlinx_vop_reset pulses these lines before rockchipdrm binds.
+	 */
+	vop-reset {
+		compatible = "bigforlinx,vop-reset";
+		clocks = <&cru ACLK_VOP>, <&cru HCLK_VOP>,
+			 <&cru DCLK_VP0>, <&cru DCLK_VP1>, <&cru DCLK_VP2>;
+		resets = <&cru SRST_A_VOP>, <&cru SRST_H_VOP>,
+			 <&cru SRST_D_VP0>, <&cru SRST_D_VP1>, <&cru SRST_D_VP2>;
+	};
+
 	/* Power for the M.2 (B-key) cellular modem slot, kept on like the BSP */
 	vcc3v3_m2: regulator-vcc3v3-m2 {
 		compatible = "regulator-fixed";

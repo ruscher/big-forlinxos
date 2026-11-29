@@ -16,6 +16,11 @@ fi
 fails=$cfg/.gaming-failures
 logdir=${XDG_STATE_HOME:-$HOME/.local/state}/bigforlinx
 mkdir -p "$logdir"
+# the desktop profile is optional: never loop on a session that is not installed
+if [[ $mode == desktop ]] && ! { command -v startx && command -v wmaker; } >/dev/null 2>&1; then
+	echo "$(date -Is) desktop session requested but not installed (profile 'desktop'); starting gaming" >>"$logdir/desktop.log"
+	mode=gaming
+fi
 case $mode in
 desktop)
 	exec startx /usr/lib/bigforlinx/desktop-session -- -nolisten tcp -keeptty >"$logdir/desktop.log" 2>&1

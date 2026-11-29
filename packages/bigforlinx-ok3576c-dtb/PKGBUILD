@@ -2,7 +2,7 @@
 # Device tree for the Forlinx OK3576-C, built from this repository.
 pkgname=bigforlinx-ok3576c-dtb
 pkgver=7.3.0
-pkgrel=1
+pkgrel=2
 pkgdesc='Big ForlinxOS device tree for the Forlinx OK3576-C (mainline Linux)'
 arch=('aarch64')
 url='https://github.com/ruscher/big-forlinxos'

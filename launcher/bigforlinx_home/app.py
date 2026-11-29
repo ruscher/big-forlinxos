@@ -235,9 +235,18 @@ class Home(QObject):
             return
         self.runner.run(argv, app_id)
 
+    @Property(bool, constant=True)
+    def desktopAvailable(self) -> bool:
+        """The desktop session is an optional profile (Xorg + Window Maker)."""
+        return bool(shutil.which("startx") and shutil.which("wmaker"))
+
     @Slot(str)
     def switchSession(self, mode: str) -> None:
         if mode not in ("gaming", "desktop"):
+            return
+        if mode == "desktop" and not self.desktopAvailable:
+            self.toast.emit("warn", QCoreApplication.translate(
+                "Home", "Desktop mode is not installed. Profile: desktop (Xorg + Window Maker)"))
             return
         cfg = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "bigforlinx"
         cfg.mkdir(parents=True, exist_ok=True)

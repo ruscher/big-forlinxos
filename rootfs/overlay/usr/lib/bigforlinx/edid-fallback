@@ -16,7 +16,7 @@ umask 022
 CONF=/etc/bigforlinx/display.conf
 LIB=/usr/lib/bigforlinx
 RUN=/run/bigforlinx/edid
-HDMI_FALLBACK_MODE=1024x768
+HDMI_FALLBACK_MODE=1920x1080
 # shellcheck source=/dev/null
 [[ -r $CONF ]] && . "$CONF"
 

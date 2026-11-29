@@ -33,7 +33,13 @@ FocusScope {
         case "anim": settings.set("animations", !settings.animations); break
         case "sounds": settings.set("sounds", !settings.sounds); break
         case "clock": settings.set("clock24h", !settings.clock24h); break
-        case "session": settings.set("defaultSession", settings.defaultSession === "gaming" ? "desktop" : "gaming"); break
+        case "session":
+            if (settings.defaultSession === "gaming" && !home.desktopAvailable) {
+                home.switchSession("desktop")   // only explains that it is not installed
+                break
+            }
+            settings.set("defaultSession", settings.defaultSession === "gaming" ? "desktop" : "gaming")
+            break
         }
     }
 
