@@ -20,6 +20,7 @@ from PySide6.QtCore import Property, QCoreApplication, QObject, Signal, Slot
 
 FLAG = Path("/var/lib/bigforlinx/firstboot")
 HELPER = "/usr/lib/bigforlinx/firstboot-helper"
+UNIX_CHKPWD = "/usr/bin/unix_chkpwd"
 HOSTNAME_RE = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")
 MIN_LEN, MAX_LEN = 8, 128
 
@@ -109,15 +110,23 @@ class FirstRun(QObject):
             return ""
         user = getpass.getuser()
         try:
-            # sudo reads the current password from the first stdin line;
-            # chpasswd gets the rest. -k: never reuse a cached authentication.
-            r = subprocess.run(["sudo", "-S", "-k", "-p", "", "chpasswd"],
-                               input=f"{current}\n{user}:{pw}\n", capture_output=True,
-                               text=True, timeout=30, check=False)
+            # 1. Verify the current password with pam_unix's own helper. It only
+            #    checks the caller's account and does not depend on sudoers: a
+            #    NOPASSWD rule (development images) must never skip this check.
+            r = subprocess.run([UNIX_CHKPWD, user, "nullok"], input=(current + "\0").encode(),
+                               capture_output=True, timeout=30, check=False)
+            if r.returncode != 0:
+                return tr("The current password is wrong.")
+            # 2. Authenticate sudo with it (-k: never a cached authentication;
+            #    a no-op where sudo needs no password), 3. then change it.
+            #    Separate calls: with NOPASSWD sudo would not consume the first
+            #    stdin line and chpasswd would read the current password.
+            r = subprocess.run(["sudo", "-S", "-k", "-p", "", "-v"], input=current + "\n",
+                               capture_output=True, text=True, timeout=30, check=False)
+            if r.returncode != 0:
+                return tr("The current password is wrong.")
+            r = subprocess.run(["sudo", "-n", "chpasswd"], input=f"{user}:{pw}\n",
+                               capture_output=True, text=True, timeout=30, check=False)
         except (OSError, subprocess.TimeoutExpired) as e:
             return str(e)
-        if r.returncode == 0:
-            return ""
-        if "incorrect password" in r.stderr or "try again" in r.stderr.lower():
-            return tr("The current password is wrong.")
-        return r.stderr.strip() or tr("Failed.")
+        return "" if r.returncode == 0 else (r.stderr.strip() or tr("Failed."))
