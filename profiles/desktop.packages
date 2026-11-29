@@ -1,0 +1,23 @@
+# Big ForlinxOS - Desktop mode (Window Maker on Xorg, lightweight GTK apps)
+xorg-server
+xorg-xinit
+xorg-xrandr
+xorg-xsetroot
+windowmaker
+picom
+dunst
+xterm
+thunar
+mousepad
+ristretto
+galculator
+xarchiver
+zathura
+zathura-pdf-mupdf
+pavucontrol
+network-manager-applet
+blueman
+polkit-gnome
+xdg-user-dirs
+xdg-utils
+firefox

@@ -1,0 +1,10 @@
+#!/bin/bash
+# When the known-good (previous) kernel is running after a failed kernel
+# update, its modules are no longer in /usr/lib/modules: expose the copy kept
+# by 'bigforlinx-boot snapshot' at the path the kernel expects.
+kver=$(uname -r)
+keep=/var/lib/bigforlinx/boot/modules
+[[ -d /usr/lib/modules/$kver/kernel ]] && exit 0
+[[ -f $keep/modules.dep ]] || exit 0
+mkdir -p "/usr/lib/modules/$kver"
+exec mount --bind "$keep" "/usr/lib/modules/$kver"

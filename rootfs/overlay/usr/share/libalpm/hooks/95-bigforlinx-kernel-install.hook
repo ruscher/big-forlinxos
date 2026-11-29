@@ -1,0 +1,10 @@
+[Trigger]
+Type = Package
+Operation = Install
+Target = linux-aarch64
+Target = bigforlinx-ok3576c-dtb
+
+[Action]
+Description = Writing Big ForlinxOS boot entries...
+When = PostTransaction
+Exec = /usr/bin/bigforlinx-boot update

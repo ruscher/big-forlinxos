@@ -1,6 +1,6 @@
 # Build the Big ForlinxOS board DTB against a mainline kernel tree.
 #   make LINUX=/path/to/linux   (only arch/arm64/boot/dts/rockchip and include/ are needed)
-LINUX ?= $(error set LINUX=/path/to/linux-source)
+LINUX ?= vendor/linux-7.3
 DTC   ?= dtc
 CPP   ?= cpp
 OUT   ?= out

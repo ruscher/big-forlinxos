@@ -1,0 +1,13 @@
+# Big ForlinxOS - developer / diagnostics tools (optional)
+git
+base-devel
+mesa-utils
+vulkan-tools
+glmark2
+vkmark
+stress-ng
+fio
+iperf3
+perf
+strace
+gdb

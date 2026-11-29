@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Big ForlinxOS - build a root filesystem from package profiles + overlay.
+#
+# Runs as root on any Arch Linux ARM (aarch64) environment with
+# arch-install-scripts: the board itself, an ARM64 CI runner or QEMU.
+# The result is fully described by: profiles/*.packages, rootfs/overlay/,
+# build/configure-rootfs.sh and the package versions recorded in the
+# generated manifest (/usr/share/bigforlinx/manifest.txt).
+#
+# usage: mkrootfs.sh -t /mnt/target [-p "base hw-rk3576 gaming"] [-k pubkey]
+#                    [-r /path/to/localrepo] [--dev]
+set -Eeuo pipefail
+
+HERE=$(cd "$(dirname "$0")" && pwd)
+TOP=$(cd "$HERE/.." && pwd)
+TARGET=""
+PROFILES="base hw-rk3576"
+SSH_KEY=""
+LOCALREPO=""
+DEV=0
+
+die() { echo "mkrootfs: $*" >&2; exit 1; }
+log() { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
+
+while [[ $# -gt 0 ]]; do
+	case $1 in
+	-t) TARGET=$2; shift 2 ;;
+	-p) PROFILES=$2; shift 2 ;;
+	-k) SSH_KEY=$2; shift 2 ;;
+	-r) LOCALREPO=$2; shift 2 ;;
+	--dev) DEV=1; shift ;;
+	-h|--help) sed -n '3,16p' "$0"; exit 0 ;;
+	*) die "unknown argument: $1" ;;
+	esac
+done
+
+[[ $EUID -eq 0 ]] || die "must run as root"
+[[ $(uname -m) == aarch64 ]] || die "must run on aarch64 (use the board, an ARM64 runner or QEMU)"
+[[ -n $TARGET && -d $TARGET ]] || die "target directory missing (-t)"
+mountpoint -q "$TARGET" || die "$TARGET is not a mount point"
+command -v pacstrap >/dev/null || die "pacstrap not found (pacman -S arch-install-scripts)"
+
+# Collect packages from the selected profiles
+PKGS=()
+for p in $PROFILES; do
+	f="$TOP/profiles/$p.packages"
+	[[ -f $f ]] || die "unknown profile: $p"
+	mapfile -t -O "${#PKGS[@]}" PKGS < <(grep -vE '^\s*(#|$)' "$f")
+done
+log "profiles: $PROFILES (${#PKGS[@]} packages)"
+
+CONF=$(mktemp)
+trap 'rm -f "$CONF"' EXIT
+cp "$HERE/pacman.conf" "$CONF"
+if [[ -n $LOCALREPO ]]; then
+	# The local repository holds Big ForlinxOS packages built with makepkg
+	sed -i "/^\[core\]/i [bigforlinx]\nSigLevel = Optional TrustAll\nServer = file://$LOCALREPO\n" "$CONF"
+fi
+
+log "pacstrap"
+pacstrap -C "$CONF" -K -c "$TARGET" "${PKGS[@]}"
+install -Dm644 "$HERE/pacman.conf" "$TARGET/usr/share/bigforlinx/pacman.conf.build"
+# Keep the image's NoExtract rules for future updates on the device
+sed -n '/^NoExtract/p' "$HERE/pacman.conf" > "$TARGET/etc/pacman.d/bigforlinx-noextract.conf"
+grep -q bigforlinx-noextract "$TARGET/etc/pacman.conf" ||
+	sed -i '/^\[options\]/a Include = /etc/pacman.d/bigforlinx-noextract.conf' "$TARGET/etc/pacman.conf"
+
+log "overlay"
+cp -a --no-preserve=ownership "$TOP/rootfs/overlay/." "$TARGET/"
+
+log "configure"
+install -Dm755 "$HERE/configure-rootfs.sh" "$TARGET/root/configure-rootfs.sh"
+BF_PROFILES="$PROFILES" BF_DEV=$DEV arch-chroot "$TARGET" /root/configure-rootfs.sh
+rm -f "$TARGET/root/configure-rootfs.sh"
+
+if [[ -n $SSH_KEY ]]; then
+	log "installing SSH public key for user 'big'"
+	install -d -m700 -o 1000 -g 1000 "$TARGET/home/big/.ssh"
+	install -m600 -o 1000 -g 1000 "$SSH_KEY" "$TARGET/home/big/.ssh/authorized_keys"
+fi
+
+log "manifest"
+{
+	echo "# Big ForlinxOS build manifest"
+	echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+	echo "profiles=$PROFILES"
+	echo "git=$(git -C "$TOP" describe --always --dirty 2>/dev/null || echo unknown)"
+	echo "# installed packages"
+	arch-chroot "$TARGET" pacman -Q
+} > "$TARGET/usr/share/bigforlinx/manifest.txt"
+log "done: $TARGET"

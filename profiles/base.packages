@@ -1,0 +1,27 @@
+# Big ForlinxOS - base system (always installed)
+base
+sudo
+polkit
+openssh
+networkmanager
+nftables
+zram-generator
+dosfstools
+e2fsprogs
+parted
+less
+nano
+htop
+usbutils
+pciutils
+i2c-tools
+lm_sensors
+python
+python-gobject
+python-dbus
+bash-completion
+man-db
+rsync
+wget
+avahi
+nss-mdns

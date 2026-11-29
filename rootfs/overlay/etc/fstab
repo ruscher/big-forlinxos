@@ -1,0 +1,4 @@
+# Big ForlinxOS - static file system table
+# <file system>   <dir>   <type>  <options>                                  <dump> <pass>
+LABEL=BFROOT      /       ext4    rw,noatime,commit=30                       0      1
+LABEL=BFBOOT      /boot   vfat    rw,noatime,fmask=0022,dmask=0022,errors=remount-ro 0 2

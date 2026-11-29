@@ -1,0 +1,12 @@
+[Unit]
+Description=Big ForlinxOS - confirm successful boot (trial kernel promotion)
+After=multi-user.target sshd.service NetworkManager.service
+ConditionPathIsMountPoint=/boot
+
+[Service]
+Type=oneshot
+ExecStartPre=/usr/bin/sleep 45
+ExecStart=/usr/lib/bigforlinx/boot-confirm
+
+[Install]
+WantedBy=multi-user.target

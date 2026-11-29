@@ -1,0 +1,21 @@
+# Maintainer: Big ForlinxOS <https://github.com/ruscher/big-forlinxos>
+# Device tree for the Forlinx OK3576-C, built from this repository.
+pkgname=bigforlinx-ok3576c-dtb
+pkgver=7.3.0
+pkgrel=1
+pkgdesc='Big ForlinxOS device tree for the Forlinx OK3576-C (mainline Linux)'
+arch=('aarch64')
+url='https://github.com/ruscher/big-forlinxos'
+license=('GPL-2.0-or-later OR MIT')
+makedepends=('dtc')
+options=('!strip')
+
+build() {
+	local dts="$startdir/../../board/ok3576-c/dts"
+	make -C "$dts" OUT="$srcdir/out" check
+}
+
+package() {
+	install -Dm644 "$srcdir/out/rk3576-forlinx-ok3576-c.dtb" \
+		"$pkgdir/boot/bigforlinx/rk3576-forlinx-ok3576-c.dtb"
+}

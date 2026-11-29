@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Big ForlinxOS - configuration executed inside the new rootfs (arch-chroot).
+set -Eeuo pipefail
+log() { printf '\033[1;35m  ->\033[0m %s\n' "$*"; }
+has() { pacman -Qq "$1" >/dev/null 2>&1; }
+
+log "locale, time zone, keyboard"
+sed -i 's/^#\(en_US.UTF-8\)/\1/; s/^#\(pt_BR.UTF-8\)/\1/' /etc/locale.gen
+locale-gen >/dev/null
+echo 'LANG=pt_BR.UTF-8' > /etc/locale.conf
+ln -sf /usr/share/zoneinfo/America/Sao_Paulo /etc/localtime
+echo 'KEYMAP=br-abnt2' > /etc/vconsole.conf
+echo bigforlinx > /etc/hostname
+
+log "users"
+# The stock Arch Linux ARM 'alarm' user is not used; 'big' is the device user.
+id alarm >/dev/null 2>&1 && userdel -r alarm 2>/dev/null || true
+for g in input video render audio uucp lp gamemode; do getent group $g >/dev/null || groupadd -r $g; done
+if ! id big >/dev/null 2>&1; then
+	useradd -m -u 1000 -U -G wheel,input,video,render,audio,uucp,lp,gamemode -s /bin/bash -c "Big ForlinxOS" big
+fi
+# No usable passwords: root is locked, 'big' gets one in the first-run wizard
+# (or Settings > Security). SSH accepts keys only.
+passwd -l root >/dev/null
+passwd -d big >/dev/null
+
+log "sudo / polkit"
+install -d -m750 /etc/sudoers.d
+echo '%wheel ALL=(ALL:ALL) ALL' > /etc/sudoers.d/10-wheel
+chmod 440 /etc/sudoers.d/10-wheel
+if [[ ${BF_DEV:-0} == 1 ]]; then
+	echo 'big ALL=(ALL:ALL) NOPASSWD: ALL' > /etc/sudoers.d/90-bigforlinx-dev
+	chmod 440 /etc/sudoers.d/90-bigforlinx-dev
+fi
+
+log "initramfs"
+# Only the default image: /boot is small and the fallback image is ~3x larger.
+if [[ -f /etc/mkinitcpio.d/linux-aarch64.preset ]]; then
+	sed -i "s/^PRESETS=.*/PRESETS=('default')/" /etc/mkinitcpio.d/linux-aarch64.preset
+	rm -f /boot/initramfs-linux-fallback.img
+	mkinitcpio -P >/dev/null
+fi
+
+log "services"
+systemctl enable NetworkManager sshd nftables systemd-timesyncd avahi-daemon bigforlinx-boot-confirm.service bigforlinx-modules-fallback.service >/dev/null
+systemctl enable systemd-oomd.service >/dev/null 2>&1 || true
+systemctl disable systemd-networkd systemd-resolved >/dev/null 2>&1 || true
+systemctl mask systemd-networkd-wait-online.service >/dev/null 2>&1 || true
+if has greetd; then systemctl enable greetd >/dev/null; fi
+systemctl set-default multi-user.target >/dev/null
+if has greetd; then systemctl set-default graphical.target >/dev/null; fi
+
+log "journal / misc"
+install -d /var/log/journal
+systemd-tmpfiles --create --prefix /var/log/journal >/dev/null 2>&1 || true
+chown -R big:big /home/big
