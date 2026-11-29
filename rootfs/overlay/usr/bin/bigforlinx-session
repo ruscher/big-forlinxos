@@ -1,0 +1,40 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Big ForlinxOS session selector, started by greetd for the device user.
+# Mode: one-shot ~/.config/bigforlinx/next-session, else default-session,
+# else "gaming". greetd restarts this script whenever the session ends, so
+# switching modes is "write next-session and exit".
+cfg=${XDG_CONFIG_HOME:-$HOME/.config}/bigforlinx
+mkdir -p "$cfg"
+mode=gaming
+[[ -r $cfg/default-session ]] && mode=$(<"$cfg/default-session")
+if [[ -r $cfg/next-session ]]; then
+	mode=$(<"$cfg/next-session")
+	rm -f "$cfg/next-session"
+fi
+# crash-loop guard: three failed gaming sessions in a row -> desktop
+fails=$cfg/.gaming-failures
+logdir=${XDG_STATE_HOME:-$HOME/.local/state}/bigforlinx
+mkdir -p "$logdir"
+case $mode in
+desktop)
+	exec startx /usr/lib/bigforlinx/desktop-session -- -nolisten tcp -keeptty >"$logdir/desktop.log" 2>&1
+	;;
+*)
+	if [[ $(cat "$fails" 2>/dev/null || echo 0) -ge 3 ]]; then
+		rm -f "$fails"
+		echo desktop > "$cfg/next-session"
+		exit 1
+	fi
+	export XDG_CURRENT_DESKTOP=bigforlinx QT_QPA_PLATFORM=wayland SDL_VIDEODRIVER=wayland
+	start=$(date +%s)
+	cage -d -s -- /usr/bin/bigforlinx-home >"$logdir/gaming.log" 2>&1
+	rc=$?
+	if (( rc != 0 && $(date +%s) - start < 20 )); then
+		echo $(( $(cat "$fails" 2>/dev/null || echo 0) + 1 )) > "$fails"
+	else
+		rm -f "$fails"
+	fi
+	exit $rc
+	;;
+esac

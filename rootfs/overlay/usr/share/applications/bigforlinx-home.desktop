@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Big ForlinxOS Home
+Name[pt_BR]=Big ForlinxOS Início
+Comment=Games, Remote Play and media
+Comment[pt_BR]=Jogos, Remote Play e mídia
+Exec=bigforlinx-home
+Icon=bigforlinx
+Categories=Game;

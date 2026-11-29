@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            shellcheck device-tree-compiler cpp python3-venv xvfb \
+            libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 \
+            libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 libxcb-randr0 \
+            libxcb-render-util0 libxcb-image0 fonts-inter qt6-l10n-tools
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet "PySide6==6.12.*" ruff
+
+      - name: Lint (ruff, shellcheck, bash -n)
+        run: |
+          .venv/bin/ruff check launcher tools tests
+          shellcheck -S warning build/*.sh tools/*.sh \
+            rootfs/overlay/usr/bin/bigforlinx-* rootfs/overlay/usr/lib/bigforlinx/*
+
+      - name: Unit tests
+        run: .venv/bin/python -m unittest discover -s tests -v
+
+      - name: Translations complete
+        run: PATH=/usr/lib/qt6/bin:$PATH .venv/bin/python launcher/tools/i18n.py --check
+
+      - name: Device tree builds
+        run: make -C board/ok3576-c/dts OUT=$PWD/out check
+
+      - name: Boot scripts
+        run: |
+          python3 tools/mkscr.py board/ok3576-c/boot/boot.cmd out/boot.scr
+          python3 tools/mkscr.py recovery/usb-rescue/rescue.cmd out/rescue.scr
+
+      - name: UI renders (Xvfb)
+        run: |
+          export PATH=$PWD/.venv/bin:$PATH
+          for t in dark light gamer retro contrast; do
+            tools/ui-screenshot.sh out/ui-$t.png "Return" $t 1920x1080 tests/fixtures/home
+          done
+          tools/ui-screenshot.sh out/ui-small.png "" dark 800x480 tests/fixtures/home
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ci-artifacts
+          path: out/

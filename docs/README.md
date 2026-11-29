@@ -1,0 +1,18 @@
+# Documentação do Big ForlinxOS
+
+| Documento | Assunto |
+|---|---|
+| [00-MASTER-PLAN](00-MASTER-PLAN.md) | arquitetura, decisões, marcos e análise crítica (as 15 perguntas) |
+| [02-BACKUP-RECOVERY](02-BACKUP-RECOVERY.md) | backup completo, mapa da eMMC, caminhos de recuperação, incidente de boot |
+| [04-KERNEL-DEVICE-TREE](04-KERNEL-DEVICE-TREE.md) | BSP × mainline, DTS da OK3576-C, cadeia de boot |
+| [08-UX-UI-DESIGN](08-UX-UI-DESIGN.md) | identidade visual, temas, navegação por controle, capturas |
+| [09-BIG-REMOTE-PLAY](09-BIG-REMOTE-PLAY.md) | streaming: arquitetura, perfis, validação |
+| [19-SECURITY](19-SECURITY.md) | linha de base de segurança |
+| [25-COMPATIBILITY-MATRIX](25-COMPATIBILITY-MATRIX.md) | emuladores disponíveis e expectativas (não medidas ainda) |
+| [30-PROGRESS](30-PROGRESS.md) | o que foi feito, testado, bloqueado e próximos passos |
+| [PLANEJAMENTO-ESTRATEGICO](PLANEJAMENTO-ESTRATEGICO.md) | notas da auditoria original (sistema de fábrica) |
+
+O diagnóstico original da placa está em [`../relatorio-ok3576.html`](../relatorio-ok3576.html).
+
+Os documentos descrevem o projeto. Nenhum componente do sistema depende deles
+para funcionar.

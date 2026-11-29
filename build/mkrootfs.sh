@@ -70,6 +70,15 @@ grep -q bigforlinx-noextract "$TARGET/etc/pacman.conf" ||
 log "overlay"
 cp -a --no-preserve=ownership "$TOP/rootfs/overlay/." "$TARGET/"
 
+log "Big ForlinxOS Home launcher"
+rm -rf "$TARGET/usr/lib/bigforlinx/home"
+install -d "$TARGET/usr/lib/bigforlinx/home"
+cp -a "$TOP/launcher/bigforlinx_home" "$TARGET/usr/lib/bigforlinx/home/"
+find "$TARGET/usr/lib/bigforlinx/home" -name __pycache__ -prune -exec rm -rf {} +
+install -Dm644 "$TOP/branding/logo-mark.svg" "$TARGET/usr/share/icons/hicolor/scalable/apps/bigforlinx.svg"
+install -Dm644 "$TOP/board/ok3576-c/boot/boot.cmd" "$TARGET/usr/share/bigforlinx/boot/boot.cmd"
+python3 "$TOP/tools/mkscr.py" "$TOP/board/ok3576-c/boot/boot.cmd" "$TARGET/usr/share/bigforlinx/boot/boot.scr"
+
 log "configure"
 install -Dm755 "$HERE/configure-rootfs.sh" "$TARGET/root/configure-rootfs.sh"
 BF_PROFILES="$PROFILES" BF_DEV=$DEV arch-chroot "$TARGET" /root/configure-rootfs.sh

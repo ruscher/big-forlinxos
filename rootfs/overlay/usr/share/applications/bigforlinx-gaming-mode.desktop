@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Back to Game Mode
+Name[pt_BR]=Voltar ao Modo Jogo
+Exec=bigforlinx-switch gaming
+Icon=bigforlinx
+Categories=Game;System;

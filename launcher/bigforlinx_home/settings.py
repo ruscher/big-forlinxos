@@ -15,7 +15,7 @@ FILE = CONFIG_DIR / "home.json"
 DEFAULTS = {
     "theme": "dark",            # dark | light | gamer | retro | contrast
     "uiScale": 1.0,             # user multiplier on top of the automatic scale
-    "sounds": True,
+    "sounds": False,
     "animations": True,
     "language": "",             # "" = follow LANG
     "streamProfile": "recommended",

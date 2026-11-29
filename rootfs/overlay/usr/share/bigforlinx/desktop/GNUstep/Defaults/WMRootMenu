@@ -1,0 +1,39 @@
+(
+  "Big ForlinxOS",
+  ("Voltar ao Modo Jogo", SHORTCUT, "Mod4+Home", EXEC, "bigforlinx-switch gaming"),
+  (Terminal, SHORTCUT, "Control+Mod1+t", EXEC, "xfce4-terminal || xterm"),
+  (Arquivos, SHORTCUT, "Mod4+e", EXEC, "thunar"),
+  (Navegador, EXEC, "firefox"),
+  (
+    Aplicativos,
+    ("Editor de texto", EXEC, "mousepad"),
+    ("Calculadora", EXEC, "galculator"),
+    ("Imagens", EXEC, "ristretto"),
+    ("Documentos PDF", EXEC, "zathura"),
+    ("Arquivos compactados", EXEC, "xarchiver"),
+    ("Moonlight (Remote Play)", EXEC, "moonlight"),
+    ("RetroArch", EXEC, "retroarch")
+  ),
+  (
+    Sistema,
+    ("Som", EXEC, "pavucontrol"),
+    ("Bluetooth", EXEC, "blueman-manager"),
+    ("Conexões de rede", EXEC, "nm-connection-editor"),
+    ("Monitor do sistema", EXEC, "xfce4-terminal -e htop || xterm -e htop")
+  ),
+  (
+    "Áreas de trabalho",
+    ("Áreas de trabalho", WORKSPACE_MENU),
+    ("Ocultar as outras", HIDE_OTHERS),
+    ("Mostrar todas", SHOW_ALL),
+    ("Organizar ícones", ARRANGE_ICONS),
+    (Atualizar, REFRESH)
+  ),
+  ("Preferências do Window Maker", EXEC, "WPrefs"),
+  (
+    Sair,
+    ("Voltar ao Modo Jogo", EXEC, "bigforlinx-switch gaming"),
+    ("Reiniciar", EXEC, "systemctl reboot"),
+    ("Desligar", EXEC, "systemctl poweroff")
+  )
+)

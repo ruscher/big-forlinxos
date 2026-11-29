@@ -1,0 +1,16 @@
+#!/bin/bash
+# Big ForlinxOS Desktop mode: Window Maker on Xorg (started by startx).
+share=/usr/share/bigforlinx/desktop
+export XDG_CURRENT_DESKTOP=WindowMaker XDG_SESSION_TYPE=x11
+export GTK_THEME=Adwaita:dark QT_QPA_PLATFORM=xcb
+# first run: Big ForlinxOS defaults for Window Maker
+if [[ ! -d $HOME/GNUstep/Defaults ]]; then
+	mkdir -p "$HOME/GNUstep"
+	cp -r "$share/GNUstep/." "$HOME/GNUstep/"
+fi
+xdg-user-dirs-update 2>/dev/null
+xsetroot -cursor_name left_ptr
+command -v dunst >/dev/null && dunst &
+[[ -x /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 ]] && /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 &
+command -v nm-applet >/dev/null && nm-applet --indicator &
+exec wmaker --no-dock-autolaunch 2>/dev/null || exec wmaker

@@ -1,0 +1,11 @@
+#!/bin/bash
+# Switch between Big ForlinxOS modes: bigforlinx-switch gaming|desktop
+mode=${1:-gaming}
+case $mode in gaming|desktop) ;; *) echo "usage: $0 gaming|desktop" >&2; exit 2 ;; esac
+cfg=${XDG_CONFIG_HOME:-$HOME/.config}/bigforlinx
+mkdir -p "$cfg"
+echo "$mode" > "$cfg/next-session"
+# End the current graphical session; greetd starts bigforlinx-session again.
+pkill -TERM -u "$USER" -x wmaker 2>/dev/null
+pkill -TERM -u "$USER" -x cage 2>/dev/null
+exit 0

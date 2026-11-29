@@ -1,0 +1,154 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Unit tests for the launcher back end (no GUI needed)."""
+import shutil
+import struct
+import sys
+import tempfile
+import unittest
+import zlib
+from pathlib import Path
+
+TOP = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(TOP / "launcher"))
+sys.path.insert(0, str(TOP / "tools"))
+
+from bigforlinx_home import library, remote, systems  # noqa: E402
+import mkscr  # noqa: E402
+
+
+class PlatformTests(unittest.TestCase):
+    def test_ids_unique_and_folders_unique(self):
+        ids = [p.id for p in systems.PLATFORMS]
+        self.assertEqual(len(ids), len(set(ids)))
+        folders = [f for p in systems.PLATFORMS for f in p.folders]
+        self.assertEqual(len(folders), len(set(folders)), "a folder maps to two platforms")
+
+    def test_every_platform_has_emulator_and_extension(self):
+        for p in systems.PLATFORMS:
+            self.assertTrue(p.emulators, p.id)
+            self.assertTrue(all(e.startswith(".") for e in p.extensions), p.id)
+
+    def test_platform_for_uses_folder_first(self):
+        self.assertEqual(systems.platform_for(Path("/x/Jogos/snes/a.sfc")).id, "snes")
+        # .bin is ambiguous without a folder
+        self.assertIsNone(systems.platform_for(Path("/x/a.bin")))
+        self.assertEqual(systems.platform_for(Path("/x/Jogos/megadrive/a.bin")).id, "megadrive")
+
+    def test_standalone_command_substitutes_rom(self):
+        psp = systems.BY_ID["psp"].emulators[0]
+        self.assertEqual(psp.build_command(Path("/g/a.iso"))[-1], "/g/a.iso")
+
+
+class LibraryTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.games = self.tmp / "Jogos"
+        library.ensure_layout(self.games)
+        (self.games / "snes" / "Game One (USA) [!].sfc").write_bytes(b"x" * 10)
+        (self.games / "snes" / "copy.sfc").write_bytes(b"x" * 10)
+        (self.games / "snes" / "notes.txt").write_text("ignored")
+        (self.games / "psx" / "Disc").mkdir()
+        (self.games / "psx" / "Disc" / "game.m3u").write_text("a.cue\n")
+        (self.games / "psx" / "Disc" / "a.cue").write_text("")
+        self.state = self.tmp / "state.json"
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def test_scan_titles_and_m3u_hides_discs(self):
+        lib = library.Library(self.games, self.state)
+        self.assertEqual(lib.scan(), 3)
+        titles = sorted(g.title for g in lib.games.values())
+        self.assertIn("Game One", titles)
+        self.assertNotIn("a", titles)            # .cue hidden by the .m3u
+
+    def test_state_persists_and_session_recorded(self):
+        lib = library.Library(self.games, self.state)
+        lib.scan()
+        path = next(p for p in lib.games if p.endswith("Game One (USA) [!].sfc"))
+        self.assertTrue(lib.toggle_favorite(path))
+        lib.record_session(path, started=100.0, ended=160.0)
+        lib2 = library.Library(self.games, self.state)
+        g = lib2.games[path]
+        self.assertTrue(g.favorite)
+        self.assertEqual(g.play_count, 1)
+        self.assertAlmostEqual(g.play_seconds, 60.0)
+        self.assertEqual(lib2.recent()[0].path, path)
+
+    def test_duplicates(self):
+        lib = library.Library(self.games, self.state)
+        lib.scan()
+        groups = lib.duplicates()
+        self.assertEqual(len(groups), 1)
+        self.assertEqual(len(groups[0]), 2)
+
+    def test_bios_check(self):
+        res = {b.file: b.state for b in library.check_bios(self.games)}
+        self.assertEqual(res["gba_bios.bin"], "missing")
+        (self.games / "bios" / "gba_bios.bin").write_bytes(b"not a bios")
+        res = {b.file: b.state for b in library.check_bios(self.games)}
+        self.assertEqual(res["gba_bios.bin"], "mismatch")
+
+    def test_corrupt_state_is_ignored(self):
+        self.state.write_text("{not json")
+        lib = library.Library(self.games, self.state)
+        self.assertEqual(lib.games, {})
+
+
+class MoonlightConfTests(unittest.TestCase):
+    def test_paired_hosts(self):
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            conf = tmp / "Moonlight.conf"
+            conf.write_text(
+                "[hosts]\n1\\hostname=GAMING-PC\n1\\localaddress=192.168.0.10\n"
+                "1\\srvcert=@ByteArray(abc)\n2\\hostname=LAPTOP\n2\\manualaddress=10.0.0.5\n"
+                "size=2\n")
+            old = remote.CONF_CANDIDATES
+            remote.CONF_CANDIDATES = (conf,)
+            try:
+                hosts = remote.paired_hosts()
+            finally:
+                remote.CONF_CANDIDATES = old
+            self.assertEqual([h["name"] for h in hosts], ["GAMING-PC", "LAPTOP"])
+            self.assertTrue(hosts[0]["paired"])
+            self.assertFalse(hosts[1]["paired"])
+            self.assertEqual(hosts[1]["address"], "10.0.0.5")
+        finally:
+            shutil.rmtree(tmp)
+
+
+class MkscrTests(unittest.TestCase):
+    def test_header_crc_and_payload(self):
+        img = mkscr.build(b"echo hi\n", timestamp=0)
+        hdr = bytearray(img[:64])
+        magic, hcrc = struct.unpack(">II", hdr[:8])
+        self.assertEqual(magic, 0x27051956)
+        hdr[4:8] = b"\0\0\0\0"
+        self.assertEqual(zlib.crc32(bytes(hdr)) & 0xFFFFFFFF, hcrc)
+        size, dcrc = struct.unpack(">I", img[12:16])[0], struct.unpack(">I", img[24:28])[0]
+        payload = img[64:]
+        self.assertEqual(len(payload), size)
+        self.assertEqual(zlib.crc32(payload) & 0xFFFFFFFF, dcrc)
+        self.assertEqual(payload[8:], b"echo hi\n")
+
+    def test_reproducible(self):
+        self.assertEqual(mkscr.build(b"x", timestamp=1), mkscr.build(b"x", timestamp=1))
+
+
+class BootScriptTests(unittest.TestCase):
+    def test_rescue_lbas_match_backup_gpt(self):
+        cmd = (TOP / "recovery/usb-rescue/rescue.cmd").read_text()
+        self.assertIn("mmc write 0x44100000 39cffdf 21", cmd)
+        self.assertEqual(0x39cffdf + 0x21 - 1, 60620800 - 1)
+        self.assertIn('test "${filesize}" = "4400"', cmd)
+        self.assertEqual(0x4400, 34 * 512)
+        self.assertEqual(0x4200, 33 * 512)
+
+    def test_boot_cmd_is_ascii(self):
+        for p in ("board/ok3576-c/boot/boot.cmd", "recovery/usb-rescue/rescue.cmd"):
+            (TOP / p).read_bytes().decode("ascii")
+
+
+if __name__ == "__main__":
+    unittest.main()
