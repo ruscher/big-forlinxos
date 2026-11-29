@@ -1,0 +1,35 @@
+# Maintainer: Big ForlinxOS <https://github.com/ruscher/big-forlinxos>
+#
+# Moonlight 6.2.0 built against bigforlinx-ffmpeg-v4l2request so game streams
+# are decoded by the RK3576 video engine (V4L2 stateless rkvdec, DRM PRIME
+# zero-copy import into the GPU) on mainline Linux. Installed under /opt and
+# exposed as "moonlight-bf"; the distribution moonlight-qt stays untouched.
+pkgname=bigforlinx-moonlight
+pkgver=6.2.0
+pkgrel=1
+pkgdesc='Moonlight game streaming client with RK3576 hardware decoding'
+arch=('aarch64')
+url='https://moonlight-stream.org'
+license=('GPL-3.0-or-later')
+depends=('bigforlinx-ffmpeg-v4l2request' 'qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-wayland'
+         'sdl2-compat' 'sdl2_ttf' 'openssl' 'libdrm' 'opus' 'libpulse' 'mesa' 'wayland' 'libxkbcommon')
+makedepends=('qt6-tools')
+source=("https://github.com/moonlight-stream/moonlight-qt/releases/download/v$pkgver/MoonlightSrc-$pkgver.tar.gz")
+sha256sums=('217afac54e4f8734f3d97b32cb8c8b46b677e87f25b77c945343dd06f359e189')
+_prefix=/opt/bigforlinx/moonlight
+_ffmpeg=/opt/bigforlinx/ffmpeg
+
+build() {
+	export PKG_CONFIG_PATH=$_ffmpeg/lib/pkgconfig
+	qmake6 PREFIX=$_prefix \
+		"QMAKE_LFLAGS += -Wl,-rpath,$_ffmpeg/lib" \
+		CONFIG+=disable-cuda CONFIG+=disable-libva CONFIG+=disable-libvdpau \
+		moonlight-qt.pro
+	make
+}
+
+package() {
+	make INSTALL_ROOT="$pkgdir" install
+	install -dm755 "$pkgdir/usr/bin"
+	ln -s $_prefix/bin/moonlight "$pkgdir/usr/bin/moonlight-bf"
+}
