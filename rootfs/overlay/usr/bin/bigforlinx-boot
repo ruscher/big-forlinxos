@@ -80,9 +80,14 @@ cmd_snapshot() {
 	fi
 	# only snapshot what is actually running: the files in /boot must match.
 	# The device tree counts too: a DTB-only update is confirmed the same way.
-	if [[ -f $KG/release && $(cat "$KG/release") == "$kver" ]] && cmp -s "$BOOT/Image" "$KG/Image" &&
-		cmp -s "$DTB" "$KG/$(basename "$DTB")"; then
-		msg "known-good already $kver"; return 0
+	if [[ -f $KG/release && $(cat "$KG/release") == "$kver" ]] && cmp -s "$BOOT/Image" "$KG/Image"; then
+		if cmp -s "$DTB" "$KG/$(basename "$DTB")"; then
+			msg "known-good already $kver"; return 0
+		fi
+		# same kernel, new device tree: refresh only the DTB (no module copy)
+		cp "$DTB" "$KG/.dtb.new" && sync && mv -f "$KG/.dtb.new" "$KG/$(basename "$DTB")"
+		cmd_extlinux >/dev/null
+		msg "known-good device tree updated ($kver)"; return 0
 	fi
 	mkdir -p "$KG.new"
 	cp "$BOOT/Image" "$DTB" "$KG.new/"

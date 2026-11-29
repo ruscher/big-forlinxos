@@ -8,6 +8,9 @@ if [[ ! -d $HOME/GNUstep/Defaults ]]; then
 	mkdir -p "$HOME/GNUstep"
 	cp -r "$share/GNUstep/." "$HOME/GNUstep/"
 fi
+# D-Bus activated services (portals, notifications, thunar) must find the display
+dbus-update-activation-environment --systemd DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP \
+	XDG_SESSION_TYPE GTK_THEME LANG 2>/dev/null
 xdg-user-dirs-update 2>/dev/null
 xsetroot -cursor_name left_ptr
 command -v dunst >/dev/null && dunst &

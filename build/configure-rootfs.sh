@@ -52,7 +52,7 @@ fi
 log "services"
 systemctl enable NetworkManager sshd nftables systemd-timesyncd avahi-daemon \
 	bigforlinx-vendor-macs bigforlinx-boot-confirm.timer bigforlinx-modules-fallback \
-	bigforlinx-edid-fallback >/dev/null
+	bigforlinx-edid-fallback bluetooth >/dev/null
 systemctl enable systemd-oomd.service >/dev/null 2>&1 || true
 systemctl disable systemd-networkd systemd-resolved >/dev/null 2>&1 || true
 systemctl mask systemd-networkd-wait-online.service >/dev/null 2>&1 || true

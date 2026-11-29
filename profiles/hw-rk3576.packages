@@ -24,3 +24,7 @@ dkms
 bigforlinx-ok3576c-dtb
 bigforlinx-ok3576c-dkms
 bigforlinx-ffmpeg-v4l2request
+# real-time scheduling for PipeWire (no audio glitches in games and streams);
+# UPower answers WirePlumber's battery queries (Bluetooth devices)
+rtkit
+upower

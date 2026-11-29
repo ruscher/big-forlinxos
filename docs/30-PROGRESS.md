@@ -62,6 +62,31 @@ etapa.
 | Unidades systemd com falha | **0** | 0 |
 | Rede | end1 1 Gbit/s DHCP | — |
 
+### Auditoria de avisos e erros (29/11, boot de teste do DTB)
+
+Corrigidos:
+
+| Aviso | Causa | Correção |
+|---|---|---|
+| Apps em locale "C" (Qt avisava) | o greetd não usa shell de login, e o `/etc/locale.conf` não era lido | `bigforlinx-session` carrega o locale |
+| Teclado gráfico sem layout (cairia em inglês) | faltava o `00-keyboard.conf`; o cage não recebia o layout | overlay com `br`/`abnt2` + `XKB_DEFAULT_*` no cage |
+| RTKit ausente (PipeWire sem tempo real) | pacote fora do perfil | `rtkit` no `hw-rk3576` |
+| UPower ausente (consultas do WirePlumber) | pacote fora do perfil | `upower` no `hw-rk3576` |
+| BlueZ indisponível | serviço desativado | `bluetooth` habilitado (sobe sozinho com um dongle USB) |
+| xdg-desktop-portal-gtk em loop | o D-Bus não sabia qual era o display | `dbus-update-activation-environment` nas duas sessões |
+| zram: "zstd not recognised" | o kernel só oferece `lzo-rle`/`lzo` | `lzo-rle` |
+| Ethernet: `rx_delay`, `phy-supply`; PCAL6524 sem `vcc` | propriedades ausentes no DTS (também no de fábrica) | declaradas, com o mesmo comportamento |
+| Confirmar um DTB novo recopiava kernel e módulos (17 s, 943 MiB) | o snapshot tratava DTB e kernel juntos | só o DTB é atualizado (224 ms) |
+
+Restantes, sem ação possível do nosso lado (documentados):
+
+- **HDMI i2c / "doesn't support RGB" no boot**: leitura de EDID pelo DDC (pendência conhecida). O EDID substituto entra logo depois.
+- **rockchip-pm-domain "Failed to create device link"**: mensagem do kernel upstream para o RK3576, inofensiva.
+- **usb "device descriptor read/64, error -32"**: o controle Xbox recusa a primeira leitura e enumera na segunda (comportamento do firmware do controle).
+- **rkvdec "Long and short term RPS not set"**, **sai "TX FIFO Underrun"**, **pl330 "usage count underflow"**: mensagens dos drivers upstream no início e no fim de streams. Decodificação e áudio funcionam.
+- **sdhci "Can't reduce the clock below 52MHz"**, **"forbid DMA for kernel console"**, **módulo fora da árvore**: informativos.
+- **dbus-broker "Service file ... not named after the D-Bus name"** (dunst, thunar, tumbler): empacotamento upstream.
+
 ### Memória do modo Gaming: análise
 
 - O sistema base (systemd, NetworkManager, sshd, journald, PipeWire) mais o

@@ -16,6 +16,20 @@ fi
 fails=$cfg/.gaming-failures
 logdir=${XDG_STATE_HOME:-$HOME/.local/state}/bigforlinx
 mkdir -p "$logdir"
+# greetd runs this without a login shell: load the system locale (else Qt and
+# the apps run in "C") and the keyboard layout set with localectl, which
+# Xorg reads from 00-keyboard.conf and cage/wlroots from XKB_DEFAULT_*.
+if [[ -r /etc/locale.conf ]]; then
+	set -a; . /etc/locale.conf; set +a
+fi
+kb=/etc/X11/xorg.conf.d/00-keyboard.conf
+if [[ -r $kb ]]; then
+	xkb() { sed -n "s/^[[:space:]]*Option[[:space:]]*\"Xkb$1\"[[:space:]]*\"\(.*\)\"/\1/p" "$kb"; }
+	for f in Layout Variant Model Options; do
+		v=$(xkb "$f")
+		[[ -n $v ]] && export "XKB_DEFAULT_${f^^}=$v"
+	done
+fi
 # the desktop profile is optional: never loop on a session that is not installed
 if [[ $mode == desktop ]] && ! { command -v startx && command -v wmaker; } >/dev/null 2>&1; then
 	echo "$(date -Is) desktop session requested but not installed (profile 'desktop'); starting gaming" >>"$logdir/desktop.log"

@@ -318,6 +318,10 @@
 		     &eth0m0_rgmii_clk
 		     &eth0m0_rgmii_bus
 		     &ethm0_clk0_25m_out>;
+	phy-supply = <&vcc_3v3_s0>;
+	/* rgmii-rxid: the PHY adds the RX delay and the MAC ignores this; set to
+	 * the driver default only to say so (else it warns at every boot) */
+	rx_delay = <0x10>;
 	tx_delay = <0x21>;
 	status = "okay";
 };
@@ -333,6 +337,10 @@
 		     &eth1m0_rgmii_clk
 		     &eth1m0_rgmii_bus
 		     &ethm0_clk1_25m_out>;
+	phy-supply = <&vcc_3v3_s0>;
+	/* rgmii-rxid: the PHY adds the RX delay and the MAC ignores this; set to
+	 * the driver default only to say so (else it warns at every boot) */
+	rx_delay = <0x10>;
 	tx_delay = <0x20>;
 	status = "okay";
 };
@@ -750,6 +758,7 @@
 	gpio_exp: gpio@23 {
 		compatible = "nxp,pcal6524";
 		reg = <0x23>;
+		vcc-supply = <&vcc_3v3_s0>;
 		gpio-controller;
 		#gpio-cells = <2>;
 		interrupt-parent = <&gpio0>;
