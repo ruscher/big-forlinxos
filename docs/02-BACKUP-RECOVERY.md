@@ -89,18 +89,45 @@ parted -s /dev/mmcblk0 name 3 boot name 4 recovery set 4 legacy_boot off
 dd if=<recovery-original> of=/dev/mmcblk0p4   # extraído de emmc-full.img, setor 163840, 524288 setores
 ```
 
-## Incidente registrado (29/11/2026)
+## Incidente de 29/11/2026: causa raiz e resolução
 
-O primeiro teste do caminho de boot novo usou o kernel BSP, um kernel conhecido,
-lançado pelo `boot.scr` na partição BFBOOT. A placa não voltou. O U-Boot caiu no
-PXE: um DHCP com o MAC da eth1 apareceu em 192.168.0.150 e não respondia a ping.
-Ou seja, o distro boot na eMMC não iniciou nada.
+**Sintoma.** Depois de renomear `boot` → `bsp_boot` e reformatar `recovery` como
+BFBOOT, a placa não iniciou mais. A tela ficou preta e o LED verde, fixo. O
+pendrive, o SD e o USB-C foram ignorados.
 
-- A placa está íntegra. Só a GPT (nomes e atributo de p3/p4) e o conteúdo de p4
-  mudaram.
-- A recuperação é o caminho A, que já está pronto.
-- O diagnóstico gravado pelo pendrive vai mostrar a causa, entre estas hipóteses:
-  `part list -bootable` não suportado, numeração `mmc` diferente, FAT32 ou
-  `sysboot`/`booti`.
-- Lição: mudanças no caminho de boot exigem um fallback automático **antes** do
-  teste. O pendrive de resgate passa a ser parte do procedimento padrão.
+**Causa (encontrada pelo console serial e pela análise do U-Boot).** O U-Boot da
+Forlinx tem uma trava anticópia em `board_init` (endereço 0x402044a0):
+
+1. lê o número de série do SoC (OTP);
+2. lê 16 bytes de uma EEPROM I2C (barramento 1, endereço 0x51, offset 4);
+3. se a leitura falhar ou os valores não baterem, entra em laço infinito com
+   `WARRNING: Please contact Forlinx !!` (a 115200 baud).
+
+O DTB embutido no U-Boot **não tem I2C**. O U-Boot só fala com a EEPROM usando o
+DTB do kernel, que ele carrega das partições chamadas `boot`/`recovery`. Sem
+elas, a trava falha. Isso acontece **antes** do distro boot, por isso SD e USB
+nunca eram lidos.
+
+**Resolução (sem tocar na EEPROM nem no bootloader).**
+
+1. Console serial pela porta USB-C **DEBUG** (CP2102N, `/dev/ttyUSB0`, 115200).
+2. O SPL aceita o atalho **Ctrl+B** pela serial
+   (`SPL Hotkey: ctrl+b → Bootrom download!`), que leva ao MaskROM
+   (`tools/send-hotkey.py`).
+3. Pela porta **Type-C** (OTG): `rkdeveloptool db rk3576_loader_v1.13.109.bin`
+   (rkbin oficial, `boot_merger`), `ppt` para conferir e `wl 0 gpt-primary.bin`.
+   A releitura foi idêntica.
+4. O loader USB não alcança os últimos setores (lê `0xCC`). A GPT de backup e a
+   partição `recovery` foram restauradas pelo Linux (`dd`), já com a placa no
+   ar.
+5. Verificação final: SHA-256 dos setores 0–753663 da placa igual ao do backup
+   (`587e223b…`).
+
+**Regras que valem a partir de agora para esta placa:**
+
+- **Nunca** renomear, remover ou reformatar `boot` e `recovery`, nem tirar o
+  DTB do kernel BSP deles: o U-Boot depende disso para passar pela trava.
+- Toda mudança no boot é feita com o console serial gravando e o caminho de
+  MaskROM (Ctrl+B) disponível.
+- Recuperação completa em um comando: `sudo recovery/maskrom-restore-gpt.sh`
+  (só a GPT) ou `sudo recovery/restore-emmc-usb.sh` (imagem inteira).

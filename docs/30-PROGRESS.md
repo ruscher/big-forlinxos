@@ -39,7 +39,19 @@ etapa.
    de 0x39cffdf). Foi corrigido **antes** do uso.
 9. O tipo de núcleo (A72/A53) agora vem do MIDR, não da `cpu_capacity`.
 
-### Bloqueado
+### Incidente de boot: resolvido (29/11, 05:05)
+
+A placa voltou ao estado de fábrica, verificado por SHA-256. A causa (trava
+anticópia da Forlinx dependente das partições `boot`/`recovery`), o
+procedimento e as novas regras estão em
+[02-BACKUP-RECOVERY](02-BACKUP-RECOVERY.md).
+
+Novos recursos:
+- console serial (`tools/uconsole.py`);
+- atalho para MaskROM (`tools/send-hotkey.py`);
+- restauração da GPT por MaskROM (`recovery/maskrom-restore-gpt.sh`).
+
+### Bloqueado (histórico)
 
 | Item | Motivo | Ação necessária |
 |---|---|---|
