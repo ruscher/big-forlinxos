@@ -1,0 +1,21 @@
+# Maintainer: Big ForlinxOS <https://github.com/ruscher/big-forlinxos>
+# The Epson RX8010SJ RTC of the Forlinx OK3576-C is not enabled in the Arch
+# Linux ARM kernel config; this ships the upstream driver (Linux v7.3,
+# drivers/rtc/rtc-rx8010.c) as a DKMS module rebuilt on every kernel update.
+pkgname=bigforlinx-rtc-rx8010-dkms
+pkgver=7.3
+pkgrel=1
+pkgdesc='Epson RX8010 RTC driver (upstream Linux) as a DKMS module'
+arch=('any')
+url='https://kernel.org'
+license=('GPL-2.0-only')
+depends=('dkms')
+source=('rtc-rx8010.c' 'Makefile' 'dkms.conf')
+sha256sums=('edbf4ad9793774661d557d3624a38f900e63c49c7e800f8ef043cfabd1f6c4f3' 'SKIP' 'SKIP')
+
+package() {
+	local d="$pkgdir/usr/src/rtc-rx8010-$pkgver"
+	install -Dm644 "$srcdir/rtc-rx8010.c" "$d/rtc-rx8010.c"
+	install -Dm644 "$srcdir/Makefile" "$d/Makefile"
+	install -Dm644 "$srcdir/dkms.conf" "$d/dkms.conf"
+}

@@ -1,0 +1,14 @@
+[Unit]
+Description=Big ForlinxOS - factory Ethernet MAC addresses from vendor storage
+DefaultDependencies=no
+After=local-fs.target systemd-udevd.service
+Before=NetworkManager.service network-pre.target
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/bigforlinx/vendor-macs
+RemainAfterExit=yes
+
+[Install]
+WantedBy=NetworkManager.service

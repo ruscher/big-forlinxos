@@ -50,7 +50,7 @@ if [[ -f /etc/mkinitcpio.d/linux-aarch64.preset ]]; then
 fi
 
 log "services"
-systemctl enable NetworkManager sshd nftables systemd-timesyncd avahi-daemon >/dev/null
+systemctl enable NetworkManager sshd nftables systemd-timesyncd avahi-daemon bigforlinx-vendor-macs >/dev/null
 systemctl enable systemd-oomd.service >/dev/null 2>&1 || true
 systemctl disable systemd-networkd systemd-resolved >/dev/null 2>&1 || true
 systemctl mask systemd-networkd-wait-online.service >/dev/null 2>&1 || true
