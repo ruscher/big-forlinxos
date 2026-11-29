@@ -12,6 +12,8 @@
 # usage: mkrootfs.sh -t /mnt/target [-p "base hw-rk3576 gaming"] [-k pubkey]
 #                    [-r /path/to/localrepo] [--dev]
 set -Eeuo pipefail
+# Never inherit a restrictive umask (the factory shell uses 077)
+umask 022
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 TOP=$(cd "$HERE/.." && pwd)
@@ -60,7 +62,10 @@ if [[ -n $LOCALREPO ]]; then
 fi
 
 log "pacstrap"
-pacstrap -C "$CONF" -K -c "$TARGET" "${PKGS[@]}"
+# Upstream packaging overlap (same file in two Arch Linux ARM packages):
+#   libretro-core-info and libretro-pcsx-rearmed both ship pcsx_rearmed_libretro.info
+OVERWRITE=(--overwrite /usr/share/libretro/info/pcsx_rearmed_libretro.info)
+pacstrap -C "$CONF" -K -c "$TARGET" "${PKGS[@]}" "${OVERWRITE[@]}"
 install -Dm644 "$HERE/pacman.conf" "$TARGET/usr/share/bigforlinx/pacman.conf.build"
 # Keep the image's NoExtract rules for future updates on the device
 sed -n '/^NoExtract/p' "$HERE/pacman.conf" > "$TARGET/etc/pacman.d/bigforlinx-noextract.conf"

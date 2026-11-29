@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Big ForlinxOS - configuration executed inside the new rootfs (arch-chroot).
 set -Eeuo pipefail
+# Never inherit a restrictive umask (the factory shell uses 077)
+umask 022
 log() { printf '\033[1;35m  ->\033[0m %s\n' "$*"; }
 has() { pacman -Qq "$1" >/dev/null 2>&1; }
 

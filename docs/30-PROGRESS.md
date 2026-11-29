@@ -39,6 +39,44 @@ etapa.
    de 0x39cffdf). Foi corrigido **antes** do uso.
 9. O tipo de núcleo (A72/A53) agora vem do MIDR, não da `cpu_capacity`.
 
+
+## 29/11/2026 — Big ForlinxOS iniciando no hardware
+
+![Tela real da placa (HDMI, capturada com grim)](img/placa-hdmi-real.png)
+
+### Cadeia de boot validada
+`U-Boot Forlinx (trava anticópia OK) → U-Boot mainline 2026.10 (segundo estágio, FIT "kernel")
+→ extlinux.conf no Arch → Linux 7.3.6 → systemd → greetd → cage → Big ForlinxOS Home`
+
+### Medições reais (OK3576-C, 29/11/2026)
+
+| Indicador | Resultado | Meta |
+|---|---|---|
+| Kernel + userspace (`systemd-analyze`) | 1,2 s + 5,0 s = **6,2 s** | — |
+| `reboot` → SSH respondendo (cadeia completa) | **28 s** | ≤ 15 s até a UI (otimizar U-Boot/EDID) |
+| RAM usada, sem interface gráfica | **223 MiB** | — |
+| RAM usada, modo Gaming ocioso | **407 MiB** (launcher PSS 163 MiB, cage 47 MiB) | 150–250 MiB: **não atingida** |
+| Renderização da interface | **Panfrost (GPU)**, confirmado via fdinfo `drm-driver: panfrost` | GPU |
+| Unidades systemd com falha | **0** | 0 |
+| Rede | end1 1 Gbit/s DHCP | — |
+
+### Bugs encontrados no hardware e corrigidos
+1. O FIT tinha os dados desalinhados de 512 bytes, e o U-Boot lia o resource deslocado. Correção: `tools/mkfit.py`.
+2. O U-Boot da Forlinx entrega ao kernel o DTB do resource e verifica o SHA-1 de cada entrada RSCE. Isso exigiu `tools/rkresource.py` e levou à decisão de encadear um U-Boot mainline.
+3. O I2C7 estava no grupo de pinos errado (M0) e tirava os pinos da eMMC. Correção: M1 + `tools/check-pinconflicts.py` no build.
+4. Faltavam as regiões reservadas de TF-A/OP-TEE no DTB.
+5. O rootfs não confiava nas chaves do Arch Linux ARM, e toda atualização falhava.
+6. O `umask 077` do sistema de fábrica foi herdado pelo build. Arquivos de sistema e o banco do pacman ficaram restritos ao root; `/etc/resolv.conf` em 600 quebrava o NTP. Os scripts agora fixam `umask 022`, e a placa foi reparada.
+7. Conflito de arquivos upstream (`libretro-core-info` × `libretro-pcsx-rearmed`): resolvido com `--overwrite` explícito.
+
+### Pendências abertas (próximas)
+- Driver do RTC RX8010 ausente no kernel do Arch (módulo DKMS).
+- MAC aleatório a cada boot (fixar a partir da vendor storage).
+- EDID do HDMI não é lido (DDC; o mesmo acontece no sistema de fábrica): a resolução cai para 1024×768.
+- Memória do launcher (meta 150–250 MiB).
+- Fallback automático para kernel que trava (bootcount na partição `backup`).
+- Perfil desktop, Remote Play com decodificação por hardware, benchmarks.
+
 ### Incidente de boot: resolvido (29/11, 05:05)
 
 A placa voltou ao estado de fábrica, verificado por SHA-256. A causa (trava

@@ -12,6 +12,8 @@
 # usage (as root on the board, repository copied to /root/big-forlinxos):
 #   bootstrap-device.sh <alarm-tarball> <sha256> <target-mountpoint> "<profiles>" [pubkey]
 set -Eeuo pipefail
+# Never inherit a restrictive umask (the factory shell uses 077)
+umask 022
 
 TARBALL=$1 SHA=$2 TARGET=$3 PROFILES=$4 PUBKEY=${5:-}
 TOP=$(cd "$(dirname "$0")/.." && pwd)
