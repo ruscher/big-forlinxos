@@ -32,19 +32,21 @@ if [[ ! -x $BS/usr/bin/pacman ]]; then
 fi
 
 cleanup() {
-	for m in "$BS/build/target" "$BS/build/src" "$BS/run" "$BS/dev/pts" "$BS/dev" "$BS/sys" "$BS/proc"; do
+	for m in "$BS/build/target" "$BS/build/src" "$BS/run" "$BS/dev/pts" "$BS/dev" "$BS/sys" "$BS/proc" "$BS"; do
 		mountpoint -q "$m" && umount -l "$m"
 	done
 	return 0
 }
 trap cleanup EXIT
 
+# pacman needs the chroot root to be a mount point (disk space checks)
+mountpoint -q "$BS" || mount --bind "$BS" "$BS"
 mount -t proc proc "$BS/proc"
 mount --rbind /sys "$BS/sys"
 mount --rbind /dev "$BS/dev"
 mountpoint -q "$BS/dev/pts" || mount -t devpts devpts "$BS/dev/pts"
 mount -t tmpfs tmpfs "$BS/run"
-cp -L /etc/resolv.conf "$BS/etc/resolv.conf"
+rm -f "$BS/etc/resolv.conf"; cp -L /etc/resolv.conf "$BS/etc/resolv.conf"
 mkdir -p "$BS/build/src" "$BS/build/target"
 mount --bind "$TOP" "$BS/build/src"
 mount --bind "$TARGET" "$BS/build/target"
@@ -56,7 +58,7 @@ chroot "$BS" /bin/bash -euo pipefail -c '
 	grep -q "^DisableSandbox" /etc/pacman.conf || sed -i "/^\[options\]/a DisableSandbox" /etc/pacman.conf
 	pacman-key --init >/dev/null 2>&1
 	pacman-key --populate archlinuxarm >/dev/null 2>&1
-	pacman -Sy --noconfirm --needed arch-install-scripts python >/dev/null
+	pacman -Syu --noconfirm --needed arch-install-scripts python >/dev/null
 '
 
 log "building Big ForlinxOS into $TARGET (profiles: $PROFILES)"

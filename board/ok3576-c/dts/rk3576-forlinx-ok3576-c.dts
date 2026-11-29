@@ -33,7 +33,28 @@
 	};
 
 	chosen: chosen {
-		stdout-path = "serial0:1500000n8";
+		stdout-path = "serial0:115200n8";
+	};
+
+	/*
+	 * Firmware memory set up by the Forlinx/Rockchip boot chain (seen as
+	 * holes in the factory U-Boot memory map): TF-A BL31 and OP-TEE.
+	 * The kernel must never touch them.
+	 */
+	reserved-memory {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		bl31@40000000 {
+			reg = <0x0 0x40000000 0x0 0x200000>;
+			no-map;
+		};
+
+		optee@48400000 {
+			reg = <0x0 0x48400000 0x0 0x1000000>;
+			no-map;
+		};
 	};
 
 	/* Same resistor ladder and thresholds as the BSP (SARADC channel 1) */
@@ -726,7 +747,11 @@
 	};
 };
 
+/* I2C7 uses the M1 pins (GPIO3_A0/A1) on this carrier; the dtsi default M0
+ * shares GPIO1_B0/B3 with the eMMC and would take the eMMC down. */
 &i2c7 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c7m1_xfer>;
 	status = "okay";
 
 	/* Epson RX8010SJ RTC with backup battery */
@@ -830,7 +855,13 @@
 	status = "okay";
 };
 
+/*
+ * GPIO1_B3 is wired to I2C7 (RTC) on this carrier, not to the eMMC hardware
+ * reset: drop emmc_rstnout from the default pin group (the BSP does the same).
+ */
 &sdhci {
+	pinctrl-names = "default";
+	pinctrl-0 = <&emmc_bus8 &emmc_clk &emmc_cmd &emmc_strb>;
 	bus-width = <8>;
 	full-pwr-cycle-in-suspend;
 	max-frequency = <200000000>;

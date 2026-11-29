@@ -1,153 +1,180 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# bigforlinx-boot - manage Big ForlinxOS boot entries on the BFBOOT partition.
+# bigforlinx-boot - install the Big ForlinxOS kernel on the Forlinx OK3576-C.
 #
-# The vendor U-Boot runs /boot.scr from BFBOOT, which boots /bf/stable.conf, or
-# /bf/trial.conf exactly once when /bftry exists (see board/ok3576-c/boot).
+# The vendor U-Boot boots a FIT image from the GPT partition named "boot".
+# It also reads its *own* device tree from the FIT "resource" image (needed by
+# the Forlinx anti-clone check), so that image is always kept byte-for-byte
+# from the factory FIT. Only "kernel" and "fdt" change. NEVER rename the boot
+# or recovery partitions (see docs/02-BACKUP-RECOVERY.md).
 #
-#   bigforlinx-boot status            show entries and trial state
-#   bigforlinx-boot update            regenerate entries from /etc/bigforlinx/boot.conf
-#   bigforlinx-boot snapshot          keep the running kernel as the "known-good" entry
-#   bigforlinx-boot try               boot the current kernel once as a trial
-#   bigforlinx-boot confirm           mark the running boot as good (promote a trial)
+#   bigforlinx-boot status       show what is installed
+#   bigforlinx-boot build OUT    build a FIT from /boot/Image + board DTB
+#   bigforlinx-boot update       build + install (keeps the previous image)
+#   bigforlinx-boot rollback     reinstall the previous image
+#   bigforlinx-boot factory      reinstall the factory (Forlinx BSP) image
 set -Eeuo pipefail
 
-BOOT=${BF_BOOT:-/boot}
 CONF=${BF_CONF:-/etc/bigforlinx/boot.conf}
 STATE=/var/lib/bigforlinx/boot
-KEEP=$BOOT/known-good
+PART=/dev/disk/by-partlabel/boot
 
 die() { echo "bigforlinx-boot: $*" >&2; exit 1; }
 msg() { echo "bigforlinx-boot: $*"; }
 
 load_conf() {
-	ROOT="LABEL=BFROOT"
-	DTB="bigforlinx/rk3576-forlinx-ok3576-c.dtb"
-	CMDLINE="rw rootwait console=ttyS0,1500000 console=tty1 loglevel=4"
+	ROOT="PARTLABEL=userdata"
+	KERNEL=/boot/Image
+	DTB=/boot/bigforlinx/rk3576-forlinx-ok3576-c.dtb
+	CMDLINE="rw rootwait console=ttyS0,115200 loglevel=4"
 	# shellcheck source=/dev/null
 	[[ -r $CONF ]] && . "$CONF"
 }
 
 need_root() { [[ $EUID -eq 0 ]] || die "must run as root"; }
-need_boot() { mountpoint -q "$BOOT" || die "$BOOT is not mounted"; }
 
-# atomically write a file on the FAT partition
-put() {
-	local dst=$1 tmp
-	tmp="$dst.new"
-	cat > "$tmp"
-	sync "$tmp" 2>/dev/null || sync
-	mv -f "$tmp" "$dst"
+# The factory FIT is saved once; its "resource" image is reused forever.
+ensure_factory() {
+	mkdir -p "$STATE"
+	if [[ ! -s $STATE/factory-boot.img ]]; then
+		[[ -b $PART ]] || die "partition 'boot' not found"
+		local head
+		head=$(dd if="$PART" bs=4 count=1 2>/dev/null | od -An -tx1 | tr -d ' ')
+		[[ $head == d00dfeed ]] || die "boot partition is not a FIT image"
+		dd if="$PART" of="$STATE/factory-boot.img.new" bs=1M status=none
+		sync
+		mv "$STATE/factory-boot.img.new" "$STATE/factory-boot.img"
+		msg "saved factory boot image"
+	fi
+	if [[ ! -s $STATE/resource.bin ]]; then
+		local f=$STATE/factory-boot.img pos size
+		dd if="$f" of="$STATE/fit-header.dtb" bs=64K count=1 status=none
+		pos=$(fdtget -t u "$STATE/fit-header.dtb" /images/resource data-position)
+		size=$(fdtget -t u "$STATE/fit-header.dtb" /images/resource data-size)
+		python3 - "$f" "$pos" "$size" "$STATE/resource.bin" <<'PY'
+import sys
+src, pos, size, dst = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
+with open(src, "rb") as fh:
+    fh.seek(pos)
+    data = fh.read(size)
+assert len(data) == size and data[:4] == b"RSCE", "resource image not found"
+open(dst, "wb").write(data)
+PY
+		rm -f "$STATE/fit-header.dtb"
+		msg "extracted vendor resource image ($size bytes)"
+	fi
 }
 
-entry() { # name kernel initrd fdt extra
-	cat <<EOF
-label $1
-	kernel /$2
-	initrd /$3
-	fdt /$4
-	append root=$ROOT $CMDLINE bigforlinx.entry=$1 $5
-EOF
+cmd_build() {
+	local out=$1 work
+	load_conf
+	[[ -f $KERNEL ]] || die "kernel not found: $KERNEL"
+	[[ -f $DTB ]] || die "device tree not found: $DTB"
+	ensure_factory
+	work=$(mktemp -d)
+	trap 'rm -rf "$work"' RETURN
+	cp "$DTB" "$work/board.dtb"
+	fdtput -p -t s "$work/board.dtb" /chosen bootargs "root=$ROOT $CMDLINE"
+	cp "$KERNEL" "$work/Image"
+	cp "$STATE/resource.bin" "$work/resource.bin"
+	cat > "$work/boot.its" <<'ITS'
+/dts-v1/;
+/ {
+	description = "Big ForlinxOS";
+	#address-cells = <1>;
+	images {
+		fdt {
+			data = /incbin/("board.dtb");
+			type = "flat_dt";
+			arch = "arm64";
+			compression = "none";
+			load = <0xffffff00>;
+			hash { algo = "sha256"; };
+		};
+		kernel {
+			data = /incbin/("Image");
+			type = "kernel";
+			arch = "arm64";
+			os = "linux";
+			compression = "none";
+			entry = <0xffffff01>;
+			load = <0xffffff01>;
+			hash { algo = "sha256"; };
+		};
+		resource {
+			data = /incbin/("resource.bin");
+			type = "multi";
+			arch = "arm64";
+			compression = "none";
+			hash { algo = "sha256"; };
+		};
+	};
+	configurations {
+		default = "conf";
+		conf {
+			fdt = "fdt";
+			kernel = "kernel";
+			multi = "resource";
+		};
+	};
+};
+ITS
+	(cd "$work" && mkimage -E -p 0x800 -f boot.its boot.itb >/dev/null)
+	cp "$work/boot.itb" "$out"
+	msg "built $out ($(stat -c %s "$out") bytes)"
 }
 
-conf_file() { # default-label, then entries on stdin
-	echo "# Generated by bigforlinx-boot - do not edit"
-	echo "default $1"
-	echo
-	cat
+write_image() {
+	local img=$1 psize isize
+	psize=$(blockdev --getsize64 "$PART")
+	isize=$(stat -c %s "$img")
+	(( isize <= psize )) || die "image ($isize) larger than boot partition ($psize)"
+	dd if="$img" of="$PART" bs=1M conv=fsync status=none
+	sync
+	cmp -n "$isize" "$img" "$PART" || die "verification failed after writing!"
+	msg "installed $(basename "$img") and verified"
 }
-
-current_entry() { sed -n 's/.*bigforlinx\.entry=\([^ ]*\).*/\1/p' /proc/cmdline; }
 
 cmd_update() {
-	need_root; need_boot; load_conf
-	[[ -f $BOOT/Image ]] || die "no kernel at $BOOT/Image"
-	[[ -f $BOOT/$DTB ]] || die "no device tree at $BOOT/$DTB"
-	mkdir -p "$BOOT/bf"
-	local main known
-	main=$(entry current Image initramfs-linux.img "$DTB" "")
-	if [[ -f $KEEP/Image ]]; then
-		known=$(entry known-good known-good/Image known-good/initramfs-linux.img "known-good/$(basename "$DTB")" "")
-	else
-		known=$main
+	need_root
+	ensure_factory
+	local new=$STATE/current.itb.new
+	cmd_build "$new"
+	if [[ -s $STATE/current.itb ]]; then
+		mv -f "$STATE/current.itb" "$STATE/previous.itb"
 	fi
-	# stable boots the current kernel; rescue boots the last known-good one
-	printf '%s\n' "$main" | conf_file current | put "$BOOT/bf/stable.conf"
-	printf '%s\n' "$main" | conf_file current | put "$BOOT/bf/trial.conf"
-	printf '%s\n' "$known" | sed 's/^label current/label known-good/' | conf_file known-good | put "$BOOT/bf/rescue.conf"
-	msg "entries updated"
+	mv -f "$new" "$STATE/current.itb"
+	write_image "$STATE/current.itb"
 }
 
-cmd_snapshot() {
-	need_root; need_boot; load_conf
-	mkdir -p "$KEEP.new"
-	cp "$BOOT/Image" "$BOOT/initramfs-linux.img" "$KEEP.new/"
-	cp "$BOOT/$DTB" "$KEEP.new/"
-	local kver
-	kver=$(uname -r)
-	echo "$kver" > "$KEEP.new/release"
-	sync
-	rm -rf "$KEEP"
-	mv "$KEEP.new" "$KEEP"
-	# keep this kernel's modules too, so the known-good entry is fully usable
-	if [[ -d /usr/lib/modules/$kver ]]; then
-		mkdir -p "$STATE"
-		rm -rf "$STATE/modules.new"
-		cp -a "/usr/lib/modules/$kver" "$STATE/modules.new"
-		rm -rf "$STATE/modules"
-		mv "$STATE/modules.new" "$STATE/modules"
-	fi
-	msg "known-good snapshot: $kver"
+cmd_rollback() {
+	need_root
+	[[ -s $STATE/previous.itb ]] || die "no previous image"
+	write_image "$STATE/previous.itb"
 }
 
-cmd_try() {
-	need_root; need_boot; load_conf
-	# trial = new kernel, stable = known-good until the trial is confirmed
-	[[ -f $KEEP/Image ]] || die "no known-good snapshot; run 'bigforlinx-boot snapshot' first"
-	printf '%s\n' "$(entry current Image initramfs-linux.img "$DTB" "")" | conf_file current | put "$BOOT/bf/trial.conf"
-	printf '%s\n' "$(entry known-good known-good/Image known-good/initramfs-linux.img "known-good/$(basename "$DTB")" "")" |
-		conf_file known-good | put "$BOOT/bf/stable.conf"
-	rm -f "$BOOT/bftrying"
-	echo 1 | put "$BOOT/bftry"
-	msg "next boot will try the new kernel once"
-}
-
-cmd_confirm() {
-	need_root; need_boot
-	local cur
-	cur=$(current_entry)
-	if [[ -e $BOOT/bftrying && $cur == known-good ]]; then
-		msg "trial boot failed: running known-good kernel"
-		mkdir -p "$STATE"
-		date -Is > "$STATE/last-trial-failed"
-	fi
-	if [[ $cur == current && -e $BOOT/bftrying ]]; then
-		msg "trial boot confirmed"
-	fi
-	rm -f "$BOOT/bftry" "$BOOT/bftrying"
-	if [[ $cur == current ]]; then
-		cmd_update >/dev/null
-	fi
-	sync
+cmd_factory() {
+	need_root
+	ensure_factory
+	write_image "$STATE/factory-boot.img"
 }
 
 cmd_status() {
 	load_conf
-	echo "running entry : $(current_entry || true)"
-	echo "kernel        : $(uname -r)"
-	echo "trial pending : $([[ -e $BOOT/bftry ]] && echo yes || echo no)"
-	echo "trial running : $([[ -e $BOOT/bftrying ]] && echo yes || echo no)"
-	echo "known-good    : $(cat "$KEEP/release" 2>/dev/null || echo none)"
-	[[ -f $STATE/last-trial-failed ]] && echo "last failure  : $(cat "$STATE/last-trial-failed")"
+	echo "kernel running : $(uname -r)"
+	echo "boot partition : $(readlink -f "$PART" 2>/dev/null || echo missing)"
+	for f in current.itb previous.itb factory-boot.img resource.bin; do
+		[[ -e $STATE/$f ]] && printf '%-15s: %s\n' "$f" "$(sha256sum "$STATE/$f" | cut -c1-16)…"
+	done
 	return 0
 }
 
 case ${1:-status} in
 status) cmd_status ;;
+build) need_root; cmd_build "${2:?output file}" ;;
 update) cmd_update ;;
-snapshot) cmd_snapshot ;;
-try) cmd_try ;;
-confirm) cmd_confirm ;;
-*) sed -n '4,13p' "$0"; exit 2 ;;
+rollback) cmd_rollback ;;
+factory) cmd_factory ;;
+*) sed -n '4,17p' "$0"; exit 2 ;;
 esac

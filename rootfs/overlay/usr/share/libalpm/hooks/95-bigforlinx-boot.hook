@@ -1,10 +1,11 @@
 [Trigger]
 Type = Package
 Operation = Install
+Operation = Upgrade
 Target = linux-aarch64
 Target = bigforlinx-ok3576c-dtb
 
 [Action]
-Description = Writing Big ForlinxOS boot entries...
+Description = Installing the Big ForlinxOS kernel image on the boot partition...
 When = PostTransaction
 Exec = /usr/bin/bigforlinx-boot update

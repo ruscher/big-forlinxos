@@ -1,9 +1,0 @@
-#!/bin/bash
-# Confirm a boot as good once the essential services are up.
-set -u
-for s in sshd NetworkManager; do
-	systemctl is-active -q "$s" || { echo "boot-confirm: $s not active, not confirming"; exit 1; }
-done
-state=$(systemctl is-system-running 2>/dev/null)
-case $state in running|degraded) ;; *) echo "boot-confirm: system $state, not confirming"; exit 1 ;; esac
-exec /usr/bin/bigforlinx-boot confirm

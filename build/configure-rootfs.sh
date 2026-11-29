@@ -5,6 +5,11 @@ set -Eeuo pipefail
 log() { printf '\033[1;35m  ->\033[0m %s\n' "$*"; }
 has() { pacman -Qq "$1" >/dev/null 2>&1; }
 
+log "package signing keys"
+# pacstrap -K only populates keyrings that are installed: make sure the
+# Arch Linux ARM build keys are trusted, or every update would fail.
+pacman-key --populate archlinuxarm >/dev/null
+
 log "locale, time zone, keyboard"
 sed -i 's/^#\(en_US.UTF-8\)/\1/; s/^#\(pt_BR.UTF-8\)/\1/' /etc/locale.gen
 locale-gen >/dev/null
@@ -23,7 +28,7 @@ fi
 # No usable passwords: root is locked, 'big' gets one in the first-run wizard
 # (or Settings > Security). SSH accepts keys only.
 passwd -l root >/dev/null
-passwd -d big >/dev/null
+usermod -p '*' big   # no usable password until the first-run wizard sets one
 
 log "sudo / polkit"
 install -d -m750 /etc/sudoers.d
@@ -43,7 +48,7 @@ if [[ -f /etc/mkinitcpio.d/linux-aarch64.preset ]]; then
 fi
 
 log "services"
-systemctl enable NetworkManager sshd nftables systemd-timesyncd avahi-daemon bigforlinx-boot-confirm.service bigforlinx-modules-fallback.service >/dev/null
+systemctl enable NetworkManager sshd nftables systemd-timesyncd avahi-daemon >/dev/null
 systemctl enable systemd-oomd.service >/dev/null 2>&1 || true
 systemctl disable systemd-networkd systemd-resolved >/dev/null 2>&1 || true
 systemctl mask systemd-networkd-wait-online.service >/dev/null 2>&1 || true

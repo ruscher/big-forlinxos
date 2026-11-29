@@ -13,6 +13,7 @@ options=('!strip')
 build() {
 	local dts="$startdir/../../board/ok3576-c/dts"
 	make -C "$dts" OUT="$srcdir/out" check
+	python3 "$startdir/../../tools/check-pinconflicts.py" "$srcdir/out/rk3576-forlinx-ok3576-c.dtb"
 }
 
 package() {

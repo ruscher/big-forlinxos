@@ -1,5 +1,6 @@
 # Big ForlinxOS - base system (always installed)
 base
+archlinuxarm-keyring
 sudo
 polkit
 openssh
@@ -25,3 +26,5 @@ rsync
 wget
 avahi
 nss-mdns
+uboot-tools
+dtc
