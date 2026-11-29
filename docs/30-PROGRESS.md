@@ -57,9 +57,23 @@ etapa.
 | `reboot` → SSH respondendo (cadeia completa) | **28 s** | ≤ 15 s até a UI (otimizar U-Boot/EDID) |
 | RAM usada, sem interface gráfica | **223 MiB** | — |
 | RAM usada, modo Gaming ocioso | **407 MiB** (launcher PSS 163 MiB, cage 47 MiB) | 150–250 MiB: **não atingida** |
+| Mesmo, após otimizações (1080p) | ~325 MiB em uso real (anon 143 + shmem/GPU 98 + kernel ~85); launcher PSS 160 MiB, sem o xdg-desktop-portal (−17 MiB); **1,4 GiB livre para jogos** | meta revista: veja a análise abaixo |
 | Renderização da interface | **Panfrost (GPU)**, confirmado via fdinfo `drm-driver: panfrost` | GPU |
 | Unidades systemd com falha | **0** | 0 |
 | Rede | end1 1 Gbit/s DHCP | — |
+
+### Memória do modo Gaming: análise
+
+- O sistema base (systemd, NetworkManager, sshd, journald, PipeWire) mais o
+  Qt/Mesa já ocupam perto de 250 MiB. A meta original de 150–250 MiB para o
+  sistema inteiro não é realista com um launcher em Python + Qt Quick.
+- Aplicado:
+  - o brilho dos cards (blur) e a colorização dos ícones só são criados
+    quando usados;
+  - `MALLOC_ARENA_MAX=2` e sem o xdg-desktop-portal, apenas no processo do
+    launcher (os jogos mantêm o padrão).
+- Próximo salto possível: reescrever o launcher em C++/QML (−30 a 40 MiB).
+  Por ora não vale o custo: sobra 1,4 GiB para os emuladores.
 
 ### Bugs encontrados no hardware e corrigidos
 1. O FIT tinha os dados desalinhados de 512 bytes, e o U-Boot lia o resource deslocado. Correção: `tools/mkfit.py`.

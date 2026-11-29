@@ -19,12 +19,15 @@ Item {
         smooth: true
         visible: root.color === "#ffffff"
     }
-    MultiEffect {
+    // the colorize effect allocates GPU layers: only for tinted icons
+    Loader {
         anchors.fill: img
-        source: img
-        visible: root.color !== "#ffffff"
-        colorization: 1.0
-        colorizationColor: root.color
-        brightness: 1.0
+        active: root.color !== "#ffffff"
+        sourceComponent: MultiEffect {
+            source: img
+            colorization: 1.0
+            colorizationColor: root.color
+            brightness: 1.0
+        }
     }
 }

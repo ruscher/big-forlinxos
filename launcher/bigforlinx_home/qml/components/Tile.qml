@@ -35,14 +35,20 @@ FocusScope {
         color: tile.tint
         visible: false
     }
-    MultiEffect {
+    // Only the focused card owns a glow: a blur keeps several GPU layers
+    // alive even at opacity 0, so it is created on focus and dropped after.
+    Loader {
         anchors.fill: card
-        source: glowSrc
-        blurEnabled: true
-        blur: 1.0
-        blurMax: 48
-        opacity: tile.activeFocus && Theme.name !== "contrast" ? 0.55 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.normal } }
+        active: tile.activeFocus && Theme.name !== "contrast"
+        sourceComponent: MultiEffect {
+            source: glowSrc
+            blurEnabled: true
+            blur: 1.0
+            blurMax: 48
+            opacity: 0
+            Component.onCompleted: opacity = 0.55
+            Behavior on opacity { NumberAnimation { duration: Theme.normal } }
+        }
     }
 
     Rectangle {

@@ -16,6 +16,9 @@ import time
 
 from PySide6.QtCore import Property, QObject, QProcess, QProcessEnvironment, QTimer, Signal, Slot
 
+# set by /usr/bin/bigforlinx-home for the launcher process only
+LAUNCHER_ONLY_ENV = ("MALLOC_ARENA_MAX", "QT_NO_XDG_DESKTOP_PORTAL")
+
 
 class Runner(QObject):
     runningChanged = Signal()
@@ -58,6 +61,9 @@ class Runner(QObject):
             return False
         proc = QProcess(self)
         penv = QProcessEnvironment.systemEnvironment()
+        # launcher-only memory tuning (bigforlinx-home): games keep the defaults
+        for k in LAUNCHER_ONLY_ENV:
+            penv.remove(k)
         for k, v in (env or {}).items():
             penv.insert(k, v)
         proc.setProcessEnvironment(penv)
