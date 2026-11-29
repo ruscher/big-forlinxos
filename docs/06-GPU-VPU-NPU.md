@@ -11,7 +11,30 @@ do relatório original (BSP 6.1.75, MPP e blob Mali).
 | Driver de kernel | `panfrost` | `mali` kbase g21p0 |
 | Userspace | Mesa 26.3 (Panfrost GL/GLES, **PanVK Vulkan**) | blob libmali g13p0 (só GLES) |
 | Interface do launcher | renderizada pela GPU, confirmada por `/proc/<pid>/fdinfo`: `drm-driver: panfrost` | — |
-| glmark2 | *pendente* | 996 (es2-wayland 1280×720) |
+| glmark2 (es2-wayland 1280×720, em janela) | **726** (Mesa 26.3, GPU a 950 MHz) | 996 (blob libmali) |
+| Xorg (modo Desktop) | modesetting + **glamor acelerado** pela GPU | — |
+
+O Panfrost chega a **73 % da pontuação do blob proprietário**. Em troca, oferece
+OpenGL ES 3.1, Vulkan (PanVK), atualizações junto com o Mesa e nenhum binário
+fechado. O devfreq leva a GPU a 950 MHz sob carga (`simple_ondemand`): a
+diferença é do driver, não da frequência.
+
+## Vídeo (VOP2 / HDMI)
+
+- O U-Boot de fábrica liga o HDMI e o MIPI-DSI para o logo e entrega ao Linux
+  um VOP já em funcionamento. O driver mainline não consegue assumir esse VOP:
+  ficava sem imagem, com ~92 mil interrupções `POST_BUF_EMPTY` por segundo,
+  *timeouts* de IOMMU e a IRQ 31 desativada.
+- Correção: o módulo `bigforlinx_vop_reset` (DKMS) pulsa as linhas de reset do
+  VOP pelo *reset framework*, antes do `rockchipdrm` (softdep). Resultado: 0
+  *underflows* e 1080p60.
+- O kernel mainline ainda não lê o EDID pelo DDC nesta placa (o U-Boot de
+  fábrica lê). O registrador `RK_PLUS_GRF_CON8` (atraso do SDA) do BSP não
+  existe no RK3576, e a escrita é ignorada. Enquanto isso, o
+  `bigforlinx-edid-fallback` aplica um EDID conforme (1920×1080 por padrão,
+  configurável em `/etc/bigforlinx/display.conf`).
+- A detecção de cabo (HPD) informa "conectado" mesmo sem cabo. Não afeta o
+  uso, mas impede detectar a troca de monitor.
 
 ## VPU — decodificação de vídeo
 

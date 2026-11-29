@@ -73,9 +73,10 @@ etapa.
 9. O logo do U-Boot da Forlinx deixava o VOP ativo, e o kernel registrava *timeouts* de IOMMU e *flip_done*. Com `VENDOR_LOGO=no`, esses avisos sumiram e o boot ficou mais rápido.
 
 ### Pendências abertas (próximas)
-- EDID do HDMI não é lido (DDC; o mesmo acontece no sistema de fábrica): a resolução cai para 1024×768.
+- EDID do HDMI não é lido pelo kernel mainline (o U-Boot de fábrica lê). Contornado com EDID substituto em 1080p. Falta a correção do DDC.
 - Memória do launcher (meta 150–250 MiB).
-- **Tempestade de interrupções `POST_BUF_EMPTY` no VOP (vp0):** cerca de 92 mil interrupções/s, ou ~40 % de um núcleo, enquanto a saída HDMI está ligada.
+- ~~Tempestade de interrupções `POST_BUF_EMPTY`~~ **resolvida**: era o VOP deixado ligado pelo U-Boot de fábrica. Ver [06](06-GPU-VPU-NPU.md). Histórico da investigação:
+- **(histórico) Tempestade de interrupções `POST_BUF_EMPTY` no VOP (vp0):** cerca de 92 mil interrupções/s, ou ~40 % de um núcleo, enquanto a saída HDMI está ligada.
   - Testado: o mesmo com e sem a interface, em 640×480 e 1024×768, com plano Cluster ou Esmart. O AXI do VOP está em 702 MHz, o que descarta falta de banda.
   - É um defeito do VOP2 mainline: ao limpar o bit, ele volta a disparar enquanto a porta de vídeo está em *underflow*.
   - Correção upstream em andamento ([OpenWrt PR #26622](https://github.com/openwrt/openwrt/pull/26622), "drm/rockchip: vop2: Report POST_BUF_EMPTY once per configuration"). Quando entrar no kernel do Arch, resolve; se demorar, a opção é um kernel próprio com o patch.
