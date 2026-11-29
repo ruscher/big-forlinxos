@@ -28,11 +28,26 @@ diferença é do driver, não da frequência.
 - Correção: o módulo `bigforlinx_vop_reset` (DKMS) pulsa as linhas de reset do
   VOP pelo *reset framework*, antes do `rockchipdrm` (softdep). Resultado: 0
   *underflows* e 1080p60.
-- O kernel mainline ainda não lê o EDID pelo DDC nesta placa (o U-Boot de
-  fábrica lê). O registrador `RK_PLUS_GRF_CON8` (atraso do SDA) do BSP não
-  existe no RK3576, e a escrita é ignorada. Enquanto isso, o
+- O kernel mainline ainda não lê o EDID pelo DDC nesta placa. O U-Boot de
+  fábrica lê, com o mesmo cabo e monitor. Enquanto isso, o
   `bigforlinx-edid-fallback` aplica um EDID conforme (1920×1080 por padrão,
   configurável em `/etc/bigforlinx/display.conf`).
+
+  **Investigação (29/11):**
+
+  | Hipótese | Resultado |
+  |---|---|
+  | Atraso de SDA do BSP (`rockchip,sda-falling-delay-ns = <360>`) | No RK3576 ele fica no **VO0 GRF + 0x30** (`OSDA_DLYN`/`OSDA_DIV`/`OSDA_DLY_EN`), não no `RK_PLUS_GRF_CON8` do RK3588. Com 360 ns: `div 0`, `dlyn 9` → `0xf0ff9001`. Gravado e confirmado: os erros de I/O diminuem, mas a leitura continua falhando (NACK / bytes zerados). Sozinho, não resolve. |
+  | `IOC_MISC_CON1` (0xa404) | o mainline já grava `0x0102`, igual ao BSP (`SET_DLY_EN` + `LNUM=2`) |
+  | Pinos DDC, *pull*, GPIO do *level shifter* (GPIO2_B0) | idênticos aos de fábrica |
+  | Relógio do I²C | o mainline grava `I2CM_FM_SCL_CONFIG0 = 0x085c085c` (assume ref 428,57 MHz), mas desliga o *fast mode* e nunca programa `I2CM_SM_SCL_CONFIG0`. O BSP calcula o SM a partir do ref real, que aqui é **396 MHz**. É o próximo suspeito. |
+
+  Testar o relógio exige gravar no bloco do controlador HDMI (0x27da0000).
+  Ler essa região por `/dev/mem` **derrubou a placa** (reinício pelo watchdog),
+  assim como já tinha acontecido com o debugfs do VOP. Não usar acesso direto a
+  registradores nesse SoC. O caminho seguro é um `dw_hdmi_qp` com patch via
+  DKMS (programar o `SM_SCL_CONFIG0` e o atraso de SDA). Fica como pendência,
+  porque o EDID substituto em 1080p atende à grande maioria dos monitores.
 - A detecção de cabo (HPD) informa "conectado" mesmo sem cabo. Não afeta o
   uso, mas impede detectar a troca de monitor.
 
