@@ -13,7 +13,7 @@ url='https://moonlight-stream.org'
 license=('GPL-3.0-or-later')
 depends=('bigforlinx-ffmpeg-v4l2request' 'qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-wayland'
          'sdl2-compat' 'sdl2_ttf' 'openssl' 'libdrm' 'opus' 'libpulse' 'mesa' 'wayland' 'libxkbcommon')
-makedepends=('qt6-tools')
+makedepends=('qt6-tools' 'vulkan-headers')
 source=("https://github.com/moonlight-stream/moonlight-qt/releases/download/v$pkgver/MoonlightSrc-$pkgver.tar.gz")
 sha256sums=('217afac54e4f8734f3d97b32cb8c8b46b677e87f25b77c945343dd06f359e189')
 _prefix=/opt/bigforlinx/moonlight
