@@ -17,7 +17,8 @@ BIOS, MECHANICAL, NOT_RUNNABLE, DEVICE = 1, 2, 4, 8
 
 
 def tr(text: str) -> str:
-    return QCoreApplication.translate("MameDb", text)
+    # pyside6-lupdate files module-level tr("...") calls under the empty context
+    return QCoreApplication.translate("", text)
 
 
 @dataclass(frozen=True)

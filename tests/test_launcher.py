@@ -173,5 +173,25 @@ class FirstRunValidationTests(unittest.TestCase):
             self.assertNotEqual(ok(bad), "", bad)
 
 
+class TranslationRuntimeTests(unittest.TestCase):
+    """Python messages must reach the screen translated (their tr() context
+    must match the one pyside6-lupdate stored in the catalogue)."""
+
+    def test_python_messages_translate(self):
+        from bigforlinx_home import firstrun, mamedb
+        from bigforlinx_home import media as media_mod
+        from PySide6.QtCore import QCoreApplication, QTranslator
+        app = QCoreApplication.instance() or QCoreApplication([])
+        tr = QTranslator()
+        self.assertTrue(tr.load("bigforlinx_home_pt_BR", str(TOP / "launcher/bigforlinx_home/i18n")))
+        app.installTranslator(tr)
+        try:
+            self.assertEqual(firstrun.password_problem("abcdefgh", "x"), "As senhas não conferem.")
+            self.assertTrue(mamedb.reason_text("mechanical").startswith("pinball ou máquina mecânica"))
+            self.assertEqual(media_mod.tr("The search failed."), "A busca falhou.")
+        finally:
+            app.removeTranslator(tr)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -157,7 +157,7 @@ FocusScope {
                         Text {
                             width: parent.width
                             wrapMode: Text.WordWrap
-                            text: qsTr("Copy your own games to %1/<console>, e.g. %1/snes. Big ForlinxOS does not include games or BIOS files.").arg(home.gamesDir)
+                            text: qsTr("Plug in a USB drive, memory card or disk with your games: you will be asked whether to add them. Or copy them to %1/<console>. Big ForlinxOS does not include games or BIOS files.").arg(home.gamesDir)
                             color: Theme.textDim
                             font { family: Theme.font; pixelSize: Theme.fontSmall }
                         }

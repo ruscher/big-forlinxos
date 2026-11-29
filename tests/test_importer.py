@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """bigforlinx-import-games: identification and filing, on synthetic files that
 carry the real console signatures (no game data is used or shipped)."""
+import shutil
 import struct
 import sys
 import tempfile
@@ -227,7 +228,69 @@ class WholeDriveTests(unittest.TestCase):
         self.assertEqual(s["total"], 3)
         self.assertEqual(s["unknown"], 1)
         self.assertEqual(s["platforms"][0]["count"], 2)
-        self.assertEqual(media.human_size(15_728_640_000), "16 GB")
+        self.assertEqual(media.human_size(15_728_640_000, "."), "16 GB")
+        self.assertEqual(media.human_size(1_234_000_000, ","), "1,2 GB")
+
+
+class RemovalAndCopyTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        t = Path(self.tmp.name)
+        self.media, self.games = t / "media" / "big", t / "Jogos"
+        self.card = self.media / "CARD"
+        (self.card / "Games").mkdir(parents=True)
+        (self.games / "snes").mkdir(parents=True)
+        (self.card / "Games" / "Linked.sfc").write_bytes(b"\1" * 3000)
+        (self.games / "snes" / "Copied.sfc").write_bytes(b"\2" * 10)                  # a copied game
+        (self.games / "snes" / "Linked.sfc").symlink_to(self.card / "Games" / "Linked.sfc")
+        (self.games / "psx" / "Disc").mkdir(parents=True)                              # multi-file game
+        (self.card / "Games" / "d.cue").write_text('FILE "d.bin" BINARY\n')
+        (self.games / "psx" / "Disc" / "d.cue").symlink_to(self.card / "Games" / "d.cue")
+        (self.games / "notes").symlink_to("/etc/hostname")                            # not ours
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_prune_only_links_into_removed_devices(self):
+        self.assertEqual(media.prune_links(self.games, self.media), 0)        # device present: keep
+        shutil.rmtree(self.card)                                               # device removed
+        self.assertEqual(media.prune_links(self.games, self.media), 2)
+        self.assertFalse((self.games / "snes" / "Linked.sfc").is_symlink())
+        self.assertTrue((self.games / "snes" / "Copied.sfc").is_file())      # copies never touched
+        self.assertFalse((self.games / "psx" / "Disc").exists())               # empty game folder gone
+        self.assertTrue((self.games / "psx").is_dir())                         # platform folder kept
+        self.assertTrue((self.games / "notes").is_symlink())                   # other links kept
+
+    def test_copy_with_progress_leaves_no_partial_files(self):
+        items, _ = importer.plan([self.card / "Games"], Path(self.tmp.name) / "lib")
+        lines = []
+        real_print = print
+        try:
+            import builtins
+            builtins.print = lambda *a, **k: lines.append(" ".join(map(str, a)))
+            stats = importer.apply(items, "copy", show_progress=True)
+        finally:
+            builtins.print = real_print
+        self.assertEqual(stats["error"], 0)
+        copied = Path(self.tmp.name) / "lib" / "snes" / "Linked.sfc"
+        self.assertTrue(copied.is_file() and not copied.is_symlink())
+        self.assertEqual(lines[-1], "PROGRESS 3000 3000")      # d.cue lists no existing file: not a game
+        self.assertEqual(list(copied.parent.glob(".*.part")), [])
+
+    def test_history_survives_removal(self):
+        lib = library.Library(base=self.games, state_file=Path(self.tmp.name) / "s.json")
+        lib.scan()
+        key = str(self.games / "snes" / "Linked.sfc")
+        lib.games[key].favorite, lib.games[key].play_count = True, 3
+        lib.save()
+        shutil.move(str(self.card), str(self.card) + ".away")                  # unplugged
+        lib.scan()
+        self.assertNotIn(key, lib.games)
+        shutil.move(str(self.card) + ".away", str(self.card))                  # back
+        lib2 = library.Library(base=self.games, state_file=Path(self.tmp.name) / "s.json")
+        lib2.scan()
+        self.assertTrue(lib2.games[key].favorite)
+        self.assertEqual(lib2.games[key].play_count, 3)
 
 
 if __name__ == "__main__":

@@ -62,6 +62,7 @@ class Library:
         self.base = base
         self.state_file = state_file
         self.games: dict[str, Game] = {}
+        self.history: dict[str, Game] = {}     # unreachable games' favourites/stats
         self._load()
 
     # -- persistence -----------------------------------------------------
@@ -70,16 +71,18 @@ class Library:
             data = json.loads(self.state_file.read_text())
         except (OSError, ValueError):
             return
-        for item in data.get("games", []):
-            try:
-                g = Game(**item)
-            except TypeError:
-                continue
-            self.games[g.path] = g
+        for bucket, items in ((self.games, data.get("games", [])), (self.history, data.get("history", []))):
+            for item in items:
+                try:
+                    g = Game(**item)
+                except TypeError:
+                    continue
+                bucket[g.path] = g
 
     def save(self) -> None:
         self.state_file.parent.mkdir(parents=True, exist_ok=True)
-        payload = {"version": 1, "games": [asdict(g) for g in self.games.values()]}
+        payload = {"version": 1, "games": [asdict(g) for g in self.games.values()],
+                   "history": [asdict(g) for g in self.history.values()]}
         fd, tmp = tempfile.mkstemp(dir=self.state_file.parent, prefix=".library.")
         with os.fdopen(fd, "w") as fh:
             json.dump(payload, fh, ensure_ascii=False, indent=1)
@@ -119,6 +122,16 @@ class Library:
                         g.title = title
                         g.size = entry.stat().st_size
                         found[key] = g
+        # games that vanished (their device was removed): keep favourites and
+        # play time aside, so they come back when the device is imported again
+        for key, g in self.games.items():
+            if key not in found and (g.favorite or g.play_count or g.emulator):
+                self.history[key] = g
+        for key, g in found.items():
+            old_g = self.history.pop(key, None)
+            if old_g is not None and g is not old_g:
+                g.favorite, g.last_played = old_g.favorite, old_g.last_played
+                g.play_seconds, g.play_count, g.emulator = old_g.play_seconds, old_g.play_count, old_g.emulator
         self.games = found
         self.save()
         return len(found)

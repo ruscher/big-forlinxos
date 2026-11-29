@@ -394,7 +394,54 @@ def plan(sources: list[Path], dest: Path, strict: bool = False) -> tuple[list[It
 
 # --- applying ---------------------------------------------------------------------
 
-def _place(src: Path, dst: Path, mode: str) -> str:
+def game_files(it: Item) -> list[Path]:
+    return list(dict.fromkeys([it.source, *it.members]))
+
+
+def game_size(it: Item) -> int:
+    total = 0
+    for f in game_files(it):
+        try:
+            total += f.stat().st_size
+        except OSError:
+            pass
+    return total
+
+
+class Progress:
+    """Copy progress as 'PROGRESS <done> <total>' lines on stderr (for the UI)."""
+
+    def __init__(self, total: int, enabled: bool) -> None:
+        self.total, self.done, self.enabled, self._last = total, 0, enabled, -1
+
+    def add(self, n: int) -> None:
+        self.done += n
+        step = self.done * 200 // max(1, self.total)          # every 0.5 %
+        if self.enabled and step != self._last:
+            self._last = step
+            print(f"PROGRESS {self.done} {self.total}", file=sys.stderr, flush=True)
+
+
+def _copy(src: Path, dst: Path, progress: Progress | None) -> None:
+    """Copy into a hidden .part file and rename it at the end: a device pulled
+    out mid-copy never leaves a half game in the library."""
+    tmp = dst.with_name(f".{dst.name}.part")
+    try:
+        with src.open("rb") as fi, tmp.open("wb") as fo:
+            while chunk := fi.read(4 * 1024 * 1024):
+                fo.write(chunk)
+                if progress:
+                    progress.add(len(chunk))
+            fo.flush()
+            os.fsync(fo.fileno())
+        shutil.copystat(src, tmp)
+        os.replace(tmp, dst)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
+
+
+def _place(src: Path, dst: Path, mode: str, progress: Progress | None = None) -> str:
     if dst.exists() or dst.is_symlink():
         if dst.is_symlink() and dst.resolve() == src.resolve():
             return "already"
@@ -403,17 +450,17 @@ def _place(src: Path, dst: Path, mode: str) -> str:
     if mode == "link":
         dst.symlink_to(src.resolve())
     elif mode == "copy":
-        shutil.copy2(src, dst)
+        _copy(src, dst, progress)
     else:
         os.rename(src, dst)                   # same filesystem only: never copy+delete
     return "done"
 
 
-def apply(items: list[Item], mode: str) -> dict[str, int]:
+def apply(items: list[Item], mode: str, show_progress: bool = False) -> dict[str, int]:
     stats = {"done": 0, "already": 0, "exists": 0, "error": 0}
-    for it in items:
-        if it.how == "unsupported":
-            continue
+    todo = [it for it in items if it.how != "unsupported"]
+    progress = Progress(sum(game_size(it) for it in todo), show_progress) if mode == "copy" else None
+    for it in todo:
         assert it.dest is not None
         try:
             if it.members:
@@ -421,10 +468,10 @@ def apply(items: list[Item], mode: str) -> dict[str, int]:
                 # folder of its own with exactly its files: the .cue finds its
                 # .bin by name, and games sharing a source folder stay apart
                 folder = it.dest.parent / it.source.stem
-                for m in dict.fromkeys([it.source, *it.members]):
-                    stats[_place(m, folder / m.name, mode)] += 1
+                for m in game_files(it):
+                    stats[_place(m, folder / m.name, mode, progress)] += 1
             else:
-                stats[_place(it.source, it.dest, mode)] += 1
+                stats[_place(it.source, it.dest, mode, progress)] += 1
         except OSError as e:
             print(f"  ! {it.source}: {e}", file=sys.stderr)
             stats["error"] += 1
@@ -439,6 +486,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--mode", choices=("link", "copy", "move"), default="link",
                     help="link (default, nothing copied), copy or move")
     ap.add_argument("--dry-run", action="store_true", help="only show what would be done")
+    ap.add_argument("--progress", action="store_true",
+                    help="report copy progress as 'PROGRESS done total' lines on stderr")
     ap.add_argument("--strict", action="store_true",
                     help="signatures only, no size heuristics (searching a whole drive)")
     ap.add_argument("--json", action="store_true", help="machine-readable report")
@@ -456,7 +505,8 @@ def main(argv: list[str] | None = None) -> int:
     if a.json:
         print(json.dumps({
             "games": [{"source": str(i.source), "platform": i.platform, "how": i.how, "dest": str(i.dest),
-                       "title": i.title, "note": i.note} for i in games],
+                       "title": i.title, "note": i.note, "size": game_size(i)} for i in games],
+            "bytes": sum(game_size(i) for i in [*games, *support]),
             "support": [str(i.source) for i in support],
             "unsupported": [{"source": str(i.source), "title": i.title, "reason": i.note} for i in unsupported],
             "unknown": [str(u) for u in unknown], "mame": mamedb.version()}, ensure_ascii=False, indent=1))
@@ -488,7 +538,7 @@ def main(argv: list[str] | None = None) -> int:
     if not games:
         print("Nenhum jogo encontrado.")
         return 1
-    stats = apply(items, a.mode)
+    stats = apply(items, a.mode, a.progress)
     print(f"\n{stats['done']} {'ligados' if a.mode == 'link' else 'copiados' if a.mode == 'copy' else 'movidos'}, "
           f"{stats['already']} já estavam na biblioteca, {stats['exists']} com nome já usado (mantidos), "
           f"{stats['error']} erros. Biblioteca: {a.dest}")

@@ -19,6 +19,7 @@ from PySide6.QtCore import (
     Property,
     QCoreApplication,
     QFileSystemWatcher,
+    QLocale,
     QObject,
     QProcess,
     QTimer,
@@ -27,6 +28,7 @@ from PySide6.QtCore import (
 )
 
 from . import mamedb, systems
+from .library import GAMES_DIR
 
 # BIGFORLINX_MEDIA_ROOT: tests point it at a sandbox (never the host mounts)
 MEDIA_ROOT = Path(os.environ.get("BIGFORLINX_MEDIA_ROOT") or Path("/run/media") / getpass.getuser())
@@ -35,7 +37,8 @@ PLATFORM_NAMES = {p.id: p.name for p in systems.PLATFORMS}
 
 
 def tr(text: str) -> str:
-    return QCoreApplication.translate("Media", text)
+    # pyside6-lupdate files module-level tr("...") calls under the empty context
+    return QCoreApplication.translate("", text)
 
 
 @dataclass
@@ -49,10 +52,14 @@ class Volume:
         return {"path": self.path, "name": self.name, "size": human_size(self.size), "device": self.device}
 
 
-def human_size(n: int) -> str:
+def human_size(n: int, decimal_point: str | None = None) -> str:
+    """'16 GB', '1,2 GB' (decimal separator of the system language)."""
+    if decimal_point is None:
+        decimal_point = QLocale().decimalPoint() or "."
     for unit in ("B", "KB", "MB", "GB", "TB"):
         if n < 1000 or unit == "TB":
-            return f"{n:.0f} {unit}" if unit in ("B", "KB") or n >= 10 else f"{n:.1f} {unit}"
+            text = f"{n:.0f} {unit}" if unit in ("B", "KB") or n >= 10 else f"{n:.1f} {unit}"
+            return text.replace(".", decimal_point)
         n /= 1000
     return ""
 
@@ -124,22 +131,63 @@ def summarize(report: dict) -> dict:
                    for u in report.get("unsupported", [])]
     missing = sorted({g["note"].split(":", 1)[1] for g in report.get("games", [])
                       if g.get("note", "").startswith("needs-parent:")})
+    total_bytes = int(report.get("bytes", 0))
     return {"total": sum(counts.values()), "platforms": per, "unknown": len(report.get("unknown", [])),
-            "unsupported": unsupported, "missingParents": missing}
+            "unsupported": unsupported, "missingParents": missing,
+            "bytes": total_bytes, "sizeText": human_size(total_bytes)}
+
+
+def free_bytes(path: Path = GAMES_DIR) -> int:
+    try:
+        st = os.statvfs(path if path.exists() else path.parent)
+        return st.f_bavail * st.f_frsize
+    except OSError:
+        return 0
+
+
+def prune_links(games: Path = GAMES_DIR, media_root: Path = MEDIA_ROOT) -> int:
+    """Delete library links into a storage device that is no longer there.
+    Copied games (real files) are never touched. Returns how many went."""
+    removed = 0
+    if not games.is_dir():
+        return 0
+    prefix = str(media_root) + "/"
+    for dirpath, dirnames, filenames in os.walk(games, topdown=False):
+        for name in filenames + dirnames:
+            p = Path(dirpath, name)
+            if not p.is_symlink():
+                continue
+            target = os.readlink(p)
+            if target.startswith(prefix) and not os.path.exists(p):
+                p.unlink()
+                removed += 1
+        # a multi-file game's own folder (cue+bin...) left empty
+        d = Path(dirpath)
+        if d.parent != games and d != games:
+            try:
+                d.rmdir()
+            except OSError:
+                pass
+    return removed
 
 
 class MediaMonitor(QObject):
-    """Notices volumes mounted under MEDIA_ROOT and imports on request."""
+    """Notices volumes mounted under MEDIA_ROOT, removes the library links of
+    volumes that are gone, and on request scans a volume (read-only) and then
+    files its games - as links, or as copies in the internal memory."""
     volumeAdded = Signal("QVariantMap")
     volumeRemoved = Signal(str)
+    scanFinished = Signal("QVariantMap")      # what was found + free space
+    importProgress = Signal(str, int)         # path, percent (copies)
     importFinished = Signal("QVariantMap")
+    libraryPruned = Signal(int)
     busyChanged = Signal()
 
     def __init__(self, parent: QObject | None = None, startup_delay_ms: int = 2500) -> None:
         super().__init__(parent)
         self._known: dict[str, Volume] = {}
         self._proc: QProcess | None = None
-        self._busy_path = ""
+        self._first_refresh = True
         self._refresh_later = QTimer(self, singleShot=True, interval=1200)
         self._refresh_later.timeout.connect(self.refresh)
         self._watcher = QFileSystemWatcher(self)
@@ -148,7 +196,8 @@ class MediaMonitor(QObject):
         self._poll = QTimer(self, interval=5000)
         self._poll.timeout.connect(self.refresh)
         self._poll.start()
-        # volumes already present when the interface starts were plugged in too
+        # volumes already present when the interface starts were plugged in
+        # too; links into volumes removed while it was not running go away
         QTimer.singleShot(startup_delay_ms, self.refresh)
         if os.environ.get("BIGFORLINX_MEDIA_PREVIEW") == "1":   # UI tests / screenshots
             QTimer.singleShot(300, lambda: self.volumeAdded.emit(
@@ -163,35 +212,52 @@ class MediaMonitor(QObject):
         if MEDIA_ROOT.is_dir() and str(MEDIA_ROOT) not in self._watcher.directories():
             self._watcher.addPath(str(MEDIA_ROOT))
         current = {v.path: v for v in volumes()}
-        for path in [p for p in self._known if p not in current]:
+        gone = [p for p in self._known if p not in current]
+        for path in gone:
             del self._known[path]
             self.volumeRemoved.emit(path)
+        if gone or self._first_refresh:        # the first run catches removals while off
+            self._first_refresh = False
+            n = prune_links()
+            if n:
+                self.libraryPruned.emit(n)
         for path, vol in current.items():
             if path not in self._known:
                 self._known[path] = vol
                 self.volumeAdded.emit(vol.as_map())
 
-    @Slot(str)
-    def importVolume(self, path: str) -> None:
-        if self._proc is not None or shutil.which(IMPORTER) is None and not os.path.exists(f"/usr/bin/{IMPORTER}"):
-            if self._proc is None:
-                self.importFinished.emit({"path": path, "error": tr("The game import tool is not installed.")})
-            return
-        roots, strict = search_roots(path)
-        args = ["--mode", "link", "--json", *(["--strict"] if strict else []), *roots]
+    def _run(self, path: str, args: list[str], on_done) -> bool:
+        if self._proc is not None:
+            return False
+        if shutil.which(IMPORTER) is None:
+            on_done(path, -1, "", tr("The game import tool is not installed."))
+            return False
         proc = QProcess(self)
         proc.setProgram(IMPORTER)
         proc.setArguments(args)
-        proc.finished.connect(lambda code, _status, p=proc, vol=path: self._done(p, vol, code))
-        self._proc, self._busy_path = proc, path
+        proc.readyReadStandardError.connect(lambda p=proc, v=path: self._stderr(p, v))
+        proc.finished.connect(lambda code, _status, p=proc, v=path: self._finish(p, v, code, on_done))
+        self._proc, self._stderr_text = proc, ""
         self.busyChanged.emit()
         proc.start()
+        return True
 
-    def _done(self, proc: QProcess, path: str, code: int) -> None:
+    def _stderr(self, proc: QProcess, path: str) -> None:
+        for line in bytes(proc.readAllStandardError()).decode("utf-8", "replace").splitlines():
+            if line.startswith("PROGRESS "):
+                _, done, total = line.split()
+                self.importProgress.emit(path, min(100, int(done) * 100 // max(1, int(total))))
+            elif line.strip():
+                self._stderr_text = line.strip()
+
+    def _finish(self, proc: QProcess, path: str, code: int, on_done) -> None:
         out = bytes(proc.readAllStandardOutput()).decode("utf-8", "replace")
-        err = bytes(proc.readAllStandardError()).decode("utf-8", "replace").strip()
         self._proc = None
         self.busyChanged.emit()
+        proc.deleteLater()
+        on_done(path, code, out, self._stderr_text)
+
+    def _result(self, path: str, code: int, out: str, err: str) -> dict:
         result: dict = {"path": path, "name": self._known[path].name if path in self._known else Path(path).name}
         start = out.find("{")
         try:
@@ -200,6 +266,43 @@ class MediaMonitor(QObject):
             report = {}
         result.update(summarize(report))
         if code not in (0, 1) and not report:
-            result["error"] = err.splitlines()[-1] if err else tr("The search failed.")
-        self.importFinished.emit(result)
-        proc.deleteLater()
+            result["error"] = err or tr("The search failed.")
+        return result
+
+    @Slot(str)
+    def scanVolume(self, path: str) -> None:
+        """Step 1: find the games, change nothing."""
+        if path == "/preview":                  # BIGFORLINX_MEDIA_PREVIEW (UI tests)
+            QTimer.singleShot(200, lambda: self.scanFinished.emit({
+                "path": path, "name": "SanDisk Cruzer Blade (DAC2-06CE)", "total": 2, "bytes": 1_200_000_000,
+                "sizeText": "1.2 GB", "free": 5_400_000_000, "freeText": "5.4 GB", "canCopy": True,
+                "platforms": [{"name": "MAME (Arcade)", "count": 2}], "unknown": 0, "missingParents": [],
+                "unsupported": [{"title": "World Poker Tour v14.00",
+                                 "reason": mamedb.reason_text("mechanical")}]}))
+            return
+        roots, strict = search_roots(path)
+        self._run(path, ["--dry-run", "--json", *(["--strict"] if strict else []), *roots],
+                  lambda p, c, o, e: self._scanned(p, c, o, e))
+
+    def _scanned(self, path: str, code: int, out: str, err: str) -> None:
+        res = self._result(path, code, out, err)
+        free = free_bytes()
+        res.update({"free": free, "freeText": human_size(free),
+                    # keep a margin: never fill the system storage to the brim
+                    "canCopy": res.get("total", 0) > 0 and res.get("bytes", 0) + 512 * 1024 ** 2 < free})
+        self.scanFinished.emit(res)
+
+    @Slot(str, str)
+    def importVolume(self, path: str, mode: str = "link") -> None:
+        """Step 2: file the games - mode "link" (play from the device) or
+        "copy" (into the internal memory; they stay when the device goes)."""
+        if mode not in ("link", "copy"):
+            return
+        roots, strict = search_roots(path)
+        args = ["--mode", mode, "--json", "--progress", *(["--strict"] if strict else []), *roots]
+        self._run(path, args, lambda p, c, o, e, m=mode: self._imported(p, c, o, e, m))
+
+    def _imported(self, path: str, code: int, out: str, err: str, mode: str) -> None:
+        res = self._result(path, code, out, err)
+        res["mode"] = mode
+        self.importFinished.emit(res)

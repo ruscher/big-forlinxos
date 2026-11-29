@@ -26,7 +26,8 @@ MIN_LEN, MAX_LEN = 8, 128
 
 
 def tr(text: str) -> str:
-    return QCoreApplication.translate("FirstRun", text)
+    # pyside6-lupdate files module-level tr("...") calls under the empty context
+    return QCoreApplication.translate("", text)
 
 
 def password_problem(pw: str, confirm: str) -> str:
