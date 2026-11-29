@@ -1,5 +1,5 @@
 [Unit]
-Description=Big ForlinxOS removable media %I (mount + game import)
+Description=Big ForlinxOS storage device %I (mount only; the interface asks before any game search)
 BindsTo=dev-%i.device
 After=dev-%i.device
 

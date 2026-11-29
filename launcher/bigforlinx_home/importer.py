@@ -85,6 +85,9 @@ BIOS_MD5 = {md5: (name, pid) for p in systems.PLATFORMS for name, md5 in p.bios 
 COMPANIONS = {".bin", ".img", ".sub", ".raw", ".wav", ".iso", ".ecm", ".ape", ".flac", ".mp3", ".ogg"}
 SET_HEADS = {".cue", ".gdi", ".ccd", ".m3u", ".mds"}
 SKIP_NAMES = {"thumbs.db", "desktop.ini", ".ds_store"}
+# Windows/Linux system folders found on drives (lower case)
+SKIP_DIRS = {"system volume information", "lost+found", "found.000", "recycler", "windows",
+             "program files", "program files (x86)", "programdata", "$recycle.bin"}
 MAX_SNIFF = 64 * 1024 * 1024    # never read more than this from one file
 
 
@@ -158,8 +161,22 @@ def sniff_disc_track(path: Path) -> str | None:
     return None
 
 
-def sniff(path: Path) -> str | None:
-    """Platform from file content, for the shared extensions."""
+# Archives of documents, photos, music or programs are not arcade ROM sets
+NOT_ROM = {".pdf", ".doc", ".docx", ".odt", ".xls", ".xlsx", ".ppt", ".pptx", ".jpg", ".jpeg",
+           ".png", ".gif", ".bmp", ".webp", ".mp3", ".mp4", ".mkv", ".avi", ".mov", ".flac", ".wav",
+           ".html", ".htm", ".css", ".js", ".py", ".java", ".c", ".h", ".cpp", ".dll", ".exe", ".msi",
+           ".apk", ".deb", ".rpm", ".jar", ".so", ".xml", ".json", ".csv", ".svg", ".ttf", ".otf"}
+
+
+def looks_like_rom_set(inner_exts: list[str]) -> bool:
+    """MAME/FBNeo sets are ROM chip dumps (.bin/.rom/.u12/.ic5/no extension)."""
+    real = [e for e in inner_exts if e not in (".txt", ".nfo", ".dat")]
+    return bool(real) and not any(e in NOT_ROM for e in real)
+
+
+def sniff(path: Path, strict: bool = False) -> str | None:
+    """Platform from file content, for the shared extensions. strict: only
+    signatures, no size heuristics (whole-volume searches)."""
     ext = path.suffix.lower()
     if ext in (".iso", ".gcm"):
         h = _read(path, 0, 0x20)
@@ -175,8 +192,8 @@ def sniff(path: Path) -> str | None:
         if _read(path, 0x100, 4) in (b"SEGA", b" SEG"):
             return "megadrive"
         size = path.stat().st_size if path.exists() else 0
-        if 0 < size <= 32 * 1024 and size % 2048 == 0:
-            return "atari2600"
+        if not strict and 0 < size <= 32 * 1024 and size % 2048 == 0:
+            return "atari2600"                # Atari carts have no header: size only
         return sniff_disc_track(path)
     if ext == ".pbp":
         data = _read(path, 0, 0x40)
@@ -206,7 +223,7 @@ def sniff(path: Path) -> str | None:
         if len(inner) == 1 and len(owners) == 1:
             pid = owners.pop()                # a single zipped cartridge...
             return pid if pid in systems.ARCHIVE_PLATFORMS else None   # ...its core can open
-        return "arcade"                       # MAME/FBNeo sets: many ROM chips
+        return "arcade" if looks_like_rom_set(inner) else None         # MAME/FBNeo set
     return None
 
 
@@ -266,7 +283,7 @@ def md5(path: Path) -> str:
     return h.hexdigest()
 
 
-def plan(sources: list[Path], dest: Path) -> tuple[list[Item], list[Path]]:
+def plan(sources: list[Path], dest: Path, strict: bool = False) -> tuple[list[Item], list[Path]]:
     files: list[tuple[Path, Path]] = []
     for root in sources:
         root = root.resolve()
@@ -274,7 +291,8 @@ def plan(sources: list[Path], dest: Path) -> tuple[list[Item], list[Path]]:
             files.append((root, root.parent))
             continue
         for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
-            dirnames[:] = [d for d in dirnames if not d.startswith(".")
+            dirnames[:] = [d for d in dirnames if not d.startswith(".") and not d.startswith("$")
+                           and d.lower() not in SKIP_DIRS
                            and Path(dirpath, d).resolve() != dest.resolve()]
             files += [(Path(dirpath, f), root) for f in filenames
                       if not f.startswith(".") and f.lower() not in SKIP_NAMES]
@@ -304,8 +322,10 @@ def plan(sources: list[Path], dest: Path) -> tuple[list[Item], list[Path]]:
         if pid and not systems.accepts(PLATFORMS[pid], ext):
             pid = None                        # e.g. a .iso inside "SNES": sniff it
         if not pid:
-            pid, how = sniff(p), "content"
-        if not pid and len(owners) == 1:
+            pid, how = sniff(p, strict), "content"
+        # an extension alone never decides for archives whose content was
+        # inspected (.zip) or that cannot be inspected on a whole drive (.7z)
+        if not pid and len(owners) == 1 and ext != ".zip" and not (strict and ext == ".7z"):
             pid, how = owners[0], "extension"
         if pid:
             members = set_members(p) if ext in SET_HEADS else []
@@ -365,12 +385,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--mode", choices=("link", "copy", "move"), default="link",
                     help="link (default, nothing copied), copy or move")
     ap.add_argument("--dry-run", action="store_true", help="only show what would be done")
+    ap.add_argument("--strict", action="store_true",
+                    help="signatures only, no size heuristics (searching a whole drive)")
     ap.add_argument("--json", action="store_true", help="machine-readable report")
     a = ap.parse_args(argv)
     for s in a.sources:
         if not s.exists():
             ap.error(f"not found: {s}")
-    items, unknown = plan(a.sources, a.dest)
+    items, unknown = plan(a.sources, a.dest, a.strict)
     by_plat: dict[str, list[Item]] = {}
     for it in items:
         by_plat.setdefault(it.platform or "?", []).append(it)

@@ -16,4 +16,6 @@ xsetroot -cursor_name left_ptr
 command -v dunst >/dev/null && dunst &
 [[ -x /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 ]] && /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 &
 command -v nm-applet >/dev/null && nm-applet --indicator &
+# ask before looking for games on drives plugged in while on the desktop
+QT_QPA_PLATFORM=xcb /usr/lib/bigforlinx/media-prompt &
 exec wmaker

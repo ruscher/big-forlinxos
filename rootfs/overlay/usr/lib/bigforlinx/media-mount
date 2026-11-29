@@ -1,13 +1,15 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# media-mount add|remove DEVICE - mount SD cards and USB drives for the device
-# user and file the games they carry into the library.
+# media-mount add|remove DEVICE - mount a storage device the user plugged in
+# (USB drive, HDD/SSD, SD card) for the device user. It ONLY mounts: the
+# interface then asks whether to look for games on it (bigforlinx_home.media),
+# and the search runs only after a "yes".
 #
-# Started by udev (80-bigforlinx-media.rules) through bigforlinx-media@.service,
-# only for SD cards and USB storage - never the internal eMMC. The mount point
-# depends on the volume, not on the slot (/run/media/big/<LABEL or UUID>), so
-# the library links (bigforlinx-import-games --mode link) stay valid across
+# Started by udev (80-bigforlinx-media.rules) through bigforlinx-media@.service;
+# never the system eMMC, nor anything listed in /etc/fstab. The mount point
+# depends on the volume, not on the port (/run/media/big/<LABEL or UUID>), so
+# library links (bigforlinx-import-games --mode link) stay valid across
 # insertions. nosuid,nodev,noexec: media content never runs as a program.
 set -uo pipefail
 umask 022
@@ -41,6 +43,10 @@ add)
 	ext2|ext3|ext4|btrfs|f2fs|xfs) ;;
 	*) log "$dev: unsupported filesystem '${fstype:-none}', not mounted"; exit 0 ;;
 	esac
+	uuid=$(blkid -o value -s UUID "$dev" 2>/dev/null)
+	if [[ -n $uuid ]] && grep -qsE "^[^#]*(UUID=$uuid|$dev)[[:space:]]" /etc/fstab; then
+		log "$dev is in /etc/fstab: left to the system"; exit 0
+	fi
 	mp=$(mountpoint_for)
 	if findmnt -rno TARGET "$dev" >/dev/null; then
 		log "$dev already mounted"; exit 0
@@ -52,21 +58,6 @@ add)
 		log "$dev: mount failed"; exit 1
 	fi
 	log "$dev ($fstype) mounted at $mp"
-	# games: Games/, ROMs/ (any case) at the top of the volume
-	srcs=()
-	while IFS= read -r -d '' d; do srcs+=("$d"); done < <(
-		find "$mp" -mindepth 1 -maxdepth 1 -type d \( -iname games -o -iname roms \) -print0)
-	if (( ${#srcs[@]} )); then
-		log "importing games from ${srcs[*]}"
-		# as the user, without a PAM session (runuser would move the process to
-		# a session scope and its report would leave this unit's journal)
-		home=$(getent passwd "$USER_NAME" | cut -d: -f6)
-		lang=$(sed -n 's/^LANG=//p' /etc/locale.conf 2>/dev/null)
-		setpriv --reuid="$uid" --regid="$gid" --init-groups --inh-caps=-all \
-			env -i HOME="$home" USER="$USER_NAME" LOGNAME="$USER_NAME" LANG="${lang:-C.UTF-8}" \
-			PATH=/usr/bin PYTHONUNBUFFERED=1 /usr/bin/bigforlinx-import-games --mode link "${srcs[@]}" ||
-			log "import finished with errors"
-	fi
 	;;
 remove)
 	# the device is already gone: find what was mounted from it

@@ -11,7 +11,7 @@ from pathlib import Path
 TOP = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOP / "launcher"))
 
-from bigforlinx_home import importer, library
+from bigforlinx_home import importer, library, media
 
 
 def pvd(system_id: str, root_lba: int = 0, root_size: int = 0) -> bytes:
@@ -149,6 +149,55 @@ class ImporterTests(unittest.TestCase):
         items, _ = importer.plan([self.src], self.dest)
         importer.apply(items, "copy")
         self.assertEqual((self.dest / "snes" / "Platformer.sfc").read_bytes(), b"mine")
+
+
+class WholeDriveTests(unittest.TestCase):
+    """Searching a whole drive (no Games/ folder): signatures only."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name) / "drive"
+        (self.root / "Documents").mkdir(parents=True)
+        (self.root / "$RECYCLE.BIN").mkdir()
+        (self.root / "System Volume Information").mkdir()
+        (self.root / "Documents" / "firmware.bin").write_bytes(b"\0" * 4096)      # not an Atari game
+        with zipfile.ZipFile(self.root / "Documents" / "photos.zip", "w") as z:
+            z.writestr("beach.jpg", b"x"); z.writestr("notes.pdf", b"x")
+        with zipfile.ZipFile(self.root / "robocop.zip", "w") as z:                   # MAME-style set
+            for n in ("ep05-4.11c", "ep01-4.11b", "ep00-3.10b", "ep20.9e", "readme.txt"):
+                z.writestr(n, b"\0" * 64)
+        (self.root / "$RECYCLE.BIN" / "old.sfc").write_bytes(b"\0" * 512)
+        (self.root / "System Volume Information" / "x.gba").write_bytes(b"\0" * 512)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_search_roots(self):
+        self.assertEqual(media.search_roots(str(self.root)), ([str(self.root)], True))
+        (self.root / "ROMs").mkdir()
+        self.assertEqual(media.search_roots(str(self.root)), ([str(self.root / "ROMs")], False))
+
+    def test_strict_whole_drive(self):
+        items, unknown = importer.plan([self.root], Path(self.tmp.name) / "lib", strict=True)
+        got = {i.source.name: i.platform for i in items}
+        self.assertEqual(got, {"robocop.zip": "arcade"})                      # system folders skipped
+        self.assertEqual(sorted(u.name for u in unknown), ["firmware.bin", "photos.zip"])
+        # the same small .bin is an Atari cart when the user organised it as games
+        loose, _ = importer.plan([self.root / "Documents"], Path(self.tmp.name) / "lib")
+        self.assertIn(("firmware.bin", "atari2600"), {(i.source.name, i.platform) for i in loose})
+
+    def test_rom_set_heuristic(self):
+        self.assertTrue(importer.looks_like_rom_set([".11c", "", ".bin", ".txt"]))
+        self.assertFalse(importer.looks_like_rom_set([".jpg", ".pdf"]))
+        self.assertFalse(importer.looks_like_rom_set([".txt"]))
+
+    def test_summary(self):
+        rep = {"games": [{"platform": "arcade"}, {"platform": "arcade"}, {"platform": "snes"}], "unknown": ["a"]}
+        s = media.summarize(rep)
+        self.assertEqual(s["total"], 3)
+        self.assertEqual(s["unknown"], 1)
+        self.assertEqual(s["platforms"][0]["count"], 2)
+        self.assertEqual(media.human_size(15_728_640_000), "16 GB")
 
 
 if __name__ == "__main__":

@@ -3,45 +3,95 @@
 <context>
     <name />
     <message>
-        <location filename="../firstrun.py" line="34" />
+        <location filename="../firstrun.py" line="35" />
         <source>Use at least 8 characters.</source>
         <translation>Use pelo menos 8 caracteres.</translation>
     </message>
     <message>
-        <location filename="../firstrun.py" line="36" />
+        <location filename="../firstrun.py" line="37" />
         <source>Use at most 128 characters.</source>
         <translation>Use no máximo 128 caracteres.</translation>
     </message>
     <message>
-        <location filename="../firstrun.py" line="38" />
+        <location filename="../firstrun.py" line="39" />
         <source>The password has an invalid character.</source>
         <translation>A senha tem um caractere inválido.</translation>
     </message>
     <message>
-        <location filename="../firstrun.py" line="40" />
+        <location filename="../firstrun.py" line="41" />
         <source>The passwords do not match.</source>
         <translation>As senhas não conferem.</translation>
     </message>
     <message>
-        <location filename="../firstrun.py" line="46" />
+        <location filename="../firstrun.py" line="47" />
         <source>Use lowercase letters, digits and hyphens (up to 63), not starting or ending with a hyphen.</source>
         <translation>Use letras minúsculas, números e hífen (até 63), sem começar ou terminar com hífen.</translation>
     </message>
     <message>
-        <location filename="../firstrun.py" line="79" />
-        <location filename="../firstrun.py" line="123" />
+        <location filename="../firstrun.py" line="80" />
+        <location filename="../firstrun.py" line="132" />
         <source>Failed.</source>
         <translation>Falhou.</translation>
     </message>
     <message>
-        <location filename="../firstrun.py" line="107" />
+        <location filename="../firstrun.py" line="108" />
         <source>The new password must be different.</source>
         <translation>A nova senha precisa ser diferente da atual.</translation>
     </message>
     <message>
-        <location filename="../firstrun.py" line="122" />
+        <location filename="../firstrun.py" line="119" />
+        <location filename="../firstrun.py" line="127" />
         <source>The current password is wrong.</source>
         <translation>A senha atual está incorreta.</translation>
+    </message>
+    <message>
+        <location filename="../media.py" line="169" />
+        <source>The game import tool is not installed.</source>
+        <translation>A ferramenta de importação de jogos não está instalada.</translation>
+    </message>
+    <message>
+        <location filename="../media.py" line="194" />
+        <source>The search failed.</source>
+        <translation>A busca falhou.</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="44" />
+        <source>Storage device connected</source>
+        <translation>Dispositivo de armazenamento conectado</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="45" />
+        <source>%1 (%2) was connected.
+
+Look for games on it? They are added to your library by console; nothing is copied.</source>
+        <translation>%1 (%2) foi conectado.
+
+Procurar jogos nele? Eles entram na sua biblioteca separados por console; nada é copiado.</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="48" />
+        <source>Look for games</source>
+        <translation>Procurar jogos</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="49" />
+        <source>Not now</source>
+        <translation>Agora não</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="53" />
+        <source>Looking for games on %1…</source>
+        <translation>Procurando jogos em %1…</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="72" />
+        <source>%1 game(s) added to your library:</source>
+        <translation>%1 jogo(s) adicionado(s) à sua biblioteca:</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="75" />
+        <source>No games were found on this device.</source>
+        <translation>Nenhum jogo foi encontrado neste dispositivo.</translation>
     </message>
 </context>
 <context>
@@ -254,52 +304,52 @@
 <context>
     <name>Home</name>
     <message>
-        <location filename="../app.py" line="148" />
+        <location filename="../app.py" line="160" />
         <source>Added to favorites</source>
         <translation>Adicionado aos favoritos</translation>
     </message>
     <message>
-        <location filename="../app.py" line="149" />
+        <location filename="../app.py" line="161" />
         <source>Removed from favorites</source>
         <translation>Removido dos favoritos</translation>
     </message>
     <message>
-        <location filename="../app.py" line="166" />
+        <location filename="../app.py" line="178" />
         <source>No emulator installed for %1. Install: %2</source>
         <translation>Nenhum emulador instalado para %1. Instale: %2</translation>
     </message>
     <message>
-        <location filename="../app.py" line="172" />
+        <location filename="../app.py" line="184" />
         <source>Emulator files are missing</source>
         <translation>Arquivos do emulador ausentes</translation>
     </message>
     <message>
-        <location filename="../app.py" line="245" />
+        <location filename="../app.py" line="257" />
         <source>Not installed. Package: %1</source>
         <translation>Não instalado. Pacote: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="259" />
+        <location filename="../app.py" line="271" />
         <source>Desktop mode is not installed. Profile: desktop (Xorg + Window Maker)</source>
         <translation>O modo Desktop não está instalado. Perfil: desktop (Xorg + Window Maker)</translation>
     </message>
     <message>
-        <location filename="../app.py" line="286" />
+        <location filename="../app.py" line="298" />
         <source>%1 closed unexpectedly (code %2)</source>
         <translation>%1 fechou inesperadamente (código %2)</translation>
     </message>
     <message>
-        <location filename="../app.py" line="291" />
+        <location filename="../app.py" line="303" />
         <source>Another application is already running</source>
         <translation>Outro aplicativo já está em execução</translation>
     </message>
     <message>
-        <location filename="../app.py" line="292" />
+        <location filename="../app.py" line="304" />
         <source>Program not installed</source>
         <translation>Programa não instalado</translation>
     </message>
     <message>
-        <location filename="../app.py" line="293" />
+        <location filename="../app.py" line="305" />
         <source>Could not start the program</source>
         <translation>Não foi possível iniciar o programa</translation>
     </message>
@@ -493,6 +543,64 @@
         <location filename="../qml/pages/MediaPage.qml" line="95" />
         <source>Put files in ~/Músicas or plug in a USB drive.</source>
         <translation>Coloque arquivos em ~/Músicas ou conecte um pendrive.</translation>
+    </message>
+</context>
+<context>
+    <name>MediaPrompt</name>
+    <message>
+        <location filename="../qml/components/MediaPrompt.qml" line="87" />
+        <source>Search finished</source>
+        <translation>Busca concluída</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaPrompt.qml" line="87" />
+        <source>Storage device connected</source>
+        <translation>Dispositivo de armazenamento conectado</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaPrompt.qml" line="102" />
+        <source>Look for games on this device? The games found are added to your library by console. Nothing is copied: they stay on the device.</source>
+        <translation>Procurar jogos neste dispositivo? Os jogos encontrados entram na sua biblioteca separados por console. Nada é copiado: eles continuam no dispositivo.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaPrompt.qml" line="110" />
+        <source>Look for games</source>
+        <translation>Procurar jogos</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaPrompt.qml" line="110" />
+        <source>Not now</source>
+        <translation>Agora não</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaPrompt.qml" line="151" />
+        <source>Looking for games… this can take a while on large drives.</source>
+        <translation>Procurando jogos… em discos grandes isso pode demorar.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaPrompt.qml" line="163" />
+        <source>Games added to your library: %1</source>
+        <translation>Jogos adicionados à sua biblioteca: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaPrompt.qml" line="164" />
+        <source>No games were found on this device.</source>
+        <translation>Nenhum jogo foi encontrado neste dispositivo.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaPrompt.qml" line="191" />
+        <source>Files not recognised as games (left out): %1</source>
+        <translation>Arquivos não reconhecidos como jogos (ignorados): %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaPrompt.qml" line="197" />
+        <source>A: confirm  ·  B: not now</source>
+        <translation>A: confirmar  ·  B: agora não</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaPrompt.qml" line="197" />
+        <source>A: OK</source>
+        <translation>A: OK</translation>
     </message>
 </context>
 <context>

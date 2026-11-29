@@ -1,0 +1,3 @@
+#!/bin/sh
+# Big ForlinxOS desktop mode: ask before looking for games on plugged-in drives
+exec /usr/bin/python3 -I -c 'import sys; sys.path.insert(0, "/usr/lib/bigforlinx/home"); from bigforlinx_home.media_prompt import main; sys.exit(main())' "$@"

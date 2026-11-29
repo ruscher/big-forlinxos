@@ -12,6 +12,7 @@ from pathlib import Path
 from PySide6.QtCore import (
     Property,
     QCoreApplication,
+    QEvent,
     QFileSystemWatcher,
     QLocale,
     QObject,
@@ -28,6 +29,7 @@ from PySide6.QtQml import QQmlApplicationEngine
 from . import __version__, library, remote, systems
 from .firstrun import FirstRun
 from .gamepad import GamepadInput
+from .media import MediaMonitor
 from .runner import Runner
 from .settings import Settings
 from .system import SystemMonitor
@@ -408,6 +410,7 @@ def main() -> int:
     runner = Runner()
     pad = GamepadInput()
     first_run = FirstRun()
+    media = MediaMonitor()
     home = Home(engine, settings, runner, pad)
     fwd = KeyForwarder(engine)
     pad.key.connect(fwd.press)
@@ -417,12 +420,19 @@ def main() -> int:
         ctx.setContextProperty(name, obj)
     ctx.setContextProperty("gamepads", pad)
     ctx.setContextProperty("firstRun", first_run)
+    ctx.setContextProperty("media", media)
     engine.load(QUrl.fromLocalFile(str(HERE / "qml" / "Main.qml")))
     if not engine.rootObjects():
         return 1
     _setup_screenshot(engine, fwd)
     code = app.exec()
     pad.shutdown()
-    # The QML engine must go before the objects it references.
+    # Teardown order: the window (and its bindings) first, while the context
+    # objects still exist; then the engine; then the Python objects. Deleting
+    # the engine first cleared the context while bindings were still alive
+    # ("Cannot read property ... of null" at every exit).
+    for root in engine.rootObjects():
+        root.deleteLater()
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
     del engine
     return code

@@ -1,16 +1,13 @@
-# Big ForlinxOS: mount SD cards and USB storage for the device user and import
-# their games (/usr/lib/bigforlinx/media-mount). Never the internal eMMC:
-# mmc devices must be SD cards (the eMMC reports type MMC).
+# Big ForlinxOS: mount storage devices the user plugs in - USB drives, external
+# or internal HDD/SSD (SATA, NVMe), SD cards - for the device user
+# (/usr/lib/bigforlinx/media-mount). It only mounts: the interface asks before
+# any game search. Never the system eMMC (type MMC), its boot/RPMB areas,
+# loop/zram/device-mapper devices or anything listed in /etc/fstab.
 ACTION!="add", GOTO="bigforlinx_media_end"
 SUBSYSTEM!="block", GOTO="bigforlinx_media_end"
 ENV{ID_FS_USAGE}!="filesystem", GOTO="bigforlinx_media_end"
 ENV{UDISKS_IGNORE}=="1", GOTO="bigforlinx_media_end"
-
-KERNEL=="mmcblk*", ATTRS{type}=="SD", GOTO="bigforlinx_media_mount"
-ENV{ID_BUS}=="usb", GOTO="bigforlinx_media_mount"
-GOTO="bigforlinx_media_end"
-
-LABEL="bigforlinx_media_mount"
-TAG+="systemd", ENV{SYSTEMD_WANTS}+="bigforlinx-media@%k.service"
-
+KERNEL=="loop*|zram*|ram*|dm-*|md*|mmcblk*boot*|mmcblk*rpmb", GOTO="bigforlinx_media_end"
+KERNEL=="mmcblk*", ATTRS{type}!="SD", GOTO="bigforlinx_media_end"
+KERNEL=="sd*|nvme*|mmcblk*|vd*", TAG+="systemd", ENV{SYSTEMD_WANTS}+="bigforlinx-media@%k.service"
 LABEL="bigforlinx_media_end"

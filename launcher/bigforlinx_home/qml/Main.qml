@@ -21,6 +21,8 @@ ApplicationWindow {
     onActiveFocusItemChanged: {
         if (firstRunLoader.active && firstRunLoader.item && !firstRunLoader.item.activeFocus)
             Qt.callLater(() => { if (firstRunLoader.item) firstRunLoader.item.forceActiveFocus() })
+        else if (mediaPrompt.shown && !mediaPrompt.activeFocus)
+            Qt.callLater(() => { if (mediaPrompt.shown) mediaPrompt.forceActiveFocus() })
     }
     title: "Big ForlinxOS"
     font.family: Theme.font
@@ -104,6 +106,18 @@ ApplicationWindow {
     readonly property bool textEntryActive: firstRunLoader.active
         || (stack.currentItem !== null && stack.currentItem.textEntry === true)
 
+    // "Look for games on this device?" - asked on every storage device plugged in
+    MediaPrompt {
+        id: mediaPrompt
+        anchors.fill: parent
+        z: 250
+        suspended: firstRunLoader.active
+        onShownChanged: {
+            if (shown) forceActiveFocus()
+            else Qt.callLater(() => stack.currentItem ? stack.currentItem.forceActiveFocus() : stack.forceActiveFocus())
+        }
+    }
+
     Toast { id: toast; z: 300 }
 
     // TV first: hide the pointer after 3 s without mouse movement; it comes
@@ -141,9 +155,9 @@ ApplicationWindow {
         while (stack.depth > 1) stack.pop(null, StackView.Immediate)
     }
 
-    Shortcut { sequences: ["Esc", "Back", "Backspace"]; enabled: !win.textEntryActive; onActivated: win.back() }
-    Shortcut { sequence: "Home"; enabled: !firstRunLoader.active; onActivated: win.goHome() }
-    Shortcut { sequences: ["Menu", "Ctrl+Q"]; enabled: !firstRunLoader.active
+    Shortcut { sequences: ["Esc", "Back", "Backspace"]; enabled: !win.textEntryActive && !mediaPrompt.shown; onActivated: win.back() }
+    Shortcut { sequence: "Home"; enabled: !firstRunLoader.active && !mediaPrompt.shown; onActivated: win.goHome() }
+    Shortcut { sequences: ["Menu", "Ctrl+Q"]; enabled: !firstRunLoader.active && !mediaPrompt.shown
                onActivated: powerMenu.opened ? powerMenu.close() : powerMenu.open() }
     Shortcut { sequence: "F11"; onActivated: win.windowed = !win.windowed }
 }
