@@ -5,6 +5,10 @@ Applied to the Qt .ts file by tools/i18n.py. The slogan stays in English on
 purpose (brand line).
 """
 PT_BR = {
+    'Top bar: devices watching': 'Barra superior: dispositivos assistindo',
+    'Top bar: stream latency': 'Barra superior: latência da transmissão',
+    'Top bar: stream FPS': 'Barra superior: FPS da transmissão',
+    'MangoHud in games (FPS, CPU, GPU)': 'MangoHud nos jogos (FPS, CPU, GPU)',
     'Could not change it: %1': 'Não foi possível alterar: %1',
     'Internet time on': 'Hora pela internet ligada',
     'Internet time off: set the clock by hand': 'Hora pela internet desligada: ajuste o relógio manualmente',

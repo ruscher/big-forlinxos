@@ -33,6 +33,10 @@ FocusScope {
         case "anim": settings.set("animations", !settings.animations); break
         case "sounds": settings.set("sounds", !settings.sounds); break
         case "welcome": settings.set("welcome", !settings.welcome); break
+        case "topViewers": settings.set("topViewers", !settings.topViewers); break
+        case "topLatency": settings.set("topLatency", !settings.topLatency); break
+        case "topFps": settings.set("topFps", !settings.topFps); break
+        case "mangohud": if (home.mangohudAvailable) settings.set("mangohud", !settings.mangohud); break
         case "session":
             if (settings.defaultSession === "gaming" && !home.desktopAvailable) {
                 home.switchSession("desktop")   // only explains that it is not installed
@@ -50,6 +54,11 @@ FocusScope {
         {id: "sounds", icon: "media", title: qsTr("Interface sounds"), value: settings.sounds ? qsTr("On") : qsTr("Off")},
         {id: "datetime", icon: "info", title: qsTr("Date and time"), value: datetime.timezone.split("/").pop().replace(/_/g, " ")},
         {id: "welcome", icon: "pad", title: qsTr("Welcome screen"), value: settings.welcome ? qsTr("On") : qsTr("Off")},
+        {id: "topViewers", icon: "remote", title: qsTr("Top bar: devices watching"), value: settings.topViewers ? qsTr("On") : qsTr("Off")},
+        {id: "topLatency", icon: "chart", title: qsTr("Top bar: stream latency"), value: settings.topLatency ? qsTr("On") : qsTr("Off")},
+        {id: "topFps", icon: "play", title: qsTr("Top bar: stream FPS"), value: settings.topFps ? qsTr("On") : qsTr("Off")},
+        {id: "mangohud", icon: "chart", title: qsTr("MangoHud in games (FPS, CPU, GPU)"),
+         value: !home.mangohudAvailable ? qsTr("Not installed") : settings.mangohud ? qsTr("On") : qsTr("Off")},
         {id: "session", icon: "desktop", title: qsTr("Start in"), value: settings.defaultSession === "gaming" ? qsTr("Game mode") : qsTr("Desktop")},
         {id: "password", icon: "lock", title: qsTr("Administrator password"), value: qsTr("Change")},
         {id: "storage", icon: "folder", title: qsTr("Storage and games"), value: storage.devices.length + ""},

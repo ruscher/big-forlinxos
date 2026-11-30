@@ -22,6 +22,10 @@ DEFAULTS = {
     "defaultSession": "gaming",  # gaming | desktop
     "clock24h": True,
     "welcome": True,            # welcome screen when the launcher starts
+    "topViewers": True,         # top bar: devices watching this console
+    "topLatency": True,         # top bar: round trip to the device watching
+    "topFps": True,             # top bar: frames per second of the stream
+    "mangohud": False,          # MangoHud overlay in games (when installed)
 }
 
 THEMES = ("dark", "light", "gamer", "retro", "contrast")
@@ -99,3 +103,19 @@ class Settings(QObject):
     @Property(bool, notify=changed)
     def welcome(self) -> bool:
         return bool(self.get("welcome"))
+
+    @Property(bool, notify=changed)
+    def topViewers(self) -> bool:
+        return bool(self.get("topViewers"))
+
+    @Property(bool, notify=changed)
+    def topLatency(self) -> bool:
+        return bool(self.get("topLatency"))
+
+    @Property(bool, notify=changed)
+    def topFps(self) -> bool:
+        return bool(self.get("topFps"))
+
+    @Property(bool, notify=changed)
+    def mangohud(self) -> bool:
+        return bool(self.get("mangohud"))

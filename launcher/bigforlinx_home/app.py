@@ -36,6 +36,7 @@ from .runner import Runner
 from .settings import Settings
 from .share import ConsoleShare
 from .storage import StorageCenter
+from .stream_stats import StreamStats
 from .system import SystemMonitor
 
 HERE = Path(__file__).resolve().parent
@@ -115,6 +116,10 @@ class Home(QObject):
         home = str(Path.home())
         d = str(library.GAMES_DIR)
         return "~" + d[len(home):] if d.startswith(home + "/") else d
+
+    @Property(bool, constant=True)
+    def mangohudAvailable(self) -> bool:
+        return shutil.which("mangohud") is not None
 
     @Property(bool, notify=gameRunningChanged)
     def gameRunning(self) -> bool:
@@ -217,9 +222,14 @@ class Home(QObject):
         except FileNotFoundError:
             self.toast.emit("error", QCoreApplication.translate("Home", "Emulator files are missing"))
             return
+        env = _game_env()
+        if self.settings.get("mangohud") and shutil.which("mangohud"):
+            # the overlay for OpenGL/Vulkan games: FPS, frame time, CPU/GPU load
+            argv = ["mangohud", *argv]
+            env["MANGOHUD"] = "1"
         self._game_started = time.time()
         self._game_emulator = emus[0].id
-        self.runner.run(argv, g.title, context=g.path, env=_game_env())
+        self.runner.run(argv, g.title, context=g.path, env=env)
 
     # -- remote play ----------------------------------------------------------
     @Slot()
@@ -676,6 +686,8 @@ def main() -> int:
     ctx.setContextProperty("gamepads", pad)
     ctx.setContextProperty("firstRun", first_run)
     ctx.setContextProperty("media", media)
+    stream_stats = StreamStats()
+    ctx.setContextProperty("streamStats", stream_stats)
     date_time = DateTimeSettings()
     date_time.message.connect(home.toast)
     ctx.setContextProperty("datetime", date_time)

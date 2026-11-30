@@ -41,6 +41,24 @@ Item {
             icon: "pad"
             label: gamepads.names.length > 1 ? gamepads.names.length + "" : ""
         }
+        // this console's stream: devices watching, round trip, frames per second
+        StatusChip {
+            visible: settings.topViewers && (share.running || streamStats.viewers > 0)
+            icon: "remote"
+            label: streamStats.viewers + ""
+        }
+        StatusChip {
+            visible: settings.topLatency && streamStats.streaming
+            icon: "chart"
+            label: streamStats.latency + " ms"
+            warn: streamStats.latency > 60
+        }
+        StatusChip {
+            visible: settings.topFps && streamStats.streaming
+            icon: "play"
+            label: streamStats.fps + " FPS"
+            warn: streamStats.fps > 0 && streamStats.fps < 45
+        }
         StatusChip {
             icon: system.network.length === 0 ? "ethernet" : (system.network[0].wireless ? "wifi" : "ethernet")
             label: system.network.length === 0 ? qsTr("Offline") : system.network[0].address
