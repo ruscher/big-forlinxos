@@ -27,6 +27,15 @@ AXIS_THRESHOLD = 0.6
 REPEAT_DELAY, REPEAT_RATE = 0.40, 0.11
 
 
+def is_gamepad(keys) -> bool:
+    """Gamepad buttons and no letter keys: virtual keyboards (Sunshine's
+    libvirtualhid, uinput tools) announce every key code, BTN_SOUTH included."""
+    keys = set(keys)
+    if E.BTN_SOUTH not in keys and E.BTN_GAMEPAD not in keys:
+        return False
+    return not (E.KEY_A in keys and E.KEY_SPACE in keys)
+
+
 class GamepadInput(QObject):
     key = Signal(int)                # Qt.Key code
     exitCombo = Signal()             # request to close the running game
@@ -72,7 +81,7 @@ class GamepadInput(QObject):
                 continue
             caps = dev.capabilities()
             keys = set(caps.get(E.EV_KEY, []))
-            if E.BTN_SOUTH not in keys and E.BTN_GAMEPAD not in keys:
+            if not is_gamepad(keys):
                 dev.close()
                 continue
             with self._lock:
@@ -108,10 +117,25 @@ class GamepadInput(QObject):
                 try:
                     for ev in dev.read():
                         self._handle(dev, ev)
-                except OSError:
+                except BlockingIOError:
                     continue
+                except OSError:
+                    # unplugged (ENODEV): a dead fd stays "readable" forever and
+                    # would spin this loop at 100% CPU; drop it, rescan re-adds
+                    self._drop(dev)
             self._repeat()
             self._check_combo()
+
+    def _drop(self, dev) -> None:
+        with self._lock:
+            for path, d in list(self._devices.items()):
+                if d is dev:
+                    del self._devices[path]
+        try:
+            dev.close()
+        except OSError:
+            pass
+        print(f"[gamepad] lost: {getattr(dev, 'name', '?')}", flush=True)
 
     def _emit_key(self, qt_key: int) -> None:
         if not self.game_running:

@@ -70,7 +70,6 @@ def sunshine_conf(conf_dir: Path, wayland: bool) -> str:
         "upnp": "disabled",
         "origin_web_ui_allowed": "pc",
         "address_family": "ipv4",
-        "channels": "1",
         "credentials_file": str(conf_dir / "sunshine_state.json"),
         "file_state": str(conf_dir / "sunshine_state.json"),
         "file_apps": str(conf_dir / "apps.json"),
