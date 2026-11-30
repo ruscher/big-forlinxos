@@ -260,6 +260,7 @@ class Home(QObject):
                 i = argv.index("--appendconfig") + 1
                 argv[i] = argv[i] + "|" + str(extra)
         env = _game_env()
+        env.update(dict(emus[0].env))
         if self.settings.get("mangohud") and shutil.which("mangohud"):
             # the overlay for OpenGL/Vulkan games: FPS, frame time, CPU/GPU load
             argv = ["mangohud", *argv]

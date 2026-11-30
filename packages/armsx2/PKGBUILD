@@ -1,0 +1,68 @@
+# Maintainer: Big ForlinxOS <https://github.com/ruscher/big-forlinxos>
+#
+# ARMSX2: PlayStation 2 emulator for ARM (a PCSX2 fork with native ARM64
+# recompilers for the EE, VU and IOP). The Play! core runs Black at 8 FPS on
+# the RK3576 with one core saturated (docs/25-COMPATIBILITY-MATRIX.md); ROCKNIX
+# made ARMSX2 the PS2 default on this SoC. Built from source (the release's
+# exact commit), with the system libraries, as the SDL frontend - no Qt UI:
+# the launcher starts games full screen and the controller drives it - with
+# Wayland on (the game mode is a Wayland session; upstream's handheld build
+# is KMS-only). Vulkan on the Mali-G52 needs PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1
+# (PanVK is experimental on Bifrost); the launcher sets it for ARMSX2 only.
+pkgname=armsx2
+pkgver=2.9.7
+pkgrel=1
+_commit=d4fe08faebcb977da891b20477a3f8b7eb9ee531
+pkgdesc='PlayStation 2 emulator for ARM64 (PCSX2 fork with ARM64 recompilers), SDL frontend'
+arch=('aarch64')
+url='https://github.com/ARMSX2/ARMSX2'
+license=('GPL-3.0-or-later')
+depends=('sdl3' 'libpng' 'libjpeg-turbo' 'zlib' 'zstd' 'lz4' 'libwebp' 'freetype2' 'harfbuzz'
+         'shaderc' 'libpcap' 'curl' 'libaio' 'libpulse' 'alsa-lib'
+         'libdrm' 'mesa' 'libevdev' 'libinput' 'dbus' 'systemd-libs' 'wayland' 'libxkbcommon'
+         'fontconfig' 'vulkan-icd-loader')
+makedepends=('cmake' 'ninja' 'clang' 'lld' 'llvm' 'extra-cmake-modules' 'nasm' 'wayland-protocols'
+             'vulkan-headers' 'patchelf')
+optdepends=('vulkan-panfrost: Vulkan renderer on Mali GPUs (PanVK)')
+options=('!lto')
+source=("ARMSX2-$_commit.tar.gz::https://github.com/ARMSX2/ARMSX2/archive/$_commit.tar.gz")
+sha256sums=('680479b118512d541cbef67a4a31d15c89df999deddf6bfa0af597525f5f3e15')
+
+build() {
+	# plutovg/plutosvg are not packaged for Arch Linux ARM: the copies ARMSX2
+	# carries in 3rdparty, built static into a private prefix (no runtime
+	# dependency), with the flags of its own dependency script
+	local deps="$srcdir/deps"
+	cmake -S "ARMSX2-$_commit/3rdparty/plutovg" -B build-plutovg -G Ninja \
+		-DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$deps" -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+		-DBUILD_SHARED_LIBS=OFF -DPLUTOVG_BUILD_EXAMPLES=OFF
+	ninja -C build-plutovg install
+	cmake -S "ARMSX2-$_commit/3rdparty/plutosvg" -B build-plutosvg -G Ninja \
+		-DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$deps" -DCMAKE_PREFIX_PATH="$deps" \
+		-DCMAKE_POSITION_INDEPENDENT_CODE=ON -DBUILD_SHARED_LIBS=OFF \
+		-DPLUTOSVG_ENABLE_FREETYPE=ON -DPLUTOSVG_BUILD_EXAMPLES=OFF
+	ninja -C build-plutosvg install
+
+	# the project's own flags for its SDL build (linux_build_sdl.yml), with
+	# Wayland on and the system's libraries
+	cmake -S "ARMSX2-$_commit" -B build -G Ninja \
+		-DCMAKE_PREFIX_PATH="$deps" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+		-DCMAKE_EXE_LINKER_FLAGS_INIT="-fuse-ld=lld" \
+		-DCMAKE_MODULE_LINKER_FLAGS_INIT="-fuse-ld=lld" \
+		-DENABLE_QT_UI=OFF -DENABLE_SDL_FRONTEND=ON -DENABLE_GSRUNNER=OFF \
+		-DENABLE_TESTS=OFF -DENABLE_RECOMPILER_TEST_HOOKS=OFF -DENABLE_SETCAP=OFF \
+		-DUSE_BACKTRACE=OFF -DX11_API=OFF -DWAYLAND_API=ON \
+		-DDISABLE_ADVANCE_SIMD=TRUE -DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON
+	ninja -C build
+}
+
+package() {
+	local dest="$pkgdir/opt/armsx2"
+	install -Dm755 build/bin/armsx2-sdl "$dest/armsx2-sdl"
+	cp -a "ARMSX2-$_commit/bin/resources" "$dest/"
+	install -dm755 "$pkgdir/usr/bin"
+	ln -s /opt/armsx2/armsx2-sdl "$pkgdir/usr/bin/armsx2"
+	install -Dm644 "ARMSX2-$_commit/COPYING.GPLv3" "$pkgdir/usr/share/licenses/$pkgname/COPYING.GPLv3"
+}

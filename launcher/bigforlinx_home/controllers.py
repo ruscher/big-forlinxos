@@ -28,6 +28,25 @@ except ImportError:  # development hosts
     evdev = None
 
 STEP_SECONDS = {"axis": 10.0}
+# USB controllers seen in a mode that is no gamepad to Linux (vendor HID only):
+# the controller is fine, its mode is wrong (vendor, product) -> family
+WRONG_MODE = {(0x3537, 0x2106): "GameSir / Zikway"}
+
+
+def wrong_mode_controllers(usb_root: str = "/sys/bus/usb/devices") -> list[str]:
+    """Names of connected controllers in a mode Linux cannot use."""
+    from pathlib import Path as _P
+    found = []
+    for dev in sorted(_P(usb_root).glob("*")):
+        try:
+            vid = int((dev / "idVendor").read_text(), 16)
+            pid = int((dev / "idProduct").read_text(), 16)
+        except (OSError, ValueError):
+            continue
+        family = WRONG_MODE.get((vid, pid))
+        if family and family not in found:
+            found.append(family)
+    return found
 
 
 def tr(text: str) -> str:
@@ -56,6 +75,7 @@ class ControllerSetup(QObject):
         super().__init__(parent)
         self._gamepads = gamepads
         self._devices: list[dict] = []
+        self._wrong_mode: list[str] = []
         self._mode = ""                      # "" | test | wizard | review
         self._key = self._name = ""
         self._values: dict[str, float] = {}
@@ -103,6 +123,10 @@ class ControllerSetup(QObject):
     @Property("QVariantList", notify=devicesChanged)
     def devices(self):
         return self._devices
+
+    @Property("QStringList", notify=devicesChanged)
+    def wrongMode(self):
+        return self._wrong_mode
 
     @Property(str, notify=modeChanged)
     def mode(self) -> str:
@@ -170,8 +194,9 @@ class ControllerSetup(QObject):
                 finally:
                     dev.close()
         out.sort(key=lambda d: d["name"].lower())
-        if out != self._devices:
-            self._devices = out
+        wrong = wrong_mode_controllers()
+        if out != self._devices or wrong != self._wrong_mode:
+            self._devices, self._wrong_mode = out, wrong
             self.devicesChanged.emit()
 
     @Slot(str)

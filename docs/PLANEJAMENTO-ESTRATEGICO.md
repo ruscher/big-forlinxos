@@ -281,11 +281,11 @@ flowchart LR
 | **T52** | Wi-Fi/Bluetooth onboard (AW-CM358SM, 88W8987) | SDIO habilitado com a sequência de energia de fábrica; o módulo não responde ([hardware](hardware/OK3576-C.md)) | console serial: comparar o boot de fábrica; testar o LPO de 32 kHz por `clk1_32k` (GPIO1_D5); Bluetooth precisa de `btnxpuart` no kernel | 1–2 dias | `wlan0` do módulo onboard conecta pela tela de Rede | DTB anterior em `/boot/known-good` |
 | **T45** | Controles físicos | só sintéticos validados | roteiro com Xbox (xpad), DualSense, 8BitDo e genérico: teste, assistente, vibração, jogador 1 com e sem celular | 2 h por controle | relatório por controle | — |
 | **T46** | Laço de controles em streaming bidirecional | A10 | o launcher não inicia o Moonlight para um host que está transmitindo **desta** placa (IP do cliente nas estatísticas do Sunshine), ou o `moonlight-bf` ignora os controles virtuais do Sunshine | 2 h | o cenário da auditoria não cria controles extras | — |
-| **T47** | Testes de hardware automáticos | ferramentas desta sessão fora do repositório | `tools/hwtest/`: pad sintético → `padmapd`; assistente completo; jogador 1 por streaming; capas; executáveis por SSH a partir do PC | 1 dia | `tools/hwtest/run.sh` verde na placa | — |
+| **T47** ✅ | Testes de hardware (`tools/hwtest/`) | ferramentas desta sessão fora do repositório | `tools/hwtest/`: pad sintético → `padmapd`; assistente completo; jogador 1 por streaming; capas; executáveis por SSH a partir do PC | 1 dia | `tools/hwtest/run.sh` verde na placa | — |
 | **T48** | Overlay empacotado (`bigforlinx-base`) | `rootfs/overlay` copiado | pacote com o overlay; `mkrootfs` instala; `pacman -Qkk` confere | 1 dia | placa = repositório por `pacman -Qkk` | — |
 | **T49** ✅ | Corrigir as afirmações sobre o PanVK | A12 | 00-MASTER-PLAN e 06-GPU-VPU-NPU atualizados nesta sessão | 15 min | nenhuma contradição | — |
-| **T50** | Avisar rede instável | A9 | com RTT do cliente variando acima de 60 ms (estatísticas do Sunshine), a barra superior mostra "rede instável: use cabo" | 2 h | aviso aparece com a TV no Wi-Fi | desligável |
-| **T51** | Controle em modo errado | A13 | reconhecer IDs conhecidos sem interface de gamepad (`3537:2106`) e orientar a trocar o modo | 1 h | aviso na tela de Controles | — |
+| **T50** ✅ | Avisar rede instável (barra superior: "rede instável" quando o RTT oscila > 60 ms) | A9 | com RTT do cliente variando acima de 60 ms (estatísticas do Sunshine), a barra superior mostra "rede instável: use cabo" | 2 h | aviso aparece com a TV no Wi-Fi | desligável |
+| **T51** ✅ | Controle em modo errado (aviso em Controles para 3537:2106) | A13 | reconhecer IDs conhecidos sem interface de gamepad (`3537:2106`) e orientar a trocar o modo | 1 h | aviso na tela de Controles | — |
 
 **Checklist de cada tarefa:** [ ] código + teste · [ ] CI verde · [ ] validado na placa com log/captura · [ ] documento atualizado · [ ] estado atualizado aqui.
 

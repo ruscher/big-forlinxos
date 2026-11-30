@@ -37,5 +37,13 @@ class Stats(unittest.TestCase):
         self.assertEqual(stream_stats.read_stats(self.f), zero)
 
 
+class Jitter(unittest.TestCase):
+    def test_swinging_round_trip_is_unstable(self):
+        from bigforlinx_home.stream_stats import unstable
+        self.assertFalse(unstable([5, 7, 6]))                 # too few samples
+        self.assertFalse(unstable([5, 7, 6, 9, 30]))
+        self.assertTrue(unstable([2, 260, 4, 3]))             # the LG TV on Wi-Fi
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -24,8 +24,16 @@ class Emulator:
     core: str | None = None
     command: tuple[str, ...] | None = None
     package: str = ""
+    # extra environment for this emulator only, e.g. (("VAR", "value"),)
+    env: tuple[tuple[str, str], ...] = ()
+    # something it cannot start without: "ps2-bios" (a BIOS dumped by the user)
+    requires: str = ""
 
     def available(self) -> bool:
+        if self.requires == "ps2-bios":
+            from .emuconfig import ps2_bios
+            if not ps2_bios():
+                return False
         if self.core:
             return core_path(self.core) is not None and shutil.which("retroarch") is not None
         if self.command:
@@ -201,8 +209,14 @@ PLATFORMS: tuple[Platform, ...] = (
               _ra("duckstation_libretro.so", "DuckStation", "libretro-duckstation"),
               _ra("mednafen_psx_hw_libretro.so", "Beetle PSX HW", "libretro-beetle-psx-hw")), "#003087",
              bios=(("scph5501.bin", "490f666e1afb15b7362b406ed1cea246"),), device_folder="PlayStation"),
+    # Play! needs no BIOS (its own HLE) but is single-threaded: 8 FPS in Black
+    # on the RK3576. ARMSX2 (ARM64 recompilers, Vulkan through PanVK) needs the
+    # user's own BIOS in ~/Jogos/bios; it becomes the default once measured.
     Platform("ps2", "PlayStation 2", "Sony", ("ps2",), (".iso", ".chd", ".cso", ".cue"),
-             (_ra("play_libretro.so", "Play!", "libretro-play"),), "#00439c",
+             (_ra("play_libretro.so", "Play!", "libretro-play"),
+              Emulator("armsx2", "ARMSX2", command=("armsx2", "{rom}"), package="armsx2",
+                       env=(("PAN_I_WANT_A_BROKEN_VULKAN_DRIVER", "1"), ("SDL_VIDEO_DRIVER", "wayland")),
+                       requires="ps2-bios")), "#00439c",
              expectation="experimental", device_folder="PlayStation 2"),
     Platform("psp", "PSP", "Sony", ("psp",), (".iso", ".cso", ".pbp", ".chd"),
              (Emulator("ppsspp", "PPSSPP", command=("PPSSPPSDL", "--fullscreen", "{rom}"), package="ppsspp"),),

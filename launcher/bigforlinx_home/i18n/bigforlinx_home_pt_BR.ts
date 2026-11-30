@@ -556,27 +556,27 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
         <translation>Consultando os servidores de hora…</translation>
     </message>
     <message>
-        <location filename="../controllers.py" line="38" />
+        <location filename="../controllers.py" line="57" />
         <source>This controller cannot be read now</source>
         <translation>Não foi possível ler este controle agora</translation>
     </message>
     <message>
-        <location filename="../controllers.py" line="39" />
+        <location filename="../controllers.py" line="58" />
         <source>Controller back to its default buttons</source>
         <translation>Controle de volta aos botões padrão</translation>
     </message>
     <message>
-        <location filename="../controllers.py" line="40" />
+        <location filename="../controllers.py" line="59" />
         <source>Buttons saved: they work in every game and emulator</source>
         <translation>Botões salvos: valem em todos os jogos e emuladores</translation>
     </message>
     <message>
-        <location filename="../controllers.py" line="41" />
+        <location filename="../controllers.py" line="60" />
         <source>Nothing changed</source>
         <translation>Nada foi alterado</translation>
     </message>
     <message>
-        <location filename="../controllers.py" line="42" />
+        <location filename="../controllers.py" line="61" />
         <source>The controller was disconnected</source>
         <translation>O controle foi desconectado</translation>
     </message>
@@ -887,193 +887,203 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
     </message>
     <message>
         <location filename="../qml/pages/ControllersPage.qml" line="47" />
+        <source>%1 controller in a mode Linux cannot use</source>
+        <translation>Controle %1 num modo que o Linux não usa</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="48" />
+        <source>Switch its mode: usually hold HOME with A, B, X or Y for a few seconds (see its manual) until it shows up here.</source>
+        <translation>Troque o modo: em geral segurando HOME com A, B, X ou Y por alguns segundos (veja o manual) até ele aparecer aqui.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="51" />
         <source>No controller connected</source>
         <translation>Nenhum controle conectado</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="48" />
+        <location filename="../qml/pages/ControllersPage.qml" line="52" />
         <source>Connect a controller by USB or Bluetooth.</source>
         <translation>Conecte um controle por USB ou Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="60" />
+        <location filename="../qml/pages/ControllersPage.qml" line="64" />
         <source>Press A - the bottom face button</source>
         <translation>Pressione A — o botão de baixo</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="61" />
+        <location filename="../qml/pages/ControllersPage.qml" line="65" />
         <source>Press B - the right face button</source>
         <translation>Pressione B — o botão da direita</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="62" />
+        <location filename="../qml/pages/ControllersPage.qml" line="66" />
         <source>Press X - the left face button</source>
         <translation>Pressione X — o botão da esquerda</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="63" />
+        <location filename="../qml/pages/ControllersPage.qml" line="67" />
         <source>Press Y - the top face button</source>
         <translation>Pressione Y — o botão de cima</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="64" />
+        <location filename="../qml/pages/ControllersPage.qml" line="68" />
         <source>Press UP on the d-pad</source>
         <translation>Pressione CIMA no direcional</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="65" />
+        <location filename="../qml/pages/ControllersPage.qml" line="69" />
         <source>Press DOWN on the d-pad</source>
         <translation>Pressione BAIXO no direcional</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="66" />
+        <location filename="../qml/pages/ControllersPage.qml" line="70" />
         <source>Press LEFT on the d-pad</source>
         <translation>Pressione ESQUERDA no direcional</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="67" />
+        <location filename="../qml/pages/ControllersPage.qml" line="71" />
         <source>Press RIGHT on the d-pad</source>
         <translation>Pressione DIREITA no direcional</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="68" />
+        <location filename="../qml/pages/ControllersPage.qml" line="72" />
         <source>Press the left shoulder button (LB / L1)</source>
         <translation>Pressione o botão de ombro esquerdo (LB / L1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="69" />
+        <location filename="../qml/pages/ControllersPage.qml" line="73" />
         <source>Press the right shoulder button (RB / R1)</source>
         <translation>Pressione o botão de ombro direito (RB / R1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="70" />
+        <location filename="../qml/pages/ControllersPage.qml" line="74" />
         <source>Pull the left trigger (LT / L2)</source>
         <translation>Aperte o gatilho esquerdo (LT / L2)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="71" />
+        <location filename="../qml/pages/ControllersPage.qml" line="75" />
         <source>Pull the right trigger (RT / R2)</source>
         <translation>Aperte o gatilho direito (RT / R2)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="72" />
+        <location filename="../qml/pages/ControllersPage.qml" line="76" />
         <source>Press Select / Back / Share</source>
         <translation>Pressione Select / Back / Share</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="73" />
+        <location filename="../qml/pages/ControllersPage.qml" line="77" />
         <source>Press Start / Menu / Options</source>
         <translation>Pressione Start / Menu / Options</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="74" />
+        <location filename="../qml/pages/ControllersPage.qml" line="78" />
         <source>Press the Home / Guide / PS button</source>
         <translation>Pressione o botão Home / Guide / PS</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="75" />
+        <location filename="../qml/pages/ControllersPage.qml" line="79" />
         <source>Click the left stick (L3)</source>
         <translation>Clique o analógico esquerdo (L3)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="76" />
+        <location filename="../qml/pages/ControllersPage.qml" line="80" />
         <source>Click the right stick (R3)</source>
         <translation>Clique o analógico direito (R3)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="77" />
+        <location filename="../qml/pages/ControllersPage.qml" line="81" />
         <source>Push the left stick to the RIGHT</source>
         <translation>Empurre o analógico esquerdo para a DIREITA</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="78" />
+        <location filename="../qml/pages/ControllersPage.qml" line="82" />
         <source>Push the left stick DOWN</source>
         <translation>Empurre o analógico esquerdo para BAIXO</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="79" />
+        <location filename="../qml/pages/ControllersPage.qml" line="83" />
         <source>Push the right stick to the RIGHT</source>
         <translation>Empurre o analógico direito para a DIREITA</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="80" />
+        <location filename="../qml/pages/ControllersPage.qml" line="84" />
         <source>Push the right stick DOWN</source>
         <translation>Empurre o analógico direito para BAIXO</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="87" />
-        <location filename="../qml/pages/ControllersPage.qml" line="87" />
+        <location filename="../qml/pages/ControllersPage.qml" line="91" />
+        <location filename="../qml/pages/ControllersPage.qml" line="91" />
         <source>left stick</source>
         <translation>analógico esquerdo</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="87" />
-        <location filename="../qml/pages/ControllersPage.qml" line="87" />
+        <location filename="../qml/pages/ControllersPage.qml" line="91" />
+        <location filename="../qml/pages/ControllersPage.qml" line="91" />
         <source>right stick</source>
         <translation>analógico direito</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="119" />
+        <location filename="../qml/pages/ControllersPage.qml" line="123" />
         <source>A controller with its own buttons is seen by the games as an Xbox 360 controller with your layout: RetroArch, PPSSPP, Moonlight and the other emulators use it with no further setup.</source>
         <translation>Um controle com botões próprios é visto pelos jogos como um controle de Xbox 360 com o seu layout: RetroArch, PPSSPP, Moonlight e os outros emuladores o usam sem nenhuma outra configuração.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="152" />
+        <location filename="../qml/pages/ControllersPage.qml" line="156" />
         <source>Press any button or move the sticks</source>
         <translation>Pressione qualquer botão ou mexa os analógicos</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="153" />
+        <location filename="../qml/pages/ControllersPage.qml" line="157" />
         <source>Done! Try your buttons</source>
         <translation>Pronto! Experimente seus botões</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="163" />
+        <location filename="../qml/pages/ControllersPage.qml" line="167" />
         <source>That is already %1 - press another one</source>
         <translation>Esse já é o %1 — pressione outro</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="164" />
+        <location filename="../qml/pages/ControllersPage.qml" line="168" />
         <source>Step %1 of %2 · no such button? wait and it is skipped</source>
         <translation>Etapa %1 de %2 · não tem esse botão? aguarde que ele é pulado</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="165" />
+        <location filename="../qml/pages/ControllersPage.qml" line="169" />
         <source>A saves these buttons for every game · B discards them</source>
         <translation>A salva estes botões para todos os jogos · B descarta</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="166" />
+        <location filename="../qml/pages/ControllersPage.qml" line="170" />
         <source>Hold B for 2 seconds to leave</source>
         <translation>Segure B por 2 segundos para sair</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="198" />
+        <location filename="../qml/pages/ControllersPage.qml" line="202" />
         <source>Previous step</source>
         <translation>Etapa anterior</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="198" />
+        <location filename="../qml/pages/ControllersPage.qml" line="202" />
         <source>Skip</source>
         <translation>Pular</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="198" />
+        <location filename="../qml/pages/ControllersPage.qml" line="202" />
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="200" />
+        <location filename="../qml/pages/ControllersPage.qml" line="204" />
         <source>Save</source>
         <translation>Salvar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="200" />
+        <location filename="../qml/pages/ControllersPage.qml" line="204" />
         <source>Discard</source>
         <translation>Descartar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ControllersPage.qml" line="201" />
+        <location filename="../qml/pages/ControllersPage.qml" line="205" />
         <source>Leave the test</source>
         <translation>Sair do teste</translation>
     </message>
@@ -1479,62 +1489,62 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
         <translation>Arquivos do emulador ausentes</translation>
     </message>
     <message>
-        <location filename="../app.py" line="348" />
+        <location filename="../app.py" line="349" />
         <source>Not installed. Package: %1</source>
         <translation>Não instalado. Pacote: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="362" />
+        <location filename="../app.py" line="363" />
         <source>Desktop mode is not installed. Profile: desktop (Xorg + Window Maker)</source>
         <translation>O modo Desktop não está instalado. Perfil: desktop (Xorg + Window Maker)</translation>
     </message>
     <message>
-        <location filename="../app.py" line="420" />
+        <location filename="../app.py" line="421" />
         <source>%1 closed unexpectedly (code %2)</source>
         <translation>%1 fechou inesperadamente (código %2)</translation>
     </message>
     <message>
-        <location filename="../app.py" line="458" />
+        <location filename="../app.py" line="459" />
         <source>Install: %1</source>
         <translation>Instale: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="467" />
+        <location filename="../app.py" line="468" />
         <source>Trying %1</source>
         <translation>Testando %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="471" />
+        <location filename="../app.py" line="472" />
         <source>Hidden from the library: %1</source>
         <translation>Oculto da biblioteca: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="476" />
+        <location filename="../app.py" line="477" />
         <source>Moved to the trash: %1</source>
         <translation>Movido para a lixeira: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="477" />
+        <location filename="../app.py" line="478" />
         <source>Deleted: %1</source>
         <translation>Excluído: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="488" />
+        <location filename="../app.py" line="489" />
         <source>Another application is already running</source>
         <translation>Outro aplicativo já está em execução</translation>
     </message>
     <message>
-        <location filename="../app.py" line="489" />
+        <location filename="../app.py" line="490" />
         <source>Program not installed</source>
         <translation>Programa não instalado</translation>
     </message>
     <message>
-        <location filename="../app.py" line="490" />
+        <location filename="../app.py" line="491" />
         <source>Could not start the program</source>
         <translation>Não foi possível iniciar o programa</translation>
     </message>
     <message>
-        <location filename="../app.py" line="515" />
+        <location filename="../app.py" line="516" />
         <source>The game's files were not found</source>
         <translation>Os arquivos do jogo não foram encontrados</translation>
     </message>
@@ -3922,7 +3932,12 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
 <context>
     <name>TopBar</name>
     <message>
-        <location filename="../qml/components/TopBar.qml" line="64" />
+        <location filename="../qml/components/TopBar.qml" line="55" />
+        <source>unstable network</source>
+        <translation>rede instável</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TopBar.qml" line="66" />
         <source>Offline</source>
         <translation>Sem rede</translation>
     </message>
