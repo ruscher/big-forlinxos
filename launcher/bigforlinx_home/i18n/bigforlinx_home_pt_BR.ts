@@ -717,7 +717,7 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
     <message>
         <location filename="../qml/pages/DateTimePage.qml" line="11" />
         <location filename="../qml/pages/DateTimePage.qml" line="12" />
-        <location filename="../qml/pages/DateTimePage.qml" line="59" />
+        <location filename="../qml/pages/DateTimePage.qml" line="56" />
         <source>Time zone</source>
         <translation>Fuso horário</translation>
     </message>
@@ -739,7 +739,7 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
     <message>
         <location filename="../qml/pages/DateTimePage.qml" line="16" />
         <location filename="../qml/pages/DateTimePage.qml" line="18" />
-        <location filename="../qml/pages/DateTimePage.qml" line="77" />
+        <location filename="../qml/pages/DateTimePage.qml" line="74" />
         <source>Change</source>
         <translation>Alterar</translation>
     </message>
@@ -759,87 +759,87 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
         <translation>Voltar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DateTimePage.qml" line="56" />
+        <location filename="../qml/pages/DateTimePage.qml" line="53" />
         <source>Set automatically from the internet</source>
         <translation>Ajustar automaticamente pela internet</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DateTimePage.qml" line="57" />
+        <location filename="../qml/pages/DateTimePage.qml" line="55" />
         <source>Synchronised</source>
         <translation>Sincronizado</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DateTimePage.qml" line="57" />
+        <location filename="../qml/pages/DateTimePage.qml" line="55" />
         <source>Waiting for the time servers</source>
         <translation>Aguardando os servidores de hora</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DateTimePage.qml" line="58" />
+        <location filename="../qml/pages/DateTimePage.qml" line="54" />
         <source>Set the clock by hand</source>
         <translation>Ajustar o relógio manualmente</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DateTimePage.qml" line="60" />
+        <location filename="../qml/pages/DateTimePage.qml" line="57" />
         <source>Clock format</source>
         <translation>Formato do relógio</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DateTimePage.qml" line="67" />
+        <location filename="../qml/pages/DateTimePage.qml" line="64" />
         <source>Time servers: NTP.br and pool.ntp.org</source>
         <translation>Servidores de hora: NTP.br e pool.ntp.org</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DateTimePage.qml" line="68" />
+        <location filename="../qml/pages/DateTimePage.qml" line="66" />
         <source>Server: %1</source>
         <translation>Servidor: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DateTimePage.qml" line="69" />
+        <location filename="../qml/pages/DateTimePage.qml" line="67" />
         <source>Needs the internet. The board keeps the time in its own clock meanwhile.</source>
         <translation>Precisa de internet. Enquanto isso, a placa mantém a hora no próprio relógio.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DateTimePage.qml" line="75" />
+        <location filename="../qml/pages/DateTimePage.qml" line="73" />
         <source>On</source>
         <translation>Ligado</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DateTimePage.qml" line="75" />
+        <location filename="../qml/pages/DateTimePage.qml" line="73" />
         <source>Off</source>
         <translation>Desligado</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DateTimePage.qml" line="76" />
+        <location filename="../qml/pages/DateTimePage.qml" line="74" />
         <source>Sync now</source>
         <translation>Sincronizar agora</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DateTimePage.qml" line="184" />
+        <location filename="../qml/pages/DateTimePage.qml" line="182" />
         <source>day</source>
         <translation>dia</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DateTimePage.qml" line="184" />
+        <location filename="../qml/pages/DateTimePage.qml" line="182" />
         <source>month</source>
         <translation>mês</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DateTimePage.qml" line="184" />
+        <location filename="../qml/pages/DateTimePage.qml" line="182" />
         <source>year</source>
         <translation>ano</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DateTimePage.qml" line="184" />
+        <location filename="../qml/pages/DateTimePage.qml" line="182" />
         <source>hour</source>
         <translation>hora</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DateTimePage.qml" line="184" />
+        <location filename="../qml/pages/DateTimePage.qml" line="182" />
         <source>minute</source>
         <translation>minuto</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DateTimePage.qml" line="193" />
+        <location filename="../qml/pages/DateTimePage.qml" line="191" />
         <source>A: apply  ·  B: cancel</source>
         <translation>A: aplicar  ·  B: cancelar</translation>
     </message>

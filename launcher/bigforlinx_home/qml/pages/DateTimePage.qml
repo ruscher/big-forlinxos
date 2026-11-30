@@ -34,28 +34,25 @@ FocusScope {
                Qt.formatTime(d, settings.clock24h ? "HH:mm:ss" : "h:mm:ss AP")
     }
 
+    // The model depends only on the view: a new array makes the ListView reset
+    // the controller focus to the first row, so live texts (clock, status, the
+    // zone's tick) are bound in the delegate and the main rows never change -
+    // the third one is "Sync now" or "Set the clock by hand" by itself.
     readonly property var rows: {
         if (view === "regions")
-            return datetime.regions().map(r => ({kind: "region", icon: "language", title: r.replace(/_/g, " "),
-                                                  subtitle: "", value: datetime.timezone.startsWith(r + "/") ? "✓" : "", data: r}))
+            return datetime.regions().map(r => ({kind: "region", icon: "language", title: r.replace(/_/g, " "), data: r}))
         if (view === "zones")
-            return datetime.zonesIn(region).map(z => ({kind: "zone", icon: "info", title: z.split("/").slice(1).join(" / ").replace(/_/g, " "),
-                                                        subtitle: "", value: z === datetime.timezone ? "✓" : "", data: z}))
-        // the structure only: live texts (clock, status, zone) are bound in the
-        // delegate, so the model is not rebuilt every second (that reset the
-        // controller focus to the first row)
-        const out = [{kind: "clock", icon: "info"}, {kind: "ntp", icon: "wifi"}]
-        out.push(datetime.ntp ? {kind: "sync", icon: "refresh"} : {kind: "manual", icon: "settings"})
-        out.push({kind: "tz", icon: "language"})
-        out.push({kind: "fmt", icon: "info"})
-        return out
+            return datetime.zonesIn(region).map(z => ({kind: "zone", icon: "info",
+                                                        title: z.split("/").slice(1).join(" / ").replace(/_/g, " "), data: z}))
+        return [{kind: "clock", icon: "info"}, {kind: "ntp", icon: "wifi"}, {kind: "action", icon: "refresh"},
+                {kind: "tz", icon: "language"}, {kind: "fmt", icon: "info"}]
     }
     function rowTitle(r) {
         switch (r.kind) {
         case "clock": return clockText(page.now)
         case "ntp": return qsTr("Set automatically from the internet")
-        case "sync": return datetime.synchronized ? qsTr("Synchronised") : qsTr("Waiting for the time servers")
-        case "manual": return qsTr("Set the clock by hand")
+        case "action": return !datetime.ntp ? qsTr("Set the clock by hand")
+                             : datetime.synchronized ? qsTr("Synchronised") : qsTr("Waiting for the time servers")
         case "tz": return qsTr("Time zone")
         case "fmt": return qsTr("Clock format")
         }
@@ -65,16 +62,18 @@ FocusScope {
         switch (r.kind) {
         case "clock": return pretty(datetime.timezone)
         case "ntp": return qsTr("Time servers: NTP.br and pool.ntp.org")
-        case "sync": return datetime.synchronized && datetime.server ? qsTr("Server: %1").arg(datetime.server)
-                            : qsTr("Needs the internet. The board keeps the time in its own clock meanwhile.")
+        case "action": return !datetime.ntp ? ""
+                             : datetime.synchronized && datetime.server ? qsTr("Server: %1").arg(datetime.server)
+                             : qsTr("Needs the internet. The board keeps the time in its own clock meanwhile.")
         }
         return r.subtitle || ""
     }
     function rowValue(r) {
         switch (r.kind) {
         case "ntp": return datetime.ntp ? qsTr("On") : qsTr("Off")
-        case "sync": return qsTr("Sync now")
-        case "manual": return qsTr("Change")
+        case "action": return datetime.ntp ? qsTr("Sync now") : qsTr("Change")
+        case "region": return datetime.timezone.startsWith(r.data + "/") ? "✓" : ""
+        case "zone": return r.data === datetime.timezone ? "✓" : ""
         case "tz": return pretty(datetime.timezone)
         case "fmt": return settings.clock24h ? "24h" : "12h"
         }
@@ -84,8 +83,7 @@ FocusScope {
     function activate(r) {
         switch (r.kind) {
         case "ntp": datetime.setNtp(!datetime.ntp); break
-        case "sync": datetime.syncNow(); break
-        case "manual": openManual(); break
+        case "action": if (datetime.ntp) datetime.syncNow(); else openManual(); break
         case "tz": view = "regions"; list.currentIndex = Math.max(0, datetime.regions().indexOf(datetime.timezone.split("/")[0])); break
         case "region": region = r.data; view = "zones"
             list.currentIndex = Math.max(0, datetime.zonesIn(region).indexOf(datetime.timezone)); break
