@@ -34,6 +34,7 @@ FocusScope {
     Component.onCompleted: {
         home.refreshHosts()
         remoteplay.refresh()
+        share.refresh()
         const mem = win.nav.remote
         if (mem !== undefined) section = mem
         list.forceActiveFocus()
@@ -153,7 +154,20 @@ FocusScope {
                     subtitle: page.describe(home.streamProfiles[page.profileIndex()]) + " · HEVC", value: "◀ ▶", act: "profile"})
             break
         case "share":
-            r.push({icon: "info", title: qsTr("Not available on this board yet"), subtitle: qsTr("See why on the right"), act: ""})
+            if (!share.available) {
+                r.push({icon: "info", title: qsTr("Sunshine is not installed"), subtitle: qsTr("See why on the right"), act: ""})
+                break
+            }
+            r.push({icon: "remote", title: qsTr("Share this console"), value: share.running ? qsTr("On") : qsTr("Off"),
+                    subtitle: share.running ? qsTr("Other devices can see this TV with Moonlight") : qsTr("Turn on to see this TV on a phone or PC"),
+                    act: "share-toggle"})
+            if (share.running) {
+                for (const p of share.pending)
+                    r.push({icon: "pad", title: qsTr("Type the PIN of %1").arg(p.name), subtitle: p.address, act: "pin", device: p.name, address: p.address})
+                for (const ip of share.addresses)
+                    r.push({icon: "ethernet", title: ip, subtitle: ip.startsWith("100.") ? qsTr("Address on the private network (away from home)") : qsTr("Address on the home network"), act: ""})
+                r.push({icon: "pad", title: qsTr("Type a PIN"), subtitle: qsTr("If the prompt did not open by itself"), act: "pin"})
+            }
             break
         }
         return r
@@ -175,6 +189,8 @@ FocusScope {
         case "zt-leave": remoteplay.zerotierLeave(r.id); break
         case "refresh": remoteplay.refresh(); home.refreshHosts(); break
         case "profile": page.cycleProfile(1); break
+        case "share-toggle": share.setSharing(!share.running); break
+        case "pin": win.open("RemoteEntryPage", {mode: "pin", device: r.device || "", address: r.address || ""}); break
         }
     }
 
@@ -270,13 +286,13 @@ FocusScope {
                     color: Theme.text
                     font { family: Theme.font; pixelSize: Theme.fontLarge; weight: Font.Bold }
                     text: {
-                        if (remoteplay.busy) return qsTr("Working…")
+                        if (remoteplay.busy || (page.sid === "share" && share.busy)) return qsTr("Working…")
                         switch (page.sid) {
                         case "pc": return qsTr("Your PC's games on this TV")
                         case "net": return remoteplay.tailscale.authUrl ? qsTr("Sign in on your phone") : qsTr("Play from anywhere")
                         case "phone": return qsTr("Scan with the phone's camera")
                         case "quality": return qsTr("Tips for the best stream")
-                        case "share": return qsTr("Why not yet")
+                        case "share": return share.running ? qsTr("Connect from another device") : qsTr("See this TV on another screen")
                         }
                         return ""
                     }
@@ -314,7 +330,13 @@ FocusScope {
                                 ? qsTr("moonlight-stream.org — official downloads for every platform.")
                                 : qsTr("Official Big Remote Play releases page: download the Big Remote Play Controller APK there. Check that the page is github.com/ruscher/big-remote-play before installing.")
                         case "quality": return qsTr("Use Ethernet on both ends: Wi-Fi adds latency and jitter.") + "\n" + qsTr("If the picture stutters, choose a lower profile.") + "\n" + qsTr("Left / right on the profile to change it.")
-                        case "share": return qsTr("Streaming this console's own games to a phone or a friend needs a video encoder. The RK3576 has one, but the Linux kernel used here has no driver for it yet, so the picture would be encoded by the processor: measured on this board, about 79 frames per second at 720p with 4 cores (enough for 720p60 retro games), but 1080p needs all 8 cores, leaving nothing for the game. Sunshine, the server, is also not packaged for this processor yet. Playing your PC's games here works fully.")
+                        case "share":
+                            if (!share.available)
+                                return qsTr("Sharing needs Sunshine, the streaming server. Install the sunshine package from the Big ForlinxOS repository.")
+                            return (share.running
+                                    ? qsTr("In Moonlight (phone or PC), add this console with one of the addresses on the left; away from home use the private-network address (Tailscale). Choose it: Moonlight shows a 4-digit PIN and this TV asks for it by itself.")
+                                    : qsTr("Moonlight on a phone or PC shows this TV and plays it with the controller connected there."))
+                                   + "\n\n" + qsTr("The RK3576 video encoder has no driver in this Linux kernel yet, so the picture is encoded by the processor: choose 720p (or lower) and 30–60 FPS in Moonlight. Sharing stops when you turn it off or leave the launcher.")
                         }
                         return ""
                     }

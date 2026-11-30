@@ -1,0 +1,187 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Share this console: Sunshine config, admin account, PIN prompt (fake Sunshine)."""
+import json
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "launcher"))
+from bigforlinx_home import share
+from PySide6.QtCore import QCoreApplication
+
+APP = QCoreApplication.instance() or QCoreApplication([])
+
+
+class FakeProc:
+    def __init__(self, host):
+        self.host = host
+
+    def poll(self):
+        return None if self.host.up else 0
+
+
+class FakeHost:
+    def __init__(self, conf_dir):
+        self.conf_dir, self.up, self.pins = conf_dir, False, []
+        self.pending, self.stops = [], 0
+        self.process = None
+
+    def start(self):
+        self.up = True
+        self.process = FakeProc(self)
+        return True, None
+
+    def stop(self):
+        self.stops += 1
+        self.up = False
+        self.process = None
+        return True
+
+    def is_running(self):      # like the real one: any sunshine counts - must not be used
+        raise AssertionError("is_running() also sees servers the launcher did not start")
+
+    def pending_pairings(self, auth):
+        return [SimpleNamespace(pairing_id=p[0], name=p[1], address=p[2]) for p in self.pending], 200
+
+    def send_pin(self, pin, auth=None, pairing_id=None, name=None):
+        self.pins.append((pin, auth, pairing_id))
+        return SimpleNamespace(ok=pin == "1234", status=200)
+
+
+OTHER_SUNSHINE = []
+
+
+def fake_run(argv, **_k):
+    if argv[:1] == ["pgrep"]:
+        return subprocess.CompletedProcess(argv, 0 if OTHER_SUNSHINE else 1, "\n".join(OTHER_SUNSHINE), "")
+    if argv[:1] == ["ip"]:
+        out = [{"ifname": "lo", "addr_info": [{"local": "127.0.0.1"}]},
+               {"ifname": "tailscale0", "addr_info": [{"local": "100.119.131.16"}]},
+               {"ifname": "end0", "addr_info": [{"local": "192.168.0.155"}]},
+               {"ifname": "docker0", "addr_info": [{"local": "172.17.0.1"}]},
+               {"ifname": "wlan0", "flags": ["BROADCAST"], "addr_info": [{"local": "10.0.0.5"}]}]
+        return subprocess.CompletedProcess(argv, 0, json.dumps(out), "")
+    return subprocess.CompletedProcess(argv, 0, "", "")      # sunshine --creds
+
+
+def wait(cond, timeout=3.0):
+    end = time.time() + timeout
+    while time.time() < end:
+        APP.processEvents()
+        if cond():
+            return True
+        time.sleep(0.01)
+    return False
+
+
+class ConsoleShareTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name) / "sunshine"
+        self.calls = []
+
+        def run(argv, **k):
+            self.calls.append(argv)
+            return fake_run(argv, **k)
+        p = mock.patch.object(share.ConsoleShare, "_executable", staticmethod(lambda: "/usr/bin/sunshine"))
+        p.start()
+        self.addCleanup(p.stop)
+        self.s = share.ConsoleShare(host_class=FakeHost, conf_dir=self.dir, run=run)
+        self.toasts = []
+        self.s.message.connect(lambda k, t: self.toasts.append(k))
+
+    def tearDown(self):
+        self.s._timer.stop()
+        self.tmp.cleanup()
+
+    def turn_on(self):
+        self.s.setSharing(True)
+        self.assertTrue(wait(lambda: self.s.running and not self.s.busy))
+
+    def test_start_writes_board_config_and_private_account(self):
+        self.turn_on()
+        conf = (self.dir / "sunshine.conf").read_text()
+        for line in ("encoder = software", "upnp = disabled", "origin_web_ui_allowed = pc", "hevc_mode = 1"):
+            self.assertIn(line, conf)
+        api = self.dir / "api.json"
+        self.assertEqual(stat.S_IMODE(api.stat().st_mode), 0o600)
+        user, pw = json.loads(api.read_text()).values()
+        creds = [c for c in self.calls if "--creds" in c]
+        self.assertEqual(creds[0][-2:], [user, pw])
+        self.assertGreaterEqual(len(pw), 24)
+        self.assertEqual(self.s.addresses, ["192.168.0.155", "100.119.131.16"])
+        self.assertEqual(self.toasts[-1], "ok")
+
+    def test_account_created_once(self):
+        self.turn_on()
+        self.s.setSharing(False)
+        self.assertTrue(wait(lambda: not self.s.running and not self.s.busy))
+        self.turn_on()
+        self.assertEqual(sum("--creds" in c for c in self.calls), 1)
+
+    def test_waiting_device_opens_pin_prompt_once(self):
+        self.turn_on()
+        asked = []
+        self.s.pinRequested.connect(lambda n, a: asked.append((n, a)))
+        self.s._host.pending = [("a" * 32, "Pixel", "100.70.248.41")]
+        self.s._poll()
+        self.assertTrue(wait(lambda: asked))
+        self.s._poll()
+        wait(lambda: False, 0.2)
+        self.assertEqual(asked, [("Pixel", "100.70.248.41")])
+
+    def test_pin_sent_for_the_waiting_device(self):
+        self.turn_on()
+        self.s._host.pending = [("b" * 32, "Pixel", "x")]
+        self.s._poll()
+        self.assertTrue(wait(lambda: self.s.pending))
+        self.s.sendPin("1234")
+        self.assertTrue(wait(lambda: self.s._host.pins and not self.s.busy))
+        pin, auth, pid = self.s._host.pins[0]
+        self.assertEqual((pin, pid), ("1234", "b" * 32))
+        self.assertEqual(auth[0], "bigforlinx")
+        self.assertEqual(self.toasts[-1], "ok")
+
+    def test_wrong_and_invalid_pin(self):
+        self.turn_on()
+        self.s.sendPin("12a4")
+        self.assertEqual(self.toasts[-1], "error")
+        self.assertEqual(self.s._host.pins, [])
+        self.s.sendPin("9999")
+        self.assertTrue(wait(lambda: self.s._host.pins and not self.s.busy))
+        self.assertEqual(self.toasts[-1], "error")
+
+    def test_stop_on_exit(self):
+        self.turn_on()
+        self.s.stop()
+        self.assertFalse(self.s._host.up)
+
+    def test_never_touches_a_server_it_did_not_start(self):
+        OTHER_SUNSHINE.append("4242")             # e.g. Big Remote Play's Sunshine
+        self.addCleanup(OTHER_SUNSHINE.clear)
+        self.s.refresh()
+        self.assertTrue(wait(lambda: not self.s.busy))
+        self.assertFalse(self.s.running)
+        self.s.setSharing(True)
+        self.assertTrue(wait(lambda: not self.s.busy and self.toasts))
+        self.assertEqual(self.toasts[-1], "error")
+        self.assertFalse(self.s._host.up)
+        self.s.setSharing(False)
+        self.assertTrue(wait(lambda: not self.s.busy))
+        self.s.stop()
+        self.assertEqual(self.s._host.stops, 0)
+
+    def test_without_sunshine(self):
+        s = share.ConsoleShare(host_class=False, conf_dir=self.dir, run=fake_run)
+        s.setSharing(True)
+        self.assertFalse(s.running)
+
+
+if __name__ == "__main__":
+    unittest.main()

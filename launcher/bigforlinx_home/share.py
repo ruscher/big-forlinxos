@@ -1,0 +1,341 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Share this console: Sunshine on the board, paired from the TV.
+
+Sunshine is started only when the person turns sharing on, and stopped when
+they turn it off or leave the launcher. The launcher keeps its own Sunshine
+configuration (~/.config/bigforlinx/sunshine) tuned for this board: software
+H.264 (kernel 7.3 has no driver for the RK3576 encoder), no HEVC/AV1, no UPnP,
+configuration panel on 127.0.0.1 only. The firewall opens the streaming ports
+to the home network and private networks only (/etc/nftables.d/sunshine.nft).
+
+Pairing: Moonlight on the other device shows a 4-digit PIN; Sunshine lists the
+waiting device (GET /api/pin) and the launcher opens a PIN prompt on the TV by
+itself. The Sunshine admin account the launcher uses is random, created on the
+first start and stored in a 0600 file: nobody types it.
+
+Process and API calls are Big Remote Play's SunshineHost (TLS with a pinned
+certificate, fixed argv); every call runs on a worker thread.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import secrets
+import socket
+import subprocess
+import threading
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+from PySide6.QtCore import Property, QCoreApplication, QObject, Qt, QTimer, Signal, Slot
+
+from .remoteplay import BRP_DIR
+
+CONF_DIR = Path.home() / ".config/bigforlinx/sunshine"
+POLL_MS = 2000
+PIN_RE = re.compile(r"^\d{4}$")
+VIRTUAL_IFACES = ("docker", "br-", "virbr", "veth", "vnet", "lxc", "podman", "cni")
+
+
+def load_host_class(path: Path = BRP_DIR):
+    """Big Remote Play's SunshineHost class, or None."""
+    import sys
+    if path.is_dir() and str(path) not in sys.path:
+        sys.path.append(str(path))
+    try:
+        from big_remote_play.host.sunshine_manager import SunshineHost  # type: ignore
+    except (ImportError, SyntaxError):
+        return None
+    return SunshineHost
+
+
+def sunshine_conf(conf_dir: Path, wayland: bool) -> str:
+    """The board's sunshine.conf (every path inside conf_dir)."""
+    lines = {
+        "sunshine_name": socket.gethostname() or "bigforlinx",
+        # Kernel 7.3 has no driver for the RK3576 encoder: libx264 on the CPU.
+        "encoder": "software",
+        "sw_preset": "superfast",
+        "sw_tune": "zerolatency",
+        "min_threads": "4",
+        "hevc_mode": "1",            # H.264 only: software HEVC is too slow here
+        "av1_mode": "1",
+        "capture": "wlr" if wayland else "x11",
+        "upnp": "disabled",
+        "origin_web_ui_allowed": "pc",
+        "address_family": "ipv4",
+        "channels": "1",
+        "credentials_file": str(conf_dir / "sunshine_state.json"),
+        "file_state": str(conf_dir / "sunshine_state.json"),
+        "file_apps": str(conf_dir / "apps.json"),
+        "log_path": str(conf_dir / "sunshine.log"),
+        "pkey": str(conf_dir / "credentials/cakey.pem"),
+        "cert": str(conf_dir / "credentials/cacert.pem"),
+    }
+    return "".join(f"{k} = {v}\n" for k, v in lines.items())
+
+
+APPS = {"env": {}, "apps": [{"name": "Big ForlinxOS", "image-path": "desktop.png"}]}
+
+
+def local_addresses(run=subprocess.run) -> list[str]:
+    """IPv4 addresses another device can type in Moonlight (home + private)."""
+    try:
+        r = run(["ip", "-j", "-4", "addr"], capture_output=True, text=True, timeout=3, check=False)
+        data = json.loads(r.stdout or "[]")
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return []
+    out = []
+    for iface in data:
+        name = iface.get("ifname", "")
+        # loopback and virtual bridges (containers, VMs): nobody connects there
+        if name == "lo" or name.startswith(VIRTUAL_IFACES) or "UP" not in iface.get("flags", ["UP"]):
+            continue
+        for a in iface.get("addr_info", []):
+            ip = a.get("local", "")
+            if ip:
+                out.append(ip)
+    # home network first, then Tailscale/ZeroTier
+    return sorted(out, key=lambda ip: ip.startswith("100."))
+
+
+def notice(code: str) -> str:
+    return {
+        "share:started": QCoreApplication.translate("ConsoleShare", "Sharing this console. In Moonlight, add this console by its address."),
+        "share:stopped": QCoreApplication.translate("ConsoleShare", "Sharing stopped"),
+        "share:failed": QCoreApplication.translate("ConsoleShare", "Could not start sharing (Sunshine)"),
+        "share:missing": QCoreApplication.translate("ConsoleShare", "Sunshine is not installed"),
+        "share:other": QCoreApplication.translate("ConsoleShare", "Another Sunshine is already running (Big Remote Play?). Stop it there first."),
+        "pin:ok": QCoreApplication.translate("ConsoleShare", "Paired. The device can now see this console."),
+        "pin:wrong": QCoreApplication.translate("ConsoleShare", "The PIN did not match. Start pairing again on the device."),
+        "pin:none": QCoreApplication.translate("ConsoleShare", "No device is waiting for a PIN"),
+        "pin:invalid": QCoreApplication.translate("ConsoleShare", "The PIN has 4 digits"),
+        "pin:failed": QCoreApplication.translate("ConsoleShare", "Sunshine did not accept the PIN"),
+    }.get(code, code)
+
+
+class ConsoleShare(QObject):
+    changed = Signal()
+    message = Signal(str, str)                  # kind, text (toast)
+    pinRequested = Signal(str, str)             # device name, address
+    _done = Signal(object)
+
+    def __init__(self, parent: QObject | None = None, host_class=None,
+                 conf_dir: Path = CONF_DIR, run: Callable[..., Any] = subprocess.run) -> None:
+        super().__init__(parent)
+        # host_class: None loads Big Remote Play's SunshineHost; False = no backend
+        cls = load_host_class() if host_class is None else (host_class or None)
+        self._conf_dir = conf_dir
+        self._run = run
+        self._host = cls(conf_dir) if cls is not None else None
+        self._running = False
+        self._busy = False
+        self._pending: list[dict] = []
+        self._asked: set[str] = set()           # pairing ids already prompted
+        self._addresses: list[str] = []
+        self._lock = threading.Lock()
+        self._done.connect(self._apply, Qt.ConnectionType.QueuedConnection)
+        self._timer = QTimer(self)
+        self._timer.setInterval(POLL_MS)
+        self._timer.timeout.connect(self._poll)
+
+    # -- properties ------------------------------------------------------------
+    @Property(bool, constant=True)
+    def available(self) -> bool:
+        return self._host is not None and self._executable() is not None
+
+    @Property(bool, notify=changed)
+    def running(self) -> bool:
+        return self._running
+
+    @Property(bool, notify=changed)
+    def busy(self) -> bool:
+        return self._busy
+
+    @Property("QVariantList", notify=changed)
+    def pending(self) -> list:
+        return self._pending
+
+    @Property("QVariantList", notify=changed)
+    def addresses(self) -> list:
+        return self._addresses
+
+    # -- helpers ---------------------------------------------------------------
+    @staticmethod
+    def _executable() -> str | None:
+        from shutil import which
+        return which("sunshine")
+
+    def _owned(self) -> bool:
+        """Is the Sunshine this launcher started still running?
+
+        Never Big Remote Play's or anyone else's: SunshineHost.is_running()
+        also reports any 'sunshine' process, and its stop() falls back to
+        'pkill -x sunshine' - used blindly, turning sharing off here would
+        kill a server someone else runs.
+        """
+        proc = getattr(self._host, "process", None)
+        if proc is not None and proc.poll() is None:
+            return True
+        try:
+            pid = int((self._conf_dir / "sunshine.pid").read_text().strip())
+            cmd = Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0")
+        except (OSError, ValueError):
+            return False
+        return str(self._conf_dir / "sunshine.conf").encode() in cmd
+
+    def _foreign(self) -> bool:
+        """A 'sunshine' process this launcher did not start."""
+        if self._owned():
+            return False
+        try:
+            r = self._run(["pgrep", "-x", "sunshine"], capture_output=True, text=True, timeout=5, check=False)
+        except (OSError, subprocess.SubprocessError):
+            return False
+        return r.returncode == 0 and bool((r.stdout or "").strip())
+
+    def _auth(self) -> tuple[str, str] | None:
+        try:
+            data = json.loads((self._conf_dir / "api.json").read_text())
+            return data["user"], data["password"]
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
+
+    def _prepare(self) -> tuple[str, str] | None:
+        """Write the board's config; create the random admin account once."""
+        d = self._conf_dir
+        (d / "credentials").mkdir(parents=True, exist_ok=True)
+        os.chmod(d, 0o700)
+        wayland = bool(os.environ.get("WAYLAND_DISPLAY"))
+        (d / "sunshine.conf").write_text(sunshine_conf(d, wayland))
+        apps = d / "apps.json"
+        if not apps.exists():
+            apps.write_text(json.dumps(APPS, indent=2))
+        auth = self._auth()
+        if auth:
+            return auth
+        auth = ("bigforlinx", secrets.token_urlsafe(24))
+        r = self._run([self._executable() or "sunshine", str(d / "sunshine.conf"), "--creds", *auth],
+                      capture_output=True, text=True, timeout=30, check=False, cwd=str(d))
+        if r.returncode != 0:
+            return None
+        f = d / "api.json"
+        fd = os.open(f, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as fh:
+            json.dump({"user": auth[0], "password": auth[1]}, fh)
+        return auth
+
+    def _start_job(self, job: Callable[[], dict]) -> None:
+        with self._lock:
+            if self._busy:
+                return
+            self._busy = True
+        self.changed.emit()
+
+        def run() -> None:
+            try:
+                result = job()
+            except Exception as error:  # noqa: BLE001 - a Sunshine failure must never take the launcher down
+                result = {"toast": ("error", str(error))}
+            result["_job"] = True
+            self._done.emit(result)
+        threading.Thread(target=run, name="console-share", daemon=True).start()
+
+    @Slot(object)
+    def _apply(self, result: dict) -> None:
+        if result.pop("_job", False):
+            with self._lock:
+                self._busy = False
+        if "running" in result:
+            self._running = result["running"]
+            if self._running:
+                self._timer.start()
+            else:
+                self._timer.stop()
+                self._pending, self._asked = [], set()
+        if "addresses" in result:
+            self._addresses = result["addresses"]
+        if "pending" in result:
+            self._pending = result["pending"]
+            for p in self._pending:
+                if p["id"] not in self._asked:
+                    self._asked.add(p["id"])
+                    self.pinRequested.emit(p["name"], p["address"])
+        if result.get("toast"):
+            kind, code = result["toast"]
+            self.message.emit(kind, notice(code))
+        self.changed.emit()
+
+    # -- slots -------------------------------------------------------------------
+    @Slot()
+    def refresh(self) -> None:
+        if self._host is None:
+            return
+        self._start_job(lambda: {"running": self._owned(),
+                                 "addresses": local_addresses(self._run)})
+
+    @Slot(bool)
+    def setSharing(self, on: bool) -> None:
+        if self._host is None or not self._executable():
+            self.message.emit("error", notice("share:missing"))
+            return
+        self._start_job(self._turn_on if on else self._turn_off)
+
+    def _turn_on(self) -> dict:
+        if self._owned():
+            return {"running": True}
+        if self._foreign():
+            return {"running": False, "toast": ("error", "share:other")}
+        if self._prepare() is None:
+            return {"running": False, "toast": ("error", "share:failed")}
+        ok, _err = self._host.start()
+        running = bool(ok) and self._owned()
+        return {"running": running, "addresses": local_addresses(self._run),
+                "toast": ("ok", "share:started") if running else ("error", "share:failed")}
+
+    def _turn_off(self) -> dict:
+        if self._owned():
+            self._host.stop()
+        return {"running": False, "toast": ("info", "share:stopped")}
+
+    def _poll(self) -> None:
+        if self._busy or self._host is None:
+            return
+        host, auth = self._host, self._auth()
+
+        def check() -> None:
+            if not self._owned():
+                self._done.emit({"running": False})
+                return
+            items, _status = host.pending_pairings(auth)
+            self._done.emit({"pending": [{"id": p.pairing_id, "name": p.name or "Moonlight",
+                                          "address": p.address} for p in items or []]})
+        threading.Thread(target=check, name="console-share-poll", daemon=True).start()
+
+    @Slot(str)
+    def sendPin(self, pin: str) -> None:
+        pin = pin.strip()
+        if not PIN_RE.match(pin):
+            self.message.emit("error", notice("pin:invalid"))
+            return
+        if self._host is None:
+            return
+        pairing = self._pending[0] if len(self._pending) == 1 else None
+
+        def job() -> dict:
+            res = self._host.send_pin(pin, auth=self._auth(),
+                                      pairing_id=pairing["id"] if pairing else None,
+                                      name=pairing["name"] if pairing else None)
+            if res.ok:
+                return {"pending": [], "toast": ("ok", "pin:ok")}
+            code = {200: "pin:wrong", 409: "pin:none"}.get(res.status, "pin:failed")
+            return {"toast": ("error", code)}
+        self._start_job(job)
+
+    @Slot()
+    def stop(self) -> None:
+        """Called when the launcher quits: never leave the server running."""
+        if self._host is not None and self._owned():
+            self._host.stop()

@@ -33,6 +33,7 @@ from .media import MEDIA_ROOT, MediaMonitor
 from .remoteplay import RemotePlay
 from .runner import Runner
 from .settings import Settings
+from .share import ConsoleShare
 from .system import SystemMonitor
 
 HERE = Path(__file__).resolve().parent
@@ -544,6 +545,10 @@ def main() -> int:
     remote_play = RemotePlay()
     remote_play.message.connect(home.toast)
     ctx.setContextProperty("remoteplay", remote_play)
+    # Share this console (Sunshine on the board); started only on request
+    share = ConsoleShare()
+    share.message.connect(home.toast)
+    ctx.setContextProperty("share", share)
     # the welcome screen waits for a button: screenshot runs skip it unless asked
     ctx.setContextProperty("welcomeAllowed", not os.environ.get("BIGFORLINX_SCREENSHOT")
                            or os.environ.get("BIGFORLINX_WELCOME") == "1")
@@ -554,6 +559,7 @@ def main() -> int:
         stats = FrameStats(engine.rootObjects()[0])  # noqa: F841 (kept alive until exit)
     _setup_screenshot(engine, fwd)
     code = app.exec()
+    share.stop()                                # never leave the server running
     pad.shutdown()
     # Teardown order: the window (and its bindings) first, while the context
     # objects still exist; then the engine; then the Python objects. Deleting

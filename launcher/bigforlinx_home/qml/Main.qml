@@ -187,6 +187,15 @@ ApplicationWindow {
         target: home
         function onToast(kind, message) { toast.show(kind, message) }
     }
+    // a device started pairing with this console (Moonlight shows a PIN):
+    // ask for it on the TV, wherever the person is in the launcher
+    Connections {
+        target: share
+        function onPinRequested(device, address) {
+            if (win.page && win.page.pinEntry) return
+            win.open("RemoteEntryPage", {mode: "pin", device: device, address: address})
+        }
+    }
 
     // ---- navigation -------------------------------------------------------------
     function open(page, props) {

@@ -423,4 +423,60 @@ PT_BR = {
         'Não foi possível desligar o ZeroTier',
     'The action failed. If the password was wrong, try again.':
         'A ação falhou. Se a senha estava errada, tente de novo.',
+    'Sharing this console. In Moonlight, add this console by its address.':
+        'Compartilhando este console. No Moonlight, adicione este console pelo endereço.',
+    'Sharing stopped':
+        'Compartilhamento desligado',
+    'Could not start sharing (Sunshine)':
+        'Não foi possível compartilhar (Sunshine)',
+    'Sunshine is not installed':
+        'O Sunshine não está instalado',
+    'Paired. The device can now see this console.':
+        'Pareado. O aparelho já pode ver este console.',
+    'The PIN did not match. Start pairing again on the device.':
+        'O PIN não confere. Comece o pareamento de novo no aparelho.',
+    'No device is waiting for a PIN':
+        'Nenhum aparelho está esperando um PIN',
+    'The PIN has 4 digits':
+        'O PIN tem 4 dígitos',
+    'Sunshine did not accept the PIN':
+        'O Sunshine não aceitou o PIN',
+    'Pair a device':
+        'Parear um aparelho',
+    '%1 wants to see this console (%2).':
+        '%1 quer ver este console (%2).',
+    'Type the 4-digit PIN that Moonlight shows on that device. Only pair devices you know.':
+        'Digite o PIN de 4 dígitos que o Moonlight mostra nesse aparelho. Só pareie aparelhos que você conhece.',
+    'PIN':
+        'PIN',
+    'Pair':
+        'Parear',
+    'Sharing needs Sunshine, the streaming server. Install the sunshine package from the Big ForlinxOS repository.':
+        'Compartilhar precisa do Sunshine, o servidor de transmissão. Instale o pacote sunshine do repositório do Big ForlinxOS.',
+    'In Moonlight (phone or PC), add this console with one of the addresses on the left; away from home use the private-network address (Tailscale). Choose it: Moonlight shows a 4-digit PIN and this TV asks for it by itself.':
+        'No Moonlight (celular ou PC), adicione este console com um dos endereços à esquerda; fora de casa, use o endereço da rede privada (Tailscale). Escolha o console: o Moonlight mostra um PIN de 4 dígitos e esta TV pede o PIN sozinha.',
+    'Moonlight on a phone or PC shows this TV and plays it with the controller connected there.':
+        'O Moonlight no celular ou no PC mostra esta TV e joga com o controle conectado lá.',
+    'The RK3576 video encoder has no driver in this Linux kernel yet, so the picture is encoded by the processor: choose 720p (or lower) and 30–60 FPS in Moonlight. Sharing stops when you turn it off or leave the launcher.':
+        'O codificador de vídeo do RK3576 ainda não tem driver neste kernel Linux, então a imagem é codificada pelo processador: escolha 720p (ou menos) e 30–60 FPS no Moonlight. O compartilhamento para quando você o desliga ou sai do launcher.',
+    'Other devices can see this TV with Moonlight':
+        'Outros aparelhos podem ver esta TV com o Moonlight',
+    'Turn on to see this TV on a phone or PC':
+        'Ligue para ver esta TV no celular ou no PC',
+    'Type the PIN of %1':
+        'Digitar o PIN de %1',
+    'Address on the private network (away from home)':
+        'Endereço na rede privada (fora de casa)',
+    'Address on the home network':
+        'Endereço na rede de casa',
+    'Type a PIN':
+        'Digitar um PIN',
+    'If the prompt did not open by itself':
+        'Se o pedido não abriu sozinho',
+    'Connect from another device':
+        'Conecte de outro aparelho',
+    'See this TV on another screen':
+        'Veja esta TV em outra tela',
+    'Another Sunshine is already running (Big Remote Play?). Stop it there first.':
+        'Já existe outro Sunshine rodando (Big Remote Play?). Pare-o lá primeiro.',
 }

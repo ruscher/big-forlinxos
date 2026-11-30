@@ -1,0 +1,7 @@
+# Big ForlinxOS - "Share this console" (Sunshine): its ports answer only while
+# it runs. Moonlight's streaming ports, from the home network and private
+# networks (Tailscale/ZeroTier, 100.64.0.0/10) only. The configuration panel
+# (47990) stays closed: the launcher talks to it on 127.0.0.1. Nothing is
+# forwarded by the router (UPnP is off in the launcher's sunshine.conf).
+ip saddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10 } tcp dport { 47984, 47989, 48010 } accept
+ip saddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10 } udp dport { 47998-48000, 48002, 48010 } accept
