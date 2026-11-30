@@ -50,7 +50,7 @@ insuficiente · Incompatível · **Não testado**.
 | PS3 | RPCS3 | ARM64 experimental upstream; inviável com 2 GB e sem Vulkan na Mali-G52. Use o **Remote Play**. O importador reconhece ISOs e pastas de PS3 e avisa |
 | Xbox / Xbox 360 | xemu / Xenia | sem build ARM64; o xemu exige OpenGL 4. O importador reconhece `default.xbe`/`.xex` e ISOs XDVDFS e avisa |
 | Switch | — | nenhum emulador viável nesta GPU; `.nsp`/`.xci` são reconhecidos e avisados |
-| PS2 (standalone) | PCSX2 | sem JIT ARM64 upstream (só interpretador, PR #11364); **ARMSX2** (fork com JIT ARM64, Linux desde 07/2026, padrão do ROCKNIX no RK3576) é o candidato: precisa de Vulkan, e o PanVK expõe Vulkan 1.3 na Mali-G52 com `PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1` — teste no hardware pendente |
+| PS2 (standalone) | **ARMSX2 2.9.7** (`packages/armsx2`, compilado do código na CI ARM64) | **instalado e abrindo** (30/11): a interface Big Picture roda em tela cheia no modo Jogo com Vulkan no PanVK (`PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1`); o launcher o oferece no PS2 quando há BIOS. **Comparação com o Play! pendente: precisa do BIOS do próprio usuário em `~/Jogos/bios`** (o projeto não distribui BIOS) |
 | Dreamcast/Naomi standalone, DuckStation standalone, melonDS standalone | — | só pelos cores libretro (já cobrem o uso) |
 | x86 (Box64/FEX) | Box64, FEX-Emu | sem pacote; opcional, a avaliar só com benchmark que justifique |
 

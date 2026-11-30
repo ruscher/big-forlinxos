@@ -16,7 +16,7 @@ from pathlib import Path
 
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
 PPSSPP_INI = CONFIG / "ppsspp" / "PSP" / "SYSTEM" / "ppsspp.ini"
-ARMSX2_INI = CONFIG / "PCSX2" / "PCSX2.ini"       # ARMSX2 keeps PCSX2's layout
+ARMSX2_INI = CONFIG / "ARMSX2" / "inis" / "PCSX2.ini"   # its own folder, PCSX2's file
 BIOS_DIR = Path.home() / "Jogos" / "bios"
 PS2_BIOS_SIZE = 4 * 1024 * 1024
 RUNTIME = Path(os.environ.get("XDG_RUNTIME_DIR") or "/tmp") / "bigforlinx"
@@ -28,7 +28,7 @@ SETTINGS: dict[str, tuple[Path, dict[str, dict[str, str]]]] = {
     # ARMSX2 on the Mali-G52: Vulkan (PanVK; its OpenGL needs desktop GL 3.3),
     # native resolution, the VU1 on its own thread (MTVU, 4 big cores), no
     # BIOS animation, and the user's BIOS folder. The BIOS file is chosen at
-    # launch (prepare); EmuCore/GS Renderer 14 = Vulkan.
+    # launch (prepare), with both pads (pad_bindings); EmuCore/GS Renderer 14 = Vulkan.
     "armsx2": (ARMSX2_INI, {
         "Folders": {"Bios": str(BIOS_DIR)},
         "EmuCore": {"EnableFastBoot": "true"},
@@ -64,6 +64,24 @@ def set_ini(text: str, values: dict[str, dict[str, str]]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def pad_bindings(sdl_index: int) -> dict[str, str]:
+    """A DualShock 2 on SDL controller N, by SDL's standard layout: every
+    controller the launcher hands over (the virtual Xbox 360 of a mapping,
+    Sunshine's remote pads, xpad/hid-playstation pads) is one. ARMSX2's
+    default binds the keyboard only - a controller did nothing in games."""
+    d = f"SDL-{sdl_index}/"
+    return {"Type": "DualShock2",
+            "Up": d + "DPadUp", "Down": d + "DPadDown", "Left": d + "DPadLeft", "Right": d + "DPadRight",
+            "Cross": d + "FaceSouth", "Circle": d + "FaceEast", "Square": d + "FaceWest", "Triangle": d + "FaceNorth",
+            "Select": d + "Back", "Start": d + "Start", "Analog": d + "Guide",
+            "L1": d + "LeftShoulder", "R1": d + "RightShoulder",
+            "L2": d + "+LeftTrigger", "R2": d + "+RightTrigger",
+            "L3": d + "LeftStick", "R3": d + "RightStick",
+            "LUp": d + "-LeftY", "LDown": d + "+LeftY", "LLeft": d + "-LeftX", "LRight": d + "+LeftX",
+            "RUp": d + "-RightY", "RDown": d + "+RightY", "RLeft": d + "-RightX", "RRight": d + "+RightX",
+            "LargeMotor": d + "LargeMotor", "SmallMotor": d + "SmallMotor"}
+
+
 def ps2_bios(folder: Path | None = None) -> str:
     """The user's PS2 BIOS file name in the BIOS folder ("" when none): a
     4 MiB image, SCPH-named ones first (the project ships no BIOS)."""
@@ -85,7 +103,7 @@ def prepare(emulator_id: str) -> None:
         return
     path, values = entry
     if emulator_id == "armsx2":
-        values = {**values, "Filenames": {"BIOS": ps2_bios()}}
+        values = {**values, "Filenames": {"BIOS": ps2_bios()}, "Pad1": pad_bindings(0), "Pad2": pad_bindings(1)}
     try:
         old = path.read_text(errors="replace") if path.is_file() else ""
         new = set_ini(old, values)

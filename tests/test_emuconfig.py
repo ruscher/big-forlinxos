@@ -71,6 +71,9 @@ class Ps2Bios(unittest.TestCase):
             self.assertIn("[Filenames]\nBIOS = SCPH-70012.BIN", text)
             self.assertIn("Renderer = 14", text)
             self.assertIn("vuThread = true", text)
+            self.assertIn("Cross = SDL-0/FaceSouth", text)
+            self.assertIn("L2 = SDL-0/+LeftTrigger", text)
+            self.assertIn("Start = SDL-1/Start", text)                       # player 2
 
 
 if __name__ == "__main__":
