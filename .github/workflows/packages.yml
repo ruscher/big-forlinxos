@@ -1,0 +1,88 @@
+# Big ForlinxOS packages for aarch64, built on GitHub's ARM64 runners inside
+# an Arch Linux ARM root (native, no emulation) with build/build-packages.sh.
+# The board is not a build machine: builds on its 2 GB of RAM and USB SSD
+# locked it up (docs/PLANEJAMENTO-ESTRATEGICO.md, A1/T44).
+# The result is a pacman repository (packages + index) kept as an artifact.
+name: Packages (aarch64)
+
+on:
+  push:
+    paths:
+      - 'packages/**'
+      - 'launcher/**'
+      - 'build/build-packages.sh'
+      - '.github/workflows/packages.yml'
+  workflow_dispatch:
+    inputs:
+      packages:
+        description: 'Packages to build (space separated; empty = the quick set)'
+        required: false
+        default: ''
+
+env:
+  # Arch Linux ARM Build System <builder@archlinuxarm.org> (docs/19-SECURITY.md)
+  ALARM_KEY: 68B3537F39A313B3E574D06777193F152BDBE6A6
+  ALARM_URL: http://os.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.gz
+  # light packages, built on every change; heavy ones (sunshine, moonlight,
+  # the GLES cores) on request through workflow_dispatch
+  QUICK: bigforlinx-home bigforlinx-joypad-autoconfig mangohud
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Arch Linux ARM root (signature checked)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libarchive-tools gnupg
+          curl -fsSL -o alarm.tar.gz "$ALARM_URL"
+          curl -fsSL -o alarm.tar.gz.sig "$ALARM_URL.sig"
+          gpg --batch --keyserver hkps://keyserver.ubuntu.com --recv-keys "$ALARM_KEY"
+          gpg --batch --status-fd 1 --verify alarm.tar.gz.sig alarm.tar.gz | grep -q "VALIDSIG $ALARM_KEY"
+          sudo mkdir /alarm
+          sudo bsdtar -xpf alarm.tar.gz -C /alarm
+          # pacman needs the root to be a mount point (CheckSpace)
+          sudo mount --bind /alarm /alarm
+          sudo mount -t proc proc /alarm/proc
+          sudo mount --rbind /sys /alarm/sys
+          sudo mount --rbind /dev /alarm/dev
+          sudo rm -f /alarm/etc/resolv.conf
+          sudo cp /etc/resolv.conf /alarm/etc/resolv.conf
+
+      - name: Build tools
+        run: |
+          sudo chroot /alarm /bin/bash -euxc '
+            # pacman 7 sandboxes downloads with Landlock; not inside this chroot
+            grep -q "^DisableSandbox" /etc/pacman.conf || sed -i "/^\[options\]/a DisableSandbox" /etc/pacman.conf
+            pacman-key --init
+            pacman-key --populate archlinuxarm
+            pacman -Rdd --noconfirm linux-aarch64 linux-firmware || true
+            pacman -Syu --noconfirm --needed base-devel git sudo
+            useradd -m builder
+            echo "builder ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/builder
+            sed -i "s/^#\?MAKEFLAGS=.*/MAKEFLAGS=\"-j$(nproc)\"/" /etc/makepkg.conf
+          '
+          sudo cp -a "$GITHUB_WORKSPACE" /alarm/home/builder/src
+          sudo chroot /alarm chown -R builder:builder /home/builder/src
+
+      - name: Build packages
+        env:
+          PKGS: ${{ github.event.inputs.packages }}
+        run: |
+          pkgs=${PKGS:-$QUICK}
+          echo "packages: $pkgs"
+          sudo chroot /alarm /usr/bin/su builder -c \
+            "cd ~/src && build/build-packages.sh -o ~/repo $pkgs"
+          mkdir -p out
+          sudo cp -a /alarm/home/builder/repo/. out/
+          sudo chown -R "$(id -u):$(id -g)" out
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bigforlinx-repo-aarch64
+          path: out/
+          retention-days: 30

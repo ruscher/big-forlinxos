@@ -4,6 +4,7 @@
 |---|---|
 | [00-MASTER-PLAN](00-MASTER-PLAN.md) | arquitetura, decisões, marcos e análise crítica (as 15 perguntas) |
 | [02-BACKUP-RECOVERY](02-BACKUP-RECOVERY.md) | backup completo, mapa da eMMC, caminhos de recuperação, incidente de boot |
+| [hardware/OK3576-C](hardware/OK3576-C.md) | referência da placa: interfaces, Wi-Fi/BT onboard, links oficiais da Forlinx |
 | [04-KERNEL-DEVICE-TREE](04-KERNEL-DEVICE-TREE.md) | BSP × mainline, DTS da OK3576-C, cadeia de boot |
 | [06-GPU-VPU-NPU](06-GPU-VPU-NPU.md) | aceleração por hardware medida: Panfrost, VPU (V4L2 Request), NPU, térmica |
 | [08-UX-UI-DESIGN](08-UX-UI-DESIGN.md) | identidade visual, temas, navegação por controle, capturas |

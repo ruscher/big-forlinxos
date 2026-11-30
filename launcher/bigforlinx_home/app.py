@@ -42,6 +42,7 @@ from .datetime_settings import DateTimeSettings
 from .firstrun import FirstRun
 from .gamepad import GamepadInput
 from .media import MEDIA_ROOT, MediaMonitor
+from .network import NetworkSettings
 from .remoteplay import RemotePlay
 from .runner import Runner
 from .settings import Settings
@@ -744,6 +745,10 @@ def main() -> int:
     if settings.get("sharing") and share.available and not os.environ.get("BIGFORLINX_SCREENSHOT"):
         # it was on before the board restarted (or the session crashed)
         QTimer.singleShot(3000, lambda: share.setSharing(True))
+    # Settings > Network and Wi-Fi (NetworkManager)
+    net = NetworkSettings()
+    net.notice.connect(home.toast)
+    ctx.setContextProperty("network", net)
     # Settings > Controllers; the mappings are applied by bigforlinx-padmap
     controllers = ControllerSetup(pad)
     controllers.notice.connect(home.toast)

@@ -8,6 +8,7 @@ FocusScope {
     id: form
     property var fields: []          // [{label, secret, placeholder, text}]
     property string error: ""
+    property string status: ""       // progress shown in place of the error ("Connecting…")
     property string okLabel: qsTr("OK")
     property bool allowSpace: true
     property var charFilter: null
@@ -52,16 +53,16 @@ FocusScope {
                 text: modelData.text || ""
                 current: index === form.current
                 reveal: form.reveal
-                onTextChanged: form.error = ""
+                onTextChanged: { form.error = ""; form.status = "" }
                 onClicked: { form.current = index; kb.forceActiveFocus() }
             }
         }
         Text {
             width: Math.min(fieldCol.width, Theme.px(900))
             anchors.horizontalCenter: parent.horizontalCenter
-            visible: form.error !== ""
-            text: "⚠  " + form.error
-            color: Theme.danger
+            visible: form.error !== "" || form.status !== ""
+            text: form.error !== "" ? "⚠  " + form.error : "…  " + form.status
+            color: form.error !== "" ? Theme.danger : Theme.textDim
             font.pixelSize: Theme.fontBody
             wrapMode: Text.WordWrap
         }

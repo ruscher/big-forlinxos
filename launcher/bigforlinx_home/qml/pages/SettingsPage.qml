@@ -9,7 +9,7 @@ FocusScope {
     property string pageTitle: qsTr("Settings")
     property var hints: [{btn: "A", text: qsTr("Change")}, {btn: "B", text: qsTr("Back")}]
     focus: true
-    Component.onCompleted: list.forceActiveFocus()
+    Component.onCompleted: { list.forceActiveFocus(); network.refresh() }
 
     readonly property var themes: ["dark", "light", "gamer", "retro", "contrast"]
     readonly property var themeNames: ({dark: qsTr("Dark"), light: qsTr("Light"), gamer: qsTr("Gamer"),
@@ -48,7 +48,14 @@ FocusScope {
         }
     }
 
+    function networkSummary() {
+        for (const d of network.devices)
+            if (d.state === "connected") return d.type === "wifi" ? d.connection : qsTr("Cable")
+        return network.wifiAvailable ? qsTr("Not connected") : qsTr("Cable")
+    }
+
     readonly property var rows: [
+        {id: "network", icon: "wifi", title: qsTr("Network and Wi-Fi"), value: page.networkSummary()},
         {id: "theme", icon: "settings", title: qsTr("Theme"), value: themeNames[settings.theme]},
         {id: "scale", icon: "search", title: qsTr("Interface size"), value: Math.round(settings.uiScale * 100) + "%"},
         {id: "anim", icon: "chart", title: qsTr("Animations"), value: settings.animations ? qsTr("On") : qsTr("Off")},
@@ -75,13 +82,13 @@ FocusScope {
         return ok + " / " + home.bios.length
     }
 
-    ListView {
+    StableListView {
         id: list
         anchors { fill: parent; leftMargin: Theme.margin; rightMargin: Theme.margin; topMargin: Theme.px(10) }
         width: Math.min(parent.width - 2 * Theme.margin, Theme.px(1100))
         spacing: Theme.px(12)
         clip: true
-        model: page.rows
+        rows: page.rows
         keyNavigationEnabled: true
         highlightMoveDuration: Theme.fast
         delegate: ListRow {
@@ -95,6 +102,7 @@ FocusScope {
                        : modelData.id === "storage" ? qsTr("Devices, trash, organisation history, hidden games")
                        : modelData.id === "datetime" ? qsTr("Internet time, time zone, clock format")
                        : modelData.id === "controllers" ? qsTr("Test and map the buttons once for every emulator")
+                       : modelData.id === "network" ? qsTr("Wi-Fi networks, cable, fixed IP, DNS")
                        : modelData.id === "covers" ? qsTr("Box art from libretro-thumbnails (sends the game names)") : "")
             onActivated: {
                 if (modelData.id === "rescan") home.rescan()
@@ -103,6 +111,7 @@ FocusScope {
                 else if (modelData.id === "storage") win.open("StoragePage")
                 else if (modelData.id === "datetime") win.open("DateTimePage")
                 else if (modelData.id === "controllers") win.open("ControllersPage")
+                else if (modelData.id === "network") win.open("NetworkPage")
                 else page.step(modelData.id, 1)
             }
             onStepLeft: page.step(modelData.id, -1)

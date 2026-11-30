@@ -580,6 +580,97 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
         <source>The controller was disconnected</source>
         <translation>O controle foi desconectado</translation>
     </message>
+    <message>
+        <location filename="../network.py" line="433" />
+        <source>Could not change the Wi-Fi: %1</source>
+        <translation>Não foi possível mudar o Wi-Fi: %1</translation>
+    </message>
+    <message>
+        <location filename="../network.py" line="447" />
+        <source>Type the network name</source>
+        <translation>Digite o nome da rede</translation>
+    </message>
+    <message>
+        <location filename="../network.py" line="449" />
+        <source>WEP networks are not supported (insecure since 2004): switch the router to WPA2 or WPA3</source>
+        <translation>Redes WEP não são suportadas (inseguras desde 2004): mude o roteador para WPA2 ou WPA3</translation>
+    </message>
+    <message>
+        <location filename="../network.py" line="453" />
+        <source>No Wi-Fi adapter</source>
+        <translation>Nenhum adaptador Wi-Fi</translation>
+    </message>
+    <message>
+        <location filename="../network.py" line="459" />
+        <location filename="../network.py" line="472" />
+        <source>Connected to %1</source>
+        <translation>Conectado a %1</translation>
+    </message>
+    <message>
+        <location filename="../network.py" line="461" />
+        <source>Could not connect: the password may have changed. Forget the network and connect again.</source>
+        <translation>Não foi possível conectar: a senha pode ter mudado. Esqueça a rede e conecte de novo.</translation>
+    </message>
+    <message>
+        <location filename="../network.py" line="474" />
+        <source>Network not found: is it in range?</source>
+        <translation>Rede não encontrada: ela está ao alcance?</translation>
+    </message>
+    <message>
+        <location filename="../network.py" line="475" />
+        <source>Wrong password, or the network refused this console</source>
+        <translation>Senha errada, ou a rede recusou este console</translation>
+    </message>
+    <message>
+        <location filename="../network.py" line="477" />
+        <source>Wrong password, or the network did not answer</source>
+        <translation>Senha errada, ou a rede não respondeu</translation>
+    </message>
+    <message>
+        <location filename="../network.py" line="478" />
+        <source>Could not connect: %1</source>
+        <translation>Não foi possível conectar: %1</translation>
+    </message>
+    <message>
+        <location filename="../network.py" line="535" />
+        <source>Network forgotten</source>
+        <translation>Rede esquecida</translation>
+    </message>
+    <message>
+        <location filename="../network.py" line="570" />
+        <source>Cable %1</source>
+        <translation>Cabo %1</translation>
+    </message>
+    <message>
+        <location filename="../network.py" line="583" />
+        <source>Check the settings: %1</source>
+        <translation>Confira as configurações: %1</translation>
+    </message>
+    <message>
+        <location filename="../network.py" line="590" />
+        <source>Not saved: %1</source>
+        <translation>Não salvo: %1</translation>
+    </message>
+    <message>
+        <location filename="../network.py" line="597" />
+        <source>Saved, but it did not come up: %1</source>
+        <translation>Salvo, mas a conexão não subiu: %1</translation>
+    </message>
+    <message>
+        <location filename="../network.py" line="598" />
+        <source>Network settings saved</source>
+        <translation>Configurações de rede salvas</translation>
+    </message>
+    <message>
+        <location filename="../network.py" line="615" />
+        <source>Wi-Fi country: %1</source>
+        <translation>País do Wi-Fi: %1</translation>
+    </message>
+    <message>
+        <location filename="../network.py" line="616" />
+        <source>Could not change the Wi-Fi country: %1</source>
+        <translation>Não foi possível mudar o país do Wi-Fi: %1</translation>
+    </message>
 </context>
 <context>
     <name>ConsoleShare</name>
@@ -1122,12 +1213,12 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
 <context>
     <name>EntryForm</name>
     <message>
-        <location filename="../qml/components/EntryForm.qml" line="11" />
+        <location filename="../qml/components/EntryForm.qml" line="12" />
         <source>OK</source>
         <translation>OK</translation>
     </message>
     <message>
-        <location filename="../qml/components/EntryForm.qml" line="78" />
+        <location filename="../qml/components/EntryForm.qml" line="79" />
         <source>Next</source>
         <translation>Próximo</translation>
     </message>
@@ -1363,87 +1454,87 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
 <context>
     <name>Home</name>
     <message>
-        <location filename="../app.py" line="221" />
+        <location filename="../app.py" line="222" />
         <source>Added to favorites</source>
         <translation>Adicionado aos favoritos</translation>
     </message>
     <message>
-        <location filename="../app.py" line="222" />
+        <location filename="../app.py" line="223" />
         <source>Removed from favorites</source>
         <translation>Removido dos favoritos</translation>
     </message>
     <message>
-        <location filename="../app.py" line="237" />
+        <location filename="../app.py" line="238" />
         <source>%1 is on a storage device that is not connected</source>
         <translation>%1 está em um dispositivo de armazenamento que não está conectado</translation>
     </message>
     <message>
-        <location filename="../app.py" line="244" />
+        <location filename="../app.py" line="245" />
         <source>No emulator installed for %1. Install: %2</source>
         <translation>Nenhum emulador instalado para %1. Instale: %2</translation>
     </message>
     <message>
-        <location filename="../app.py" line="250" />
+        <location filename="../app.py" line="251" />
         <source>Emulator files are missing</source>
         <translation>Arquivos do emulador ausentes</translation>
     </message>
     <message>
-        <location filename="../app.py" line="347" />
+        <location filename="../app.py" line="348" />
         <source>Not installed. Package: %1</source>
         <translation>Não instalado. Pacote: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="361" />
+        <location filename="../app.py" line="362" />
         <source>Desktop mode is not installed. Profile: desktop (Xorg + Window Maker)</source>
         <translation>O modo Desktop não está instalado. Perfil: desktop (Xorg + Window Maker)</translation>
     </message>
     <message>
-        <location filename="../app.py" line="419" />
+        <location filename="../app.py" line="420" />
         <source>%1 closed unexpectedly (code %2)</source>
         <translation>%1 fechou inesperadamente (código %2)</translation>
     </message>
     <message>
-        <location filename="../app.py" line="457" />
+        <location filename="../app.py" line="458" />
         <source>Install: %1</source>
         <translation>Instale: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="466" />
+        <location filename="../app.py" line="467" />
         <source>Trying %1</source>
         <translation>Testando %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="470" />
+        <location filename="../app.py" line="471" />
         <source>Hidden from the library: %1</source>
         <translation>Oculto da biblioteca: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="475" />
+        <location filename="../app.py" line="476" />
         <source>Moved to the trash: %1</source>
         <translation>Movido para a lixeira: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="476" />
+        <location filename="../app.py" line="477" />
         <source>Deleted: %1</source>
         <translation>Excluído: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="487" />
+        <location filename="../app.py" line="488" />
         <source>Another application is already running</source>
         <translation>Outro aplicativo já está em execução</translation>
     </message>
     <message>
-        <location filename="../app.py" line="488" />
+        <location filename="../app.py" line="489" />
         <source>Program not installed</source>
         <translation>Programa não instalado</translation>
     </message>
     <message>
-        <location filename="../app.py" line="489" />
+        <location filename="../app.py" line="490" />
         <source>Could not start the program</source>
         <translation>Não foi possível iniciar o programa</translation>
     </message>
     <message>
-        <location filename="../app.py" line="514" />
+        <location filename="../app.py" line="515" />
         <source>The game's files were not found</source>
         <translation>Os arquivos do jogo não foram encontrados</translation>
     </message>
@@ -1980,6 +2071,583 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
         <location filename="../qml/components/MediaPrompt.qml" line="659" />
         <source>A: confirm  ·  B: cancel</source>
         <translation>A: confirmar  ·  B: cancelar</translation>
+    </message>
+</context>
+<context>
+    <name>NetworkPage</name>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="15" />
+        <location filename="../qml/pages/NetworkPage.qml" line="146" />
+        <source>Saved networks</source>
+        <translation>Redes salvas</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="16" />
+        <location filename="../qml/pages/NetworkPage.qml" line="147" />
+        <source>Wi-Fi country</source>
+        <translation>País do Wi-Fi</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="17" />
+        <source>Connection settings</source>
+        <translation>Configurações da conexão</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="19" />
+        <source>Hidden network</source>
+        <translation>Rede oculta</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="20" />
+        <source>Network and Wi-Fi</source>
+        <translation>Rede e Wi-Fi</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="21" />
+        <source>Type</source>
+        <translation>Digitar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="21" />
+        <source>Erase / back</source>
+        <translation>Apagar / voltar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="22" />
+        <location filename="../qml/pages/NetworkPage.qml" line="305" />
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="23" />
+        <location filename="../qml/pages/NetworkPage.qml" line="71" />
+        <source>Open</source>
+        <translation>Abrir</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="23" />
+        <source>Back</source>
+        <translation>Voltar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="63" />
+        <source>Brazil</source>
+        <translation>Brasil</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="63" />
+        <source>Portugal</source>
+        <translation>Portugal</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="63" />
+        <source>United States</source>
+        <translation>Estados Unidos</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="63" />
+        <source>Argentina</source>
+        <translation>Argentina</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="64" />
+        <source>Chile</source>
+        <translation>Chile</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="64" />
+        <source>Colombia</source>
+        <translation>Colômbia</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="64" />
+        <source>Mexico</source>
+        <translation>México</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="64" />
+        <source>Peru</source>
+        <translation>Peru</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="64" />
+        <source>Paraguay</source>
+        <translation>Paraguai</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="65" />
+        <source>Uruguay</source>
+        <translation>Uruguai</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="65" />
+        <source>Bolivia</source>
+        <translation>Bolívia</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="65" />
+        <source>Venezuela</source>
+        <translation>Venezuela</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="65" />
+        <source>Ecuador</source>
+        <translation>Equador</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="65" />
+        <source>Spain</source>
+        <translation>Espanha</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="66" />
+        <source>France</source>
+        <translation>França</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="66" />
+        <source>Germany</source>
+        <translation>Alemanha</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="66" />
+        <source>Italy</source>
+        <translation>Itália</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="66" />
+        <source>United Kingdom</source>
+        <translation>Reino Unido</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="67" />
+        <source>Canada</source>
+        <translation>Canadá</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="67" />
+        <source>Japan</source>
+        <translation>Japão</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="67" />
+        <source>Angola</source>
+        <translation>Angola</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="67" />
+        <source>Mozambique</source>
+        <translation>Moçambique</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="67" />
+        <source>World (limited)</source>
+        <translation>Mundial (limitado)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="69" />
+        <source>Not set</source>
+        <translation>Não definido</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="72" />
+        <source>Enterprise (802.1X)</source>
+        <translation>Corporativa (802.1X)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="73" />
+        <source>WEP (not supported)</source>
+        <translation>WEP (não suportada)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="77" />
+        <source>On</source>
+        <translation>Ligado</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="77" />
+        <source>Off</source>
+        <translation>Desligado</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="80" />
+        <source>Invalid IP address</source>
+        <translation>Endereço IP inválido</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="81" />
+        <source>Invalid mask (e.g. 255.255.255.0 or 24)</source>
+        <translation>Máscara inválida (ex.: 255.255.255.0 ou 24)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="82" />
+        <source>The gateway must be on the same network as the IP</source>
+        <translation>O gateway precisa estar na mesma rede do IP</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="83" />
+        <source>Invalid DNS server</source>
+        <translation>Servidor DNS inválido</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="84" />
+        <source>With a fixed IP, type at least one DNS server</source>
+        <translation>Com IP fixo, informe pelo menos um servidor DNS</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="85" />
+        <source>MTU between 576 and 9000, or empty for automatic</source>
+        <translation>MTU entre 576 e 9000, ou vazio para automático</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="113" />
+        <source>NetworkManager is not running</source>
+        <translation>O NetworkManager não está rodando</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="117" />
+        <source>Wi-Fi</source>
+        <translation>Wi-Fi</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="118" />
+        <source>A turns it off</source>
+        <translation>A desliga</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="118" />
+        <source>A turns it on</source>
+        <translation>A liga</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="120" />
+        <source>No Wi-Fi adapter</source>
+        <translation>Nenhum adaptador Wi-Fi</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="121" />
+        <source>Connect a USB Wi-Fi adapter supported by Linux; the cable works below.</source>
+        <translation>Conecte um adaptador Wi-Fi USB compatível com Linux; o cabo funciona logo abaixo.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="126" />
+        <source>Connected to %1</source>
+        <translation>Conectado a %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="126" />
+        <source>Cable: %1</source>
+        <translation>Cabo: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="127" />
+        <source>IP %1 · gateway %2 · DNS %3</source>
+        <translation>IP %1 · gateway %2 · DNS %3</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="128" />
+        <location filename="../qml/pages/NetworkPage.qml" line="154" />
+        <location filename="../qml/pages/NetworkPage.qml" line="160" />
+        <source>Settings</source>
+        <translation>Configurações</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="130" />
+        <source>Disconnect</source>
+        <translation>Desconectar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="136" />
+        <source>channel %1</source>
+        <translation>canal %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="137" />
+        <source>saved</source>
+        <translation>salva</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="141" />
+        <source>Looking for networks…</source>
+        <translation>Procurando redes…</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="141" />
+        <source>No network found</source>
+        <translation>Nenhuma rede encontrada</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="142" />
+        <source>Look for networks again</source>
+        <translation>Procurar redes de novo</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="142" />
+        <source>…</source>
+        <translation>…</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="143" />
+        <source>Join a hidden network</source>
+        <translation>Conectar a uma rede oculta</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="143" />
+        <source>A network that does not show its name</source>
+        <translation>Uma rede que não mostra o nome</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="148" />
+        <source>Which channels the Wi-Fi may use (5 GHz networks need it)</source>
+        <translation>Quais canais o Wi-Fi pode usar (redes de 5 GHz precisam disso)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="152" />
+        <source>Cable (%1)</source>
+        <translation>Cabo (%1)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="153" />
+        <source>Connected · %1</source>
+        <translation>Conectado · %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="153" />
+        <source>No cable connected</source>
+        <translation>Nenhum cabo conectado</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="159" />
+        <source>connected</source>
+        <translation>conectada</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="159" />
+        <source>does not connect by itself</source>
+        <translation>não conecta sozinha</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="162" />
+        <source>No saved network</source>
+        <translation>Nenhuma rede salva</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="166" />
+        <source>current</source>
+        <translation>atual</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="169" />
+        <source>Connect automatically</source>
+        <translation>Conectar automaticamente</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="170" />
+        <source>IP address (IPv4)</source>
+        <translation>Endereço IP (IPv4)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="171" />
+        <source>Fixed (manual)</source>
+        <translation>Fixo (manual)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="171" />
+        <source>Automatic (DHCP)</source>
+        <translation>Automático (DHCP)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="172" />
+        <source>A switches to a fixed IP</source>
+        <translation>A muda para IP fixo</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="174" />
+        <location filename="../qml/pages/NetworkPage.qml" line="298" />
+        <source>IP address</source>
+        <translation>Endereço IP</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="174" />
+        <source>type</source>
+        <translation>digitar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="175" />
+        <location filename="../qml/pages/NetworkPage.qml" line="298" />
+        <source>Mask</source>
+        <translation>Máscara</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="176" />
+        <source>Gateway (router)</source>
+        <translation>Gateway (roteador)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="176" />
+        <source>none</source>
+        <translation>nenhum</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="178" />
+        <location filename="../qml/pages/NetworkPage.qml" line="299" />
+        <source>DNS servers</source>
+        <translation>Servidores DNS</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="179" />
+        <source>From the router</source>
+        <translation>Do roteador</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="179" />
+        <source>e.g. 1.1.1.1, 8.8.8.8</source>
+        <translation>ex.: 1.1.1.1, 8.8.8.8</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="181" />
+        <source>Use only these DNS servers</source>
+        <translation>Usar só estes servidores DNS</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="182" />
+        <source>They are added to the router's</source>
+        <translation>Eles se somam aos do roteador</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="183" />
+        <source>IPv6</source>
+        <translation>IPv6</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="184" />
+        <location filename="../qml/pages/NetworkPage.qml" line="299" />
+        <source>MTU</source>
+        <translation>MTU</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="184" />
+        <source>Automatic</source>
+        <translation>Automático</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="186" />
+        <source>Private MAC address</source>
+        <translation>Endereço MAC privado</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="187" />
+        <source>A different address for this network</source>
+        <translation>Um endereço diferente para esta rede</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="188" />
+        <source>Save and apply</source>
+        <translation>Salvar e aplicar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="189" />
+        <source>Back to automatic (DHCP, router's DNS)</source>
+        <translation>Voltar ao automático (DHCP, DNS do roteador)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="191" />
+        <source>Press A again to forget %1</source>
+        <translation>Pressione A de novo para esquecer %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="191" />
+        <source>Forget this network</source>
+        <translation>Esquecer esta rede</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="209" />
+        <source>WEP networks are not supported (insecure since 2004): switch the router to WPA2 or WPA3</source>
+        <translation>Redes WEP não são suportadas (inseguras desde 2004): mude o roteador para WPA2 ou WPA3</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="278" />
+        <source>Password of %1 (%2). SELECT shows what you type.</source>
+        <translation>Senha de %1 (%2). SELECT mostra o que você digita.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="279" />
+        <source>Type the exact name of the network and its password (leave the password empty for an open network).</source>
+        <translation>Digite o nome exato da rede e a senha (deixe a senha vazia para uma rede aberta).</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="280" />
+        <source>Enterprise network: your user and password (method %1; LB/RB switch between PEAP and TTLS).</source>
+        <translation>Rede corporativa: seu usuário e senha (método %1; LB/RB alternam entre PEAP e TTLS).</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="281" />
+        <source>One or more DNS servers, separated by commas (IPv4 or IPv6). Empty: the router's.</source>
+        <translation>Um ou mais servidores DNS, separados por vírgula (IPv4 ou IPv6). Vazio: os do roteador.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="282" />
+        <source>The mask, as 255.255.255.0 or as 24.</source>
+        <translation>A máscara, como 255.255.255.0 ou como 24.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="283" />
+        <source>Packet size: leave empty for automatic (1500 on most networks).</source>
+        <translation>Tamanho do pacote: deixe vazio para automático (1500 na maioria das redes).</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="284" />
+        <source>Type the value.</source>
+        <translation>Digite o valor.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="295" />
+        <location filename="../qml/pages/NetworkPage.qml" line="296" />
+        <location filename="../qml/pages/NetworkPage.qml" line="297" />
+        <source>Password</source>
+        <translation>Senha</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="296" />
+        <source>Network name (SSID)</source>
+        <translation>Nome da rede (SSID)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="297" />
+        <source>User</source>
+        <translation>Usuário</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="299" />
+        <source>Gateway</source>
+        <translation>Gateway</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="305" />
+        <source>Connect</source>
+        <translation>Conectar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="308" />
+        <source>WPA passwords have at least 8 characters</source>
+        <translation>Senhas WPA têm pelo menos 8 caracteres</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="309" />
+        <location filename="../qml/pages/NetworkPage.qml" line="314" />
+        <location filename="../qml/pages/NetworkPage.qml" line="318" />
+        <source>Connecting… (up to 45 s)</source>
+        <translation>Conectando… (até 45 s)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="313" />
+        <source>Type the network name</source>
+        <translation>Digite o nome da rede</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NetworkPage.qml" line="317" />
+        <source>Type your user</source>
+        <translation>Digite seu usuário</translation>
     </message>
 </context>
 <context>
@@ -2763,7 +3431,7 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="10" />
-        <location filename="../qml/pages/SettingsPage.qml" line="65" />
+        <location filename="../qml/pages/SettingsPage.qml" line="72" />
         <source>Change</source>
         <translation>Alterar</translation>
     </message>
@@ -2798,161 +3466,182 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
         <translation>Alto contraste</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="52" />
+        <location filename="../qml/pages/SettingsPage.qml" line="53" />
+        <location filename="../qml/pages/SettingsPage.qml" line="54" />
+        <source>Cable</source>
+        <translation>Cabo</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="54" />
+        <source>Not connected</source>
+        <translation>Desconectado</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="58" />
+        <source>Network and Wi-Fi</source>
+        <translation>Rede e Wi-Fi</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="59" />
         <source>Theme</source>
         <translation>Tema</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="53" />
+        <location filename="../qml/pages/SettingsPage.qml" line="60" />
         <source>Interface size</source>
         <translation>Tamanho da interface</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="54" />
+        <location filename="../qml/pages/SettingsPage.qml" line="61" />
         <source>Animations</source>
         <translation>Animações</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="54" />
-        <location filename="../qml/pages/SettingsPage.qml" line="55" />
-        <location filename="../qml/pages/SettingsPage.qml" line="58" />
-        <location filename="../qml/pages/SettingsPage.qml" line="59" />
-        <location filename="../qml/pages/SettingsPage.qml" line="60" />
         <location filename="../qml/pages/SettingsPage.qml" line="61" />
-        <location filename="../qml/pages/SettingsPage.qml" line="63" />
+        <location filename="../qml/pages/SettingsPage.qml" line="62" />
+        <location filename="../qml/pages/SettingsPage.qml" line="65" />
+        <location filename="../qml/pages/SettingsPage.qml" line="66" />
         <location filename="../qml/pages/SettingsPage.qml" line="67" />
+        <location filename="../qml/pages/SettingsPage.qml" line="68" />
+        <location filename="../qml/pages/SettingsPage.qml" line="70" />
+        <location filename="../qml/pages/SettingsPage.qml" line="74" />
         <source>On</source>
         <translation>Ligado</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="54" />
-        <location filename="../qml/pages/SettingsPage.qml" line="55" />
-        <location filename="../qml/pages/SettingsPage.qml" line="58" />
-        <location filename="../qml/pages/SettingsPage.qml" line="59" />
-        <location filename="../qml/pages/SettingsPage.qml" line="60" />
         <location filename="../qml/pages/SettingsPage.qml" line="61" />
-        <location filename="../qml/pages/SettingsPage.qml" line="63" />
+        <location filename="../qml/pages/SettingsPage.qml" line="62" />
+        <location filename="../qml/pages/SettingsPage.qml" line="65" />
+        <location filename="../qml/pages/SettingsPage.qml" line="66" />
         <location filename="../qml/pages/SettingsPage.qml" line="67" />
+        <location filename="../qml/pages/SettingsPage.qml" line="68" />
+        <location filename="../qml/pages/SettingsPage.qml" line="70" />
+        <location filename="../qml/pages/SettingsPage.qml" line="74" />
         <source>Off</source>
         <translation>Desligado</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="55" />
+        <location filename="../qml/pages/SettingsPage.qml" line="62" />
         <source>Interface sounds</source>
         <translation>Sons da interface</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="56" />
+        <location filename="../qml/pages/SettingsPage.qml" line="63" />
         <source>Date and time</source>
         <translation>Data e hora</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="57" />
+        <location filename="../qml/pages/SettingsPage.qml" line="64" />
         <source>Controllers</source>
         <translation>Controles</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="59" />
+        <location filename="../qml/pages/SettingsPage.qml" line="66" />
         <source>Top bar: devices watching</source>
         <translation>Barra superior: dispositivos assistindo</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="60" />
+        <location filename="../qml/pages/SettingsPage.qml" line="67" />
         <source>Top bar: stream latency</source>
         <translation>Barra superior: latência da transmissão</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="61" />
+        <location filename="../qml/pages/SettingsPage.qml" line="68" />
         <source>Top bar: stream FPS</source>
         <translation>Barra superior: FPS da transmissão</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="62" />
+        <location filename="../qml/pages/SettingsPage.qml" line="69" />
         <source>MangoHud in games (FPS, CPU, GPU)</source>
         <translation>MangoHud nos jogos (FPS, CPU, GPU)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="63" />
+        <location filename="../qml/pages/SettingsPage.qml" line="70" />
         <source>Not installed</source>
         <translation>Não instalado</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="67" />
+        <location filename="../qml/pages/SettingsPage.qml" line="74" />
         <source>Game covers from the internet</source>
         <translation>Capas dos jogos pela internet</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="96" />
+        <location filename="../qml/pages/SettingsPage.qml" line="103" />
         <source>Internet time, time zone, clock format</source>
         <translation>Hora pela internet, fuso horário, formato do relógio</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="97" />
+        <location filename="../qml/pages/SettingsPage.qml" line="104" />
         <source>Test and map the buttons once for every emulator</source>
         <translation>Teste e configure os botões uma vez para todos os emuladores</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="98" />
+        <location filename="../qml/pages/SettingsPage.qml" line="105" />
+        <source>Wi-Fi networks, cable, fixed IP, DNS</source>
+        <translation>Redes Wi-Fi, cabo, IP fixo, DNS</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="106" />
         <source>Box art from libretro-thumbnails (sends the game names)</source>
         <translation>Capas do libretro-thumbnails (envia os nomes dos jogos)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="58" />
+        <location filename="../qml/pages/SettingsPage.qml" line="65" />
         <source>Welcome screen</source>
         <translation>Tela de boas-vindas</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="64" />
+        <location filename="../qml/pages/SettingsPage.qml" line="71" />
         <source>Start in</source>
         <translation>Iniciar em</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="64" />
+        <location filename="../qml/pages/SettingsPage.qml" line="71" />
         <source>Game mode</source>
         <translation>Modo Jogo</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="64" />
+        <location filename="../qml/pages/SettingsPage.qml" line="71" />
         <source>Desktop</source>
         <translation>Desktop</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="65" />
+        <location filename="../qml/pages/SettingsPage.qml" line="72" />
         <source>Administrator password</source>
         <translation>Senha do administrador</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="66" />
+        <location filename="../qml/pages/SettingsPage.qml" line="73" />
         <source>Storage and games</source>
         <translation>Armazenamento e jogos</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="68" />
+        <location filename="../qml/pages/SettingsPage.qml" line="75" />
         <source>Rescan game library</source>
         <translation>Reescanear biblioteca de jogos</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="69" />
+        <location filename="../qml/pages/SettingsPage.qml" line="76" />
         <source>BIOS files</source>
         <translation>Arquivos de BIOS</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="70" />
+        <location filename="../qml/pages/SettingsPage.qml" line="77" />
         <source>About Big ForlinxOS</source>
         <translation>Sobre o Big ForlinxOS</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="93" />
+        <location filename="../qml/pages/SettingsPage.qml" line="100" />
         <source>Place your own BIOS files in %1/bios</source>
         <translation>Coloque seus próprios arquivos de BIOS em %1/bios</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="94" />
+        <location filename="../qml/pages/SettingsPage.qml" line="101" />
         <source>Small hardware. Big possibilities.</source>
         <translation>Small hardware. Big possibilities.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="95" />
+        <location filename="../qml/pages/SettingsPage.qml" line="102" />
         <source>Devices, trash, organisation history, hidden games</source>
         <translation>Dispositivos, lixeira, histórico de organização, jogos ocultos</translation>
     </message>

@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Big ForlinxOS - Settings > Network and Wi-Fi in the game-mode launcher.
+//
+// The game mode (cage) has no PolicyKit authentication agent, so scanning,
+// joining a Wi-Fi network or changing the IP settings would always fail
+// there. This allows NetworkManager's actions and the Wi-Fi country helper,
+// without a password, only to the device user ("big") at the console
+// (local, active session). Over SSH (not local) the defaults still apply.
+polkit.addRule(function (action, subject) {
+    if (subject.user != "big" || !subject.local || !subject.active)
+        return polkit.Result.NOT_HANDLED;
+    if (action.id.indexOf("org.freedesktop.NetworkManager.") == 0 ||
+        action.id == "org.bigforlinx.wifi-country")
+        return polkit.Result.YES;
+    return polkit.Result.NOT_HANDLED;
+});
