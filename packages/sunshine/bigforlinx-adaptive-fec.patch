@@ -1,0 +1,85 @@
+--- a/src/stream.cpp
++++ b/src/stream.cpp
+@@ -4,6 +4,7 @@
+  */
+ 
+ // standard includes
++#include <atomic>
+ #include <cstring>
+ #include <fstream>
+ #include <future>
+@@ -515,6 +516,12 @@
+       safe::mail_raw_t::event_t<std::pair<int64_t, int64_t>> invalidate_ref_frames_events;  ///< Event carrying the reference-frame range to invalidate.
+ 
+       std::unique_ptr<platf::deinit_t> qos;  ///< Lifetime guard for video-socket QoS configuration.
++
++      // Big ForlinxOS: adaptive FEC. A client asks for an IDR frame or to
++      // invalidate references when frames were lost; each request adds parity
++      // for the next frames, and it fades away while the network stays clean.
++      std::atomic<int> fec_boost {0};  ///< Extra FEC percentage points at the last loss.
++      std::atomic<std::int64_t> fec_boost_at_ms {0};  ///< steady_clock time of the last loss, ms.
+     } video;  ///< Video worker thread state for the active stream.
+ 
+     struct {
+@@ -1156,6 +1163,36 @@
+     return 0;
+   }
+ 
++  constexpr int FEC_BOOST_STEP = 20;  ///< Points added per loss report.
++  constexpr int FEC_BOOST_MAX = 60;  ///< Most extra points (20% base -> 80%).
++  constexpr int FEC_BOOST_FADE_MS = 200;  ///< One point less every 200 ms (5 per second).
++
++  static std::int64_t steady_ms() {
++    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
++  }
++
++  /**
++   * @brief Extra FEC points for the next frame: the last boost, faded since.
++   */
++  static int fec_extra(session_t *session) {
++    const int boost = session->video.fec_boost.load(std::memory_order_relaxed);
++    if (boost <= 0) {
++      return 0;
++    }
++    const auto faded = (steady_ms() - session->video.fec_boost_at_ms.load(std::memory_order_relaxed)) / FEC_BOOST_FADE_MS;
++    return (int) std::max<std::int64_t>(0, boost - faded);
++  }
++
++  /**
++   * @brief The client lost frames: more parity for what follows.
++   */
++  static void fec_on_loss(session_t *session) {
++    const int now = std::min(FEC_BOOST_MAX, fec_extra(session) + FEC_BOOST_STEP);
++    session->video.fec_boost_at_ms.store(steady_ms(), std::memory_order_relaxed);
++    session->video.fec_boost.store(now, std::memory_order_relaxed);
++    BOOST_LOG(info) << "Client lost frames: FEC "sv << config::stream.fec_percentage + now << "% for the next frames"sv;
++  }
++
+   /**
+    * @brief Run the broadcast control-channel worker thread.
+    *
+@@ -1193,6 +1230,7 @@
+     server->map(packetTypes[IDX_REQUEST_IDR_FRAME], [&](session_t *session, const std::string_view &payload) {
+       BOOST_LOG(debug) << "type [IDX_REQUEST_IDR_FRAME]"sv;
+ 
++      fec_on_loss(session);
+       session->video.idr_events->raise(true);
+     });
+ 
+@@ -1206,6 +1244,7 @@
+         << "firstFrame [" << firstFrame << ']' << std::endl
+         << "lastFrame [" << lastFrame << ']';
+ 
++      fec_on_loss(session);
+       session->video.invalidate_ref_frames_events->raise(std::make_pair(firstFrame, lastFrame));
+     });
+ 
+@@ -1595,7 +1634,7 @@
+         frame_header.frame_processing_latency = 0;
+       }
+ 
+-      auto fecPercentage = config::stream.fec_percentage;
++      auto fecPercentage = config::stream.fec_percentage + fec_extra(session);
+ 
+       // Insert space for packet headers
+       auto blocksize = session->config.packetsize + MAX_RTP_HEADER_SIZE;

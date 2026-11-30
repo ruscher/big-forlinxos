@@ -16,7 +16,7 @@
 
 pkgname='sunshine'
 pkgver=2026.914.233613
-pkgrel=3.6
+pkgrel=3.7
 pkgdesc="Self-hosted game stream host for Moonlight"
 arch=('x86_64' 'aarch64')
 url=https://app.lizardbyte.dev/Sunshine
@@ -98,6 +98,7 @@ source=(
   'bigforlinx-keep-tv-audio.patch'
   'bigforlinx-kms-import-once.patch'
   'bigforlinx-kms-rgba-readback.patch'
+  'bigforlinx-adaptive-fec.patch'
 )
 sha256sums=(
   'SKIP'
@@ -110,6 +111,7 @@ sha256sums=(
   'efd2348168734873ac18e64facf0459d3d7ca690be1bb0cd5dffd7a43d14b30a'
   '2525a8874b4c080b17f178065a2c9691a6a41204ff9bd9e5080696b1252acbd8'
   '14c7001c0f8637a1a5051d29d2317152021bf0a39996e01850923d97c05a1e35'
+  '5357c8c1036267ac88f7113816e961f235344dd35f83621c61067d042eb2dcc1'
 )
 
 # Options Handling
@@ -181,6 +183,11 @@ prepare() {
     # red/blue on the CPU; BGRA sent Panfrost down a per-pixel conversion
     # path (stream 30 -> 60 FPS with a game running on the RK3576).
     patch -Np1 -i "${srcdir}/bigforlinx-kms-rgba-readback.patch"
+
+    # Big ForlinxOS: adaptive FEC - every lost-frame report from the client
+    # (IDR request, reference invalidation) adds parity for the next frames,
+    # fading back to the configured value while the network stays clean.
+    patch -Np1 -i "${srcdir}/bigforlinx-adaptive-fec.patch"
 }
 
 build() {
