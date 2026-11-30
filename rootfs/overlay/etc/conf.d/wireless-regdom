@@ -1,0 +1,3 @@
+# Wi-Fi country (regulatory domain), applied at boot by wireless-regdb's udev
+# rule. Settings > Network > Wi-Fi country changes it (wifi-country helper).
+WIRELESS_REGDOM="BR"

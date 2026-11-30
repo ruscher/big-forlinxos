@@ -1,0 +1,21 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Big ForlinxOS: set the Wi-Fi country (regulatory domain) now and at every
+# boot - which channels and power the Wi-Fi may use; without it 5 GHz access
+# points are not even seen. Run by Settings > Network through pkexec
+# (org.bigforlinx.wifi-country). /etc/conf.d/wireless-regdom is read at boot
+# by wireless-regdb's udev rule.
+set -euo pipefail
+code=${1:-}
+[[ $code =~ ^([A-Z]{2}|00)$ ]] || { echo "usage: wifi-country CC (ISO 3166, or 00 for world)" >&2; exit 2; }
+conf=/etc/conf.d/wireless-regdom
+tmp=$(mktemp "$conf.XXXXXX")
+trap 'rm -f "$tmp"' EXIT
+if [[ -f $conf ]]; then
+	grep -v '^WIRELESS_REGDOM=' "$conf" > "$tmp" || true
+fi
+printf 'WIRELESS_REGDOM="%s"\n' "$code" >> "$tmp"
+chmod 644 "$tmp"
+mv -f "$tmp" "$conf"
+trap - EXIT
+iw reg set "$code"

@@ -5,6 +5,10 @@ sudo
 polkit
 openssh
 networkmanager
+# Wi-Fi: the regulatory database (without it the radio stays in the world
+# domain: no 5 GHz access points) and iw (Settings > Network > Wi-Fi country)
+wireless-regdb
+iw
 nftables
 zram-generator
 dosfstools
