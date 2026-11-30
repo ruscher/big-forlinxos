@@ -11,13 +11,13 @@ Atualizado: 2026-11-30.
 | 3. Organização no dispositivo (`organizer.py`, `bigforlinx-game-library`) | ✅ backend + CLI + testes |
 | 4. Lixeira por jogo (listar, restaurar, apagar, esvaziar) | ✅ backend + testes |
 | 5. Interface no Modo Jogo (organizar, revisar, progresso, desfazer) | ✅ commits f3804be, 81828f3; validada no ambiente de teste; na TV real falta o teste completo pelo usuário (eu interferia com o uso da TV) |
-| 6. Smart Game Repair (diagnóstico de falha de execução) | ⏳ pendente |
-| 7. Página "Armazenamento e jogos" (dispositivos, lixeira, histórico) | ⏳ pendente |
-| 8. Modo desktop com o mesmo backend | ⏳ pendente |
-| 9. Medidas de desempenho na placa | ⏳ pendente |
-| A3 (importar usa o resultado aprovado, não uma busca nova) | ⏳ resolvido para a organização; o modo "atalhos/cópia" antigo ainda busca de novo |
-| A6 (lixeira por jogo) | ✅ no `organizer`; `importer.trash_damaged` antigo ainda separa arquivos |
-| A8 (diagnóstico de falha) | ⏳ etapa 6 |
+| 6. Smart Game Repair (diagnóstico de falha de execução) | ✅ aae191c — [08-SMART-GAME-REPAIR.md](08-SMART-GAME-REPAIR.md); falta ver na TV um jogo falhando de verdade |
+| 7. Página "Armazenamento e jogos" (dispositivos, lixeira, histórico) | ✅ 74f6839 (ejetar ainda não: precisa de ação privilegiada) |
+| 8. Modo desktop com o mesmo backend | ✅ 393e5b4 |
+| 9. Medidas de desempenho na placa | ✅ parcial: [15-BENCHMARKS.md](15-BENCHMARKS.md) |
+| A3 (importar usa o resultado aprovado, não uma busca nova) | ✅ organização e lixeira usam o plano; "atalhos" (não destrutivo) ainda busca de novo |
+| A6 (lixeira por jogo) | ✅ (o caminho antigo só sobra para dispositivo somente leitura) |
+| A8 (diagnóstico de falha) | ✅ etapa 6 |
 
 ## Execução real (SSD exFAT de 120 GB da placa, 2026-11-30)
 
@@ -51,8 +51,10 @@ Atualizado: 2026-11-30.
 
 ## Pendências registradas
 
-- Conjunto MAME descompactado (`ddragon/`): oferecer "compactar em .zip" como reparo.
-- Dolphin: `codehandler.bin` ausente (arquivos de sistema do núcleo) — diagnóstico do Smart Repair.
+- ✅ Conjunto MAME descompactado: "compactar em .zip" (d64c62a); `ddragon.zip` criado no SSD real.
+- ✅ Dolphin `codehandler.bin`: pacote `bigforlinx-dolphin-sys` instalado na placa + link automático.
+- Ejetar com segurança pela interface.
+- Cache incremental (SQLite) e grupos de duplicados no dispositivo inteiro.
 
 ## Limitações conhecidas
 
