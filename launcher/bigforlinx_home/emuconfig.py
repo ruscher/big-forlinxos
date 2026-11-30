@@ -16,12 +16,26 @@ from pathlib import Path
 
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
 PPSSPP_INI = CONFIG / "ppsspp" / "PSP" / "SYSTEM" / "ppsspp.ini"
+ARMSX2_INI = CONFIG / "PCSX2" / "PCSX2.ini"       # ARMSX2 keeps PCSX2's layout
+BIOS_DIR = Path.home() / "Jogos" / "bios"
+PS2_BIOS_SIZE = 4 * 1024 * 1024
 RUNTIME = Path(os.environ.get("XDG_RUNTIME_DIR") or "/tmp") / "bigforlinx"
 
 # emulator id -> (file, {section: {key: value}})
 SETTINGS: dict[str, tuple[Path, dict[str, dict[str, str]]]] = {
     # "Exit to menu" in the pause menu quits PPSSPP: back to the launcher
     "ppsspp": (PPSSPP_INI, {"General": {"PauseMenuExitsEmulator": "True"}}),
+    # ARMSX2 on the Mali-G52: Vulkan (PanVK; its OpenGL needs desktop GL 3.3),
+    # native resolution, the VU1 on its own thread (MTVU, 4 big cores), no
+    # BIOS animation, and the user's BIOS folder. The BIOS file is chosen at
+    # launch (prepare); EmuCore/GS Renderer 14 = Vulkan.
+    "armsx2": (ARMSX2_INI, {
+        "Folders": {"Bios": str(BIOS_DIR)},
+        "EmuCore": {"EnableFastBoot": "true"},
+        "EmuCore/Speedhacks": {"vuThread": "true"},
+        "EmuCore/GS": {"Renderer": "14", "upscale_multiplier": "1", "VsyncEnable": "0"},
+        "UI": {"ConfirmShutdown": "false"},
+    }),
 }
 
 
@@ -50,6 +64,19 @@ def set_ini(text: str, values: dict[str, dict[str, str]]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def ps2_bios(folder: Path | None = None) -> str:
+    """The user's PS2 BIOS file name in the BIOS folder ("" when none): a
+    4 MiB image, SCPH-named ones first (the project ships no BIOS)."""
+    folder = folder or BIOS_DIR
+    try:
+        found = [f for f in folder.iterdir() if f.is_file() and f.stat().st_size == PS2_BIOS_SIZE
+                 and f.suffix.lower() in (".bin", ".rom", "")]
+    except OSError:
+        return ""
+    found.sort(key=lambda f: (not f.name.lower().startswith("scph"), f.name.lower()))
+    return found[0].name if found else ""
+
+
 def prepare(emulator_id: str) -> None:
     """Apply the launcher's settings for this emulator (no error is fatal:
     the game starts anyway)."""
@@ -57,6 +84,8 @@ def prepare(emulator_id: str) -> None:
     if not entry:
         return
     path, values = entry
+    if emulator_id == "armsx2":
+        values = {**values, "Filenames": {"BIOS": ps2_bios()}}
     try:
         old = path.read_text(errors="replace") if path.is_file() else ""
         new = set_ini(old, values)

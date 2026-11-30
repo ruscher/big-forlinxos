@@ -50,8 +50,10 @@ Item {
         StatusChip {
             visible: settings.topLatency && streamStats.streaming
             icon: "chart"
-            label: streamStats.latency + " ms"
-            warn: streamStats.latency > 60
+            // a swinging round trip (the client on a weak Wi-Fi) says so:
+            // the stream stutters whatever this console does
+            label: streamStats.latency + " ms" + (streamStats.unstable ? " · " + qsTr("unstable network") : "")
+            warn: streamStats.latency > 60 || streamStats.unstable
         }
         StatusChip {
             visible: settings.topFps && streamStats.streaming

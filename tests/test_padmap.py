@@ -136,5 +136,20 @@ class Names(unittest.TestCase):
         self.assertEqual(display_names([real]), ["8BitDo Pro 2"])
 
 
+
+class WrongMode(unittest.TestCase):
+    def test_controller_in_a_vendor_mode_is_named(self):
+        import tempfile as _t
+
+        from bigforlinx_home.controllers import wrong_mode_controllers
+        with _t.TemporaryDirectory() as d:
+            for name, vid, pid in (("3-1.1", "3537", "2106"), ("3-1.3", "046d", "c534")):
+                dev = Path(d) / name
+                dev.mkdir()
+                (dev / "idVendor").write_text(vid + "\n")
+                (dev / "idProduct").write_text(pid + "\n")
+            self.assertEqual(wrong_mode_controllers(d), ["GameSir / Zikway"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -43,7 +43,11 @@ FocusScope {
                 out.push({kind: "reset", icon: "refresh", title: "    " + qsTr("Back to the default buttons"),
                           subtitle: "", value: "", data: d})
         }
-        if (controllers.devices.length === 0)
+        for (const w of controllers.wrongMode)
+            out.push({kind: "none", icon: "info", title: qsTr("%1 controller in a mode Linux cannot use").arg(w),
+                      subtitle: qsTr("Switch its mode: usually hold HOME with A, B, X or Y for a few seconds (see its manual) until it shows up here."),
+                      value: ""})
+        if (controllers.devices.length === 0 && controllers.wrongMode.length === 0)
             out.push({kind: "none", icon: "info", title: qsTr("No controller connected"),
                       subtitle: qsTr("Connect a controller by USB or Bluetooth."), value: ""})
         return out

@@ -43,5 +43,35 @@ class Ini(unittest.TestCase):
                 emuconfig.prepare("retroarch-core")          # nothing to do, no error
 
 
+class Ps2Bios(unittest.TestCase):
+    def test_only_a_4_mib_image_counts_scph_first(self):
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d)
+            self.assertEqual(emuconfig.ps2_bios(folder), "")
+            (folder / "readme.bin").write_bytes(b"x" * 100)                   # too small
+            (folder / "zzz.bin").write_bytes(b"\0" * emuconfig.PS2_BIOS_SIZE)
+            (folder / "SCPH-70012.BIN").write_bytes(b"\0" * emuconfig.PS2_BIOS_SIZE)
+            self.assertEqual(emuconfig.ps2_bios(folder), "SCPH-70012.BIN")
+
+    def test_armsx2_needs_the_bios(self):
+        from bigforlinx_home import systems
+        armsx2 = next(e for e in systems.BY_ID["ps2"].emulators if e.id == "armsx2")
+        self.assertEqual(dict(armsx2.env)["PAN_I_WANT_A_BROKEN_VULKAN_DRIVER"], "1")
+        with mock.patch.object(emuconfig, "ps2_bios", return_value=""):
+            self.assertFalse(armsx2.available())
+        self.assertEqual(systems.BY_ID["ps2"].emulators[0].id, "play")     # default until measured
+
+    def test_armsx2_ini_gets_the_bios_and_vulkan(self):
+        with tempfile.TemporaryDirectory() as d:
+            ini = Path(d) / "PCSX2.ini"
+            with mock.patch.dict(emuconfig.SETTINGS, {"armsx2": (ini, emuconfig.SETTINGS["armsx2"][1])}), \
+                    mock.patch.object(emuconfig, "ps2_bios", return_value="SCPH-70012.BIN"):
+                emuconfig.prepare("armsx2")
+            text = ini.read_text()
+            self.assertIn("[Filenames]\nBIOS = SCPH-70012.BIN", text)
+            self.assertIn("Renderer = 14", text)
+            self.assertIn("vuThread = true", text)
+
+
 if __name__ == "__main__":
     unittest.main()

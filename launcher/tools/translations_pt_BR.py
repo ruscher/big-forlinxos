@@ -5,6 +5,9 @@ Applied to the Qt .ts file by tools/i18n.py. The slogan stays in English on
 purpose (brand line).
 """
 PT_BR = {
+    'unstable network': 'rede instável',
+    '%1 controller in a mode Linux cannot use': 'Controle %1 num modo que o Linux não usa',
+    'Switch its mode: usually hold HOME with A, B, X or Y for a few seconds (see its manual) until it shows up here.': 'Troque o modo: em geral segurando HOME com A, B, X ou Y por alguns segundos (veja o manual) até ele aparecer aqui.',
     'Could not change the Wi-Fi: %1': 'Não foi possível mudar o Wi-Fi: %1',
     'Type the network name': 'Digite o nome da rede',
     'WEP networks are not supported (insecure since 2004): switch the router to WPA2 or WPA3': 'Redes WEP não são suportadas (inseguras desde 2004): mude o roteador para WPA2 ou WPA3',
