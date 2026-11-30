@@ -115,3 +115,34 @@ class RetroArchPlayer1(unittest.TestCase):
         c = self.cfg("", "", [])
         self.assertEqual(c["input_player1_device_reservation_type"], "0")
         self.assertEqual(c["input_player1_reserved_device"], "")
+
+
+class PpssppAnyPad(unittest.TestCase):
+    def test_pad0_entries_reach_every_pad_and_user_choices_stay(self):
+        text = "﻿[ControlMapping]\nCross = 1-54,10-189\nCircle = 1-52,10-96\nPause = 1-111,10-109:10-104\n"
+        out = emuconfig.ppsspp_any_pad(text)
+        self.assertTrue(out.startswith("﻿[ControlMapping]\n"))
+        lines = dict(l.split(" = ") for l in out.splitlines()[1:])
+        self.assertEqual(lines["Cross"].split(","), ["1-54"] + [f"{p}-189" for p in range(10, 16)])
+        self.assertIn("13-96", lines["Circle"].split(","))                # remapped by the user: kept
+        self.assertIn("15-109:15-104", lines["Pause"].split(","))         # a combo, copied whole
+        self.assertEqual(emuconfig.ppsspp_any_pad(out), out)              # idempotent
+
+    def test_only_the_mapping_section_and_pad0_are_touched(self):
+        text = "[ControlMapping]\nTilt = 20-5\nUp = 1-19\n[Other]\nX = 10-1\n"
+        self.assertEqual(emuconfig.ppsspp_any_pad(text), text)
+
+    def test_first_run_gets_ppsspp_defaults_for_every_pad(self):
+        out = emuconfig.ppsspp_any_pad("")
+        self.assertIn("Start = 1-62,10-197,11-197,12-197,13-197,14-197,15-197\n", out)
+
+    def test_prepare_writes_controls_ini(self):
+        with tempfile.TemporaryDirectory() as d:
+            ini = Path(d) / "ppsspp.ini"
+            controls = Path(d) / "controls.ini"
+            controls.write_text("[ControlMapping]\nCross = 1-54,10-189\n")
+            with mock.patch.object(emuconfig, "PPSSPP_CONTROLS", controls), \
+                 mock.patch.dict(emuconfig.SETTINGS, {"ppsspp": (ini, {"General": {"PauseMenuExitsEmulator": "True"}})}):
+                emuconfig.prepare("ppsspp")
+            self.assertIn("11-189", controls.read_text())
+            self.assertIn("PauseMenuExitsEmulator = True", ini.read_text())

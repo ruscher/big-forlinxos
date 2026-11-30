@@ -16,6 +16,7 @@ from pathlib import Path
 
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
 PPSSPP_INI = CONFIG / "ppsspp" / "PSP" / "SYSTEM" / "ppsspp.ini"
+PPSSPP_CONTROLS = PPSSPP_INI.with_name("controls.ini")
 ARMSX2_INI = CONFIG / "ARMSX2" / "inis" / "PCSX2.ini"   # its own folder, PCSX2's file
 BIOS_DIR = Path.home() / "Jogos" / "bios"
 PS2_BIOS_SIZE = 4 * 1024 * 1024
@@ -95,6 +96,79 @@ def ps2_bios(folder: Path | None = None) -> str:
     return found[0].name if found else ""
 
 
+# PPSSPP's own defaults (keyboard = 1-, first pad = 10-), for a first run
+PPSSPP_DEFAULT_CONTROLS = """[ControlMapping]
+Up = 1-19,10-19
+Down = 1-20,10-20
+Left = 1-21,10-21
+Right = 1-22,10-22
+Circle = 1-52,10-190
+Cross = 1-54,10-189
+Square = 1-29,10-191
+Triangle = 1-47,10-188
+Start = 1-62,10-197
+Select = 1-66,10-196
+L = 1-45,10-194
+R = 1-51,10-195
+An.Up = 1-37,10-4003
+An.Down = 1-39,10-4002
+An.Left = 1-38,10-4001
+An.Right = 1-40,10-4000
+Analog limiter = 1-60
+RapidFire = 1-59
+Fast-forward = 1-61
+Pause = 1-111,10-109,10-104,10-4034
+Pause (no menu) = 1-138
+SpeedToggle = 1-68
+Analog speed = 10-4036
+Rewind = 1-67
+Toggle Debugger = 1-142
+"""
+PPSSPP_PAD0, PPSSPP_PADS = 10, 6      # DEVICE_ID_PAD_0 (Common/Input/InputState.h); pads mirrored
+
+
+def ppsspp_any_pad(text: str) -> str:
+    """Every controller plays the PSP, not only the first one SDL opened.
+
+    PPSSPP keys a mapping to one pad ("10-189" = pad 0, button A): with
+    Sunshine keeping the virtual pad of a client that left, an Xbox or phone
+    streaming the board was pad 1 and its buttons did nothing in the game
+    (the menus answer any pad). The PSP has a single player, so each pad-0
+    entry, the user's own included, is copied to pads 1-5; combos
+    ("10-189:10-190") are copied whole."""
+    text = text or PPSSPP_DEFAULT_CONTROLS
+    out, section = [], ""
+    for line in text.splitlines(keepends=True):
+        stripped = line.strip().lstrip("\ufeff")
+        if stripped.startswith("["):
+            section = stripped
+        elif section == "[ControlMapping]" and "=" in line:
+            key, _, value = line.partition("=")
+            entries = [e.strip() for e in value.strip().split(",") if e.strip()]
+            prefix = f"{PPSSPP_PAD0}-"
+            for e in list(entries):
+                parts = e.split(":")
+                if all(part.startswith(prefix) for part in parts):
+                    for pad in range(PPSSPP_PAD0 + 1, PPSSPP_PAD0 + PPSSPP_PADS):
+                        copy = ":".join(f"{pad}-" + part[len(prefix):] for part in parts)
+                        if copy not in entries:
+                            entries.append(copy)
+            newline = "\n" if line.endswith("\n") else ""
+            line = f"{key.rstrip()} = {','.join(entries)}{newline}"
+        out.append(line)
+    return "".join(out)
+
+
+def _write_if_changed(path: Path, old: str, new: str) -> None:
+    if new == old:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".bf.")
+    with os.fdopen(fd, "w") as fh:
+        fh.write(new)
+    os.replace(tmp, path)
+
+
 def prepare(emulator_id: str) -> None:
     """Apply the launcher's settings for this emulator (no error is fatal:
     the game starts anyway)."""
@@ -106,14 +180,11 @@ def prepare(emulator_id: str) -> None:
         values = {**values, "Filenames": {"BIOS": ps2_bios()}, "Pad1": pad_bindings(0), "Pad2": pad_bindings(1)}
     try:
         old = path.read_text(errors="replace") if path.is_file() else ""
-        new = set_ini(old, values)
-        if new == old:
-            return
-        path.parent.mkdir(parents=True, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".bf.")
-        with os.fdopen(fd, "w") as fh:
-            fh.write(new)
-        os.replace(tmp, path)
+        _write_if_changed(path, old, set_ini(old, values))
+        if emulator_id == "ppsspp":
+            controls = PPSSPP_CONTROLS
+            old = controls.read_text(errors="replace") if controls.is_file() else ""
+            _write_if_changed(controls, old, ppsspp_any_pad(old))
     except OSError as e:
         print(f"[emuconfig] {emulator_id}: {e}", flush=True)
 
