@@ -1088,87 +1088,87 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
 <context>
     <name>Home</name>
     <message>
-        <location filename="../app.py" line="194" />
+        <location filename="../app.py" line="205" />
         <source>Added to favorites</source>
         <translation>Adicionado aos favoritos</translation>
     </message>
     <message>
-        <location filename="../app.py" line="195" />
+        <location filename="../app.py" line="206" />
         <source>Removed from favorites</source>
         <translation>Removido dos favoritos</translation>
     </message>
     <message>
-        <location filename="../app.py" line="210" />
+        <location filename="../app.py" line="221" />
         <source>%1 is on a storage device that is not connected</source>
         <translation>%1 está em um dispositivo de armazenamento que não está conectado</translation>
     </message>
     <message>
-        <location filename="../app.py" line="217" />
+        <location filename="../app.py" line="228" />
         <source>No emulator installed for %1. Install: %2</source>
         <translation>Nenhum emulador instalado para %1. Instale: %2</translation>
     </message>
     <message>
-        <location filename="../app.py" line="223" />
+        <location filename="../app.py" line="234" />
         <source>Emulator files are missing</source>
         <translation>Arquivos do emulador ausentes</translation>
     </message>
     <message>
-        <location filename="../app.py" line="311" />
+        <location filename="../app.py" line="322" />
         <source>Not installed. Package: %1</source>
         <translation>Não instalado. Pacote: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="325" />
+        <location filename="../app.py" line="336" />
         <source>Desktop mode is not installed. Profile: desktop (Xorg + Window Maker)</source>
         <translation>O modo Desktop não está instalado. Perfil: desktop (Xorg + Window Maker)</translation>
     </message>
     <message>
-        <location filename="../app.py" line="382" />
+        <location filename="../app.py" line="394" />
         <source>%1 closed unexpectedly (code %2)</source>
         <translation>%1 fechou inesperadamente (código %2)</translation>
     </message>
     <message>
-        <location filename="../app.py" line="420" />
+        <location filename="../app.py" line="432" />
         <source>Install: %1</source>
         <translation>Instale: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="429" />
+        <location filename="../app.py" line="441" />
         <source>Trying %1</source>
         <translation>Testando %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="433" />
+        <location filename="../app.py" line="445" />
         <source>Hidden from the library: %1</source>
         <translation>Oculto da biblioteca: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="438" />
+        <location filename="../app.py" line="450" />
         <source>Moved to the trash: %1</source>
         <translation>Movido para a lixeira: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="439" />
+        <location filename="../app.py" line="451" />
         <source>Deleted: %1</source>
         <translation>Excluído: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="450" />
+        <location filename="../app.py" line="462" />
         <source>Another application is already running</source>
         <translation>Outro aplicativo já está em execução</translation>
     </message>
     <message>
-        <location filename="../app.py" line="451" />
+        <location filename="../app.py" line="463" />
         <source>Program not installed</source>
         <translation>Programa não instalado</translation>
     </message>
     <message>
-        <location filename="../app.py" line="452" />
+        <location filename="../app.py" line="464" />
         <source>Could not start the program</source>
         <translation>Não foi possível iniciar o programa</translation>
     </message>
     <message>
-        <location filename="../app.py" line="477" />
+        <location filename="../app.py" line="489" />
         <source>The game's files were not found</source>
         <translation>Os arquivos do jogo não foram encontrados</translation>
     </message>
@@ -2488,7 +2488,7 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="10" />
-        <location filename="../qml/pages/SettingsPage.qml" line="63" />
+        <location filename="../qml/pages/SettingsPage.qml" line="64" />
         <source>Change</source>
         <translation>Alterar</translation>
     </message>
@@ -2523,139 +2523,151 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
         <translation>Alto contraste</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="51" />
+        <location filename="../qml/pages/SettingsPage.qml" line="52" />
         <source>Theme</source>
         <translation>Tema</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="52" />
+        <location filename="../qml/pages/SettingsPage.qml" line="53" />
         <source>Interface size</source>
         <translation>Tamanho da interface</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="53" />
+        <location filename="../qml/pages/SettingsPage.qml" line="54" />
         <source>Animations</source>
         <translation>Animações</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="53" />
         <location filename="../qml/pages/SettingsPage.qml" line="54" />
-        <location filename="../qml/pages/SettingsPage.qml" line="56" />
+        <location filename="../qml/pages/SettingsPage.qml" line="55" />
         <location filename="../qml/pages/SettingsPage.qml" line="57" />
         <location filename="../qml/pages/SettingsPage.qml" line="58" />
         <location filename="../qml/pages/SettingsPage.qml" line="59" />
-        <location filename="../qml/pages/SettingsPage.qml" line="61" />
+        <location filename="../qml/pages/SettingsPage.qml" line="60" />
+        <location filename="../qml/pages/SettingsPage.qml" line="62" />
+        <location filename="../qml/pages/SettingsPage.qml" line="66" />
         <source>On</source>
         <translation>Ligado</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="53" />
         <location filename="../qml/pages/SettingsPage.qml" line="54" />
-        <location filename="../qml/pages/SettingsPage.qml" line="56" />
+        <location filename="../qml/pages/SettingsPage.qml" line="55" />
         <location filename="../qml/pages/SettingsPage.qml" line="57" />
         <location filename="../qml/pages/SettingsPage.qml" line="58" />
         <location filename="../qml/pages/SettingsPage.qml" line="59" />
-        <location filename="../qml/pages/SettingsPage.qml" line="61" />
+        <location filename="../qml/pages/SettingsPage.qml" line="60" />
+        <location filename="../qml/pages/SettingsPage.qml" line="62" />
+        <location filename="../qml/pages/SettingsPage.qml" line="66" />
         <source>Off</source>
         <translation>Desligado</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="54" />
+        <location filename="../qml/pages/SettingsPage.qml" line="55" />
         <source>Interface sounds</source>
         <translation>Sons da interface</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="55" />
+        <location filename="../qml/pages/SettingsPage.qml" line="56" />
         <source>Date and time</source>
         <translation>Data e hora</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="57" />
+        <location filename="../qml/pages/SettingsPage.qml" line="58" />
         <source>Top bar: devices watching</source>
         <translation>Barra superior: dispositivos assistindo</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="58" />
+        <location filename="../qml/pages/SettingsPage.qml" line="59" />
         <source>Top bar: stream latency</source>
         <translation>Barra superior: latência da transmissão</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="59" />
+        <location filename="../qml/pages/SettingsPage.qml" line="60" />
         <source>Top bar: stream FPS</source>
         <translation>Barra superior: FPS da transmissão</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="60" />
+        <location filename="../qml/pages/SettingsPage.qml" line="61" />
         <source>MangoHud in games (FPS, CPU, GPU)</source>
         <translation>MangoHud nos jogos (FPS, CPU, GPU)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="61" />
+        <location filename="../qml/pages/SettingsPage.qml" line="62" />
         <source>Not installed</source>
         <translation>Não instalado</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="93" />
+        <location filename="../qml/pages/SettingsPage.qml" line="66" />
+        <source>Game covers from the internet</source>
+        <translation>Capas dos jogos pela internet</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="95" />
         <source>Internet time, time zone, clock format</source>
         <translation>Hora pela internet, fuso horário, formato do relógio</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="56" />
+        <location filename="../qml/pages/SettingsPage.qml" line="96" />
+        <source>Box art from libretro-thumbnails (sends the game names)</source>
+        <translation>Capas do libretro-thumbnails (envia os nomes dos jogos)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="57" />
         <source>Welcome screen</source>
         <translation>Tela de boas-vindas</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="62" />
+        <location filename="../qml/pages/SettingsPage.qml" line="63" />
         <source>Start in</source>
         <translation>Iniciar em</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="62" />
+        <location filename="../qml/pages/SettingsPage.qml" line="63" />
         <source>Game mode</source>
         <translation>Modo Jogo</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="62" />
+        <location filename="../qml/pages/SettingsPage.qml" line="63" />
         <source>Desktop</source>
         <translation>Desktop</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="63" />
+        <location filename="../qml/pages/SettingsPage.qml" line="64" />
         <source>Administrator password</source>
         <translation>Senha do administrador</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="64" />
+        <location filename="../qml/pages/SettingsPage.qml" line="65" />
         <source>Storage and games</source>
         <translation>Armazenamento e jogos</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="65" />
+        <location filename="../qml/pages/SettingsPage.qml" line="67" />
         <source>Rescan game library</source>
         <translation>Reescanear biblioteca de jogos</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="66" />
+        <location filename="../qml/pages/SettingsPage.qml" line="68" />
         <source>BIOS files</source>
         <translation>Arquivos de BIOS</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="67" />
+        <location filename="../qml/pages/SettingsPage.qml" line="69" />
         <source>About Big ForlinxOS</source>
         <translation>Sobre o Big ForlinxOS</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="90" />
+        <location filename="../qml/pages/SettingsPage.qml" line="92" />
         <source>Place your own BIOS files in %1/bios</source>
         <translation>Coloque seus próprios arquivos de BIOS em %1/bios</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="91" />
+        <location filename="../qml/pages/SettingsPage.qml" line="93" />
         <source>Small hardware. Big possibilities.</source>
         <translation>Small hardware. Big possibilities.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="92" />
+        <location filename="../qml/pages/SettingsPage.qml" line="94" />
         <source>Devices, trash, organisation history, hidden games</source>
         <translation>Dispositivos, lixeira, histórico de organização, jogos ocultos</translation>
     </message>

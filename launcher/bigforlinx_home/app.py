@@ -26,7 +26,7 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QGuiApplication, QKeyEvent
 from PySide6.QtQml import QQmlApplicationEngine
 
-from . import __version__, library, organizer, reasons, remote, repair, systems
+from . import __version__, covers, library, organizer, reasons, remote, repair, systems
 from .datetime_settings import DateTimeSettings
 from .firstrun import FirstRun
 from .gamepad import GamepadInput
@@ -82,6 +82,15 @@ class Home(QObject):
         self._hosts: list[dict] = []
         self._game_started = 0.0
         self._game_emulator = ""               # the emulator the running game was started with
+        # box art from the internet for games without a cover of their own
+        self.covers = covers.CoverFetcher(self)
+        online = lambda: bool(settings.get("onlineCovers")) and not os.environ.get("BIGFORLINX_SCREENSHOT")
+        self.covers.set_enabled(online())
+        settings.changed.connect(lambda: self.covers.set_enabled(online()))
+        self._covers_later = QTimer(self, singleShot=True, interval=1500)   # one refresh per batch
+        self._covers_later.timeout.connect(self.libraryChanged)
+        # emitted on the download thread: queued, so the timer starts on this one
+        self.covers.coverReady.connect(self._on_cover_ready, Qt.QueuedConnection)
         runner.finished.connect(self._on_app_finished)
         runner.failed.connect(self._on_app_failed)
         runner.runningChanged.connect(self._on_running_changed)
@@ -126,11 +135,18 @@ class Home(QObject):
         return self.runner.running
 
     # -- library -------------------------------------------------------------
+    @Slot(str)
+    def _on_cover_ready(self, _path: str) -> None:
+        self._covers_later.start()
+
     @Slot()
     def rescan(self) -> None:
         n = self.lib.scan()
         print(f"[library] {n} games in {library.GAMES_DIR}", flush=True)
         self.libraryChanged.emit()
+        for g in self.lib.visible():
+            if not library.cover_art(Path(g.path), g.platform):
+                self.covers.want(g.path, g.platform, Path(g.path).stem, g.title)
 
     def _game_dict(self, g: library.Game, emu_cache: dict | None = None) -> dict:
         plat = systems.BY_ID.get(g.platform)
@@ -145,7 +161,7 @@ class Home(QObject):
                 "playSeconds": int(g.play_seconds), "lastPlayed": g.last_played,
                 "playCount": g.play_count, "size": g.size,
                 "emulator": emus[0].name if emus else "",
-                "art": library.cover_art(Path(g.path)),
+                "art": library.cover_art(Path(g.path), g.platform),
                 # Smart Game Repair: "" fine; otherwise why it did not start last time
                 "problem": g.problem, "problemText": reasons.repair_text(g.problem) if g.problem else "",
                 "untested": not g.worked}
@@ -366,6 +382,7 @@ class Home(QObject):
     # -- runner callbacks ------------------------------------------------------
     def _on_running_changed(self) -> None:
         self.pad.game_running = self.runner.running
+        self.covers.set_paused(self.runner.running)    # never download during a game
         self.gameRunningChanged.emit()
 
     def _on_app_finished(self, label: str, code: int, secs: float) -> None:

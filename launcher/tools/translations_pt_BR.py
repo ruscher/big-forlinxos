@@ -5,6 +5,8 @@ Applied to the Qt .ts file by tools/i18n.py. The slogan stays in English on
 purpose (brand line).
 """
 PT_BR = {
+    'Game covers from the internet': 'Capas dos jogos pela internet',
+    'Box art from libretro-thumbnails (sends the game names)': 'Capas do libretro-thumbnails (envia os nomes dos jogos)',
     'Top bar: devices watching': 'Barra superior: dispositivos assistindo',
     'Top bar: stream latency': 'Barra superior: latência da transmissão',
     'Top bar: stream FPS': 'Barra superior: FPS da transmissão',

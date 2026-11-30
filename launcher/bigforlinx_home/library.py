@@ -225,7 +225,7 @@ class Library:
 ART_EXTS = (".png", ".jpg", ".jpeg", ".webp")
 
 
-def cover_art(rom: Path) -> str:
+def cover_art(rom: Path, platform: str = "") -> str:
     """The user's own cover for a game, as a file URL ("" when there is none):
     an image named like the game next to it (Game.png beside Game.sfc), or in
     a covers/ folder there. Nothing is downloaded; no art is shipped."""
@@ -238,6 +238,12 @@ def cover_art(rom: Path) -> str:
                 p = folder / (stem + ext)
                 if p.is_file():
                     return p.resolve().as_uri()
+    if platform:                               # downloaded box art (covers.py)
+        from .covers import cached_cover
+        for stem in stems:
+            c = cached_cover(platform, stem)
+            if c:
+                return c.as_uri()
     return ""
 
 

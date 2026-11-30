@@ -37,6 +37,7 @@ FocusScope {
         case "topLatency": settings.set("topLatency", !settings.topLatency); break
         case "topFps": settings.set("topFps", !settings.topFps); break
         case "mangohud": if (home.mangohudAvailable) settings.set("mangohud", !settings.mangohud); break
+        case "covers": settings.set("onlineCovers", !settings.onlineCovers); break
         case "session":
             if (settings.defaultSession === "gaming" && !home.desktopAvailable) {
                 home.switchSession("desktop")   // only explains that it is not installed
@@ -62,6 +63,7 @@ FocusScope {
         {id: "session", icon: "desktop", title: qsTr("Start in"), value: settings.defaultSession === "gaming" ? qsTr("Game mode") : qsTr("Desktop")},
         {id: "password", icon: "lock", title: qsTr("Administrator password"), value: qsTr("Change")},
         {id: "storage", icon: "folder", title: qsTr("Storage and games"), value: storage.devices.length + ""},
+        {id: "covers", icon: "games", title: qsTr("Game covers from the internet"), value: settings.onlineCovers ? qsTr("On") : qsTr("Off")},
         {id: "rescan", icon: "refresh", title: qsTr("Rescan game library"), value: home.gameCount + ""},
         {id: "bios", icon: "lock", title: qsTr("BIOS files"), value: biosSummary()},
         {id: "about", icon: "info", title: qsTr("About Big ForlinxOS"), value: home.version}
@@ -90,7 +92,8 @@ FocusScope {
             subtitle: modelData.id === "bios" ? qsTr("Place your own BIOS files in %1/bios").arg(home.gamesDir) :
                       (modelData.id === "about" ? qsTr("Small hardware. Big possibilities.")
                        : modelData.id === "storage" ? qsTr("Devices, trash, organisation history, hidden games")
-                       : modelData.id === "datetime" ? qsTr("Internet time, time zone, clock format") : "")
+                       : modelData.id === "datetime" ? qsTr("Internet time, time zone, clock format")
+                       : modelData.id === "covers" ? qsTr("Box art from libretro-thumbnails (sends the game names)") : "")
             onActivated: {
                 if (modelData.id === "rescan") home.rescan()
                 else if (modelData.id === "about" || modelData.id === "bios") win.open("SystemPage")

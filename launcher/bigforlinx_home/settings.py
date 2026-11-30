@@ -26,6 +26,7 @@ DEFAULTS = {
     "topLatency": True,         # top bar: round trip to the device watching
     "topFps": True,             # top bar: frames per second of the stream
     "mangohud": False,          # MangoHud overlay in games (when installed)
+    "onlineCovers": True,       # game covers from libretro-thumbnails
 }
 
 THEMES = ("dark", "light", "gamer", "retro", "contrast")
@@ -119,3 +120,7 @@ class Settings(QObject):
     @Property(bool, notify=changed)
     def mangohud(self) -> bool:
         return bool(self.get("mangohud"))
+
+    @Property(bool, notify=changed)
+    def onlineCovers(self) -> bool:
+        return bool(self.get("onlineCovers"))
