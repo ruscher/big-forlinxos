@@ -239,3 +239,19 @@ Resultado no SSD: 14 jogos na biblioteca, organizados em `Jogos/<console>/`.
 Shenmue foi convertido de 3 × `.7z` (cue/bin) para 3 CHDs verificados
 (3,6 → 1,2 GB) com `.m3u`. Sistemas sem emulador viável nesta placa (PS3,
 Xbox, Switch) ficaram em `Outros sistemas (não rodam na placa)/`, fora da busca.
+
+## 30/11/2026 — 0.2.0: interface nova, controles universais, estabilidade
+
+| Entrega | Evidência |
+|---|---|
+| Cards expansíveis na linguagem do papel de parede (shader único, reflexo na borda), ícones Phosphor | capturas na placa (`docs/img/home-pt_BR.jpg`) |
+| Capas automáticas (libretro-thumbnails), também em "Continue jogando" | 32 capas baixadas na placa; `tests/test_covers.py` |
+| *Configurações › Controles*: teste ao vivo, assistente de 21 etapas, Xbox 360 virtual para todos os emuladores (`bigforlinx-padmap`) | ponta a ponta com controles sintéticos na placa; `tests/test_padmap.py` |
+| Controle de quem joga por streaming: perfil próprio do Sunshine (15 botões) e jogador 1 = quem abriu o jogo | log do RetroArch: "Remote player (Xbox 360 layout) conectado na porta 1" |
+| Controles USB genéricos (`BTN_TRIGGER…`) navegam e aparecem em Controles | "Controle conectado: USB Gamepad" na placa |
+| Sair do jogo volta ao sistema (RetroArch e PPSSPP) | `quit_on_close_content`, `PauseMenuExitsEmulator` |
+| Compartilhamento lembrado após reiniciar | voltou sozinho após reinício da placa |
+| `vm.min_free_kbytes` 64 MiB após 3 travamentos com reinício pelo watchdog | prova pendente: T42 do [planejamento](PLANEJAMENTO-ESTRATEGICO.md) |
+| PS2 medido: Black a 8,4 FPS no Play! (1 núcleo a 98 %) | [25](25-COMPATIBILITY-MATRIX.md); ARMSX2 a testar (T43) |
+| TV por Wi-Fi: rádio mudo ~260 ms a cada ~500 ms | `ping -D -i 0.01`; recomendação: cabo |
+| Pacote `bigforlinx-home` 0.2.0 e PKGBUILD do MangoHud | build do MangoHud pendente (T44) |

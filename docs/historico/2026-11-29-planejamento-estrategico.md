@@ -1,7 +1,7 @@
 # Planejamento estratégico — Big ForlinxOS
 
 **Data da auditoria:** 29/11/2026 · **Commit auditado:** `e8ac2da` · **Hardware:** OK3576-C (placa em 192.168.0.155, kernel 7.3.6, imagem de desenvolvimento)
-**Substitui:** [historico/2026-11-28-planejamento-sistema-de-fabrica.md](historico/2026-11-28-planejamento-sistema-de-fabrica.md) (auditoria do Buildroot de fábrica, antes do Big ForlinxOS existir).
+**Substitui:** [2026-11-28-planejamento-sistema-de-fabrica.md](2026-11-28-planejamento-sistema-de-fabrica.md) (auditoria do Buildroot de fábrica, antes do Big ForlinxOS existir).
 
 Convenção usada em todo o documento: **[F]** fato verificado (comando, medição ou leitura de código citados), **[H]** hipótese a confirmar, **[O]** opinião/recomendação.
 
@@ -24,7 +24,7 @@ O que impede o projeto de virar produto **não é falta de recursos, é falta de
 
 ## 2. Objetivos do projeto (como declarados)
 
-Console de mesa aberto para a OK3576-C: modo Jogo 100 % por controle, emulação local, Remote Play do PC pela VPU, mídia acelerada e desktop leve, sobre Arch Linux ARM e kernel mainline, sem patches de kernel próprios ([00-MASTER-PLAN](00-MASTER-PLAN.md)).
+Console de mesa aberto para a OK3576-C: modo Jogo 100 % por controle, emulação local, Remote Play do PC pela VPU, mídia acelerada e desktop leve, sobre Arch Linux ARM e kernel mainline, sem patches de kernel próprios ([00-MASTER-PLAN](../00-MASTER-PLAN.md)).
 
 ## 3. Metodologia
 
@@ -33,7 +33,7 @@ Console de mesa aberto para a OK3576-C: modo Jogo 100 % por controle, emulação
 | Repositório | leitura de `docs/` (14 documentos), `build/`, `rootfs/overlay/`, `packages/`, `launcher/` (3 721 linhas Python, 3 596 QML), CI; `git log` (38 commits), branches e remoto |
 | Ferramentas | `ruff`, `shellcheck`, `qmllint` (Qt 6.12), `coverage` + `pytest` (41 testes), mesma seleção de arquivos da CI |
 | Placa (ao vivo) | portas abertas, `nft list ruleset`, `sshd -T`, `sudo -l`, unidades com falha, erros do journal, RTC, atualizações, disco, partições, estado do boot |
-| Medições desta sessão | FPS/tempo de quadro da interface antes/depois ([ux/20-BENCHMARKS](ux/20-BENCHMARKS.md)), memória de jogos, testes de cada jogo do SSD do usuário |
+| Medições desta sessão | FPS/tempo de quadro da interface antes/depois ([ux/20-BENCHMARKS](../ux/20-BENCHMARKS.md)), memória de jogos, testes de cada jogo do SSD do usuário |
 | Pesquisa externa | suporte ao RK3576 em Batocera e Armbian (fontes na seção 12) |
 
 **Limitações:** sem acesso ao GitHub (gh não autenticado; não há issues/PRs a ler); sem teste de longa duração nem de carga térmica; sem segundo monitor/TV para o problema do EDID; modo Jogo (cage) não medido nesta auditoria — as medições de interface foram feitas no Xorg em tela cheia.
@@ -44,7 +44,7 @@ Console de mesa aberto para a OK3576-C: modo Jogo 100 % por controle, emulação
 
 ### 4.1 Pontos fortes [F]
 
-- **Boot e recuperação** de nível profissional: U-Boot mainline encadeado, trial/fallback escrito, pendrive de resgate, restauração de GPT por MaskROM, backup verificado por SHA-256 nos dois lados ([02](02-BACKUP-RECOVERY.md)).
+- **Boot e recuperação** de nível profissional: U-Boot mainline encadeado, trial/fallback escrito, pendrive de resgate, restauração de GPT por MaskROM, backup verificado por SHA-256 nos dois lados ([02](../02-BACKUP-RECOVERY.md)).
 - **Aceleração real**: Panfrost (glmark2 726), HEVC 1080p60 pela VPU no Remote Play, HDMI resolvido (VOP herdado do U-Boot), 7,3 s de boot.
 - **Segurança de base correta e verificada na placa**: SSH só por chave (`sshd -T`: `PasswordAuthentication no`, `AuthenticationMethods publickey`, `MaxAuthTries 3`), root bloqueado, nftables default-drop carregado (só 22/tcp, 5353/udp, 546/udp, ICMP), assistente de primeiro uso sem senha padrão, mídia montada `nosuid,nodev,noexec`.
 - **Honestidade técnica**: a documentação separa medido de esperado; a interface diz por que um jogo não roda.
@@ -71,9 +71,9 @@ Console de mesa aberto para a OK3576-C: modo Jogo 100 % por controle, emulação
 | ID | Problema | Evidência | Gravidade |
 |---|---|---|---|
 | B1 | Dois dispositivos com o mesmo rótulo são montados no **mesmo diretório**: o segundo encobre o primeiro e os links da biblioteca passam a apontar para o disco errado | `media-mount`: ponto = rótulo; sem verificação de ponto ocupado | P1 |
-| B2 | O Play! (PS2) não encerra com o `QUIT` do RetroArch; o runner precisa de SIGKILL (~8 s), sem salvar o cartão de memória de forma limpa | [ux/20-BENCHMARKS](ux/20-BENCHMARKS.md) | P2 |
+| B2 | O Play! (PS2) não encerra com o `QUIT` do RetroArch; o runner precisa de SIGKILL (~8 s), sem salvar o cartão de memória de forma limpa | [ux/20-BENCHMARKS](../ux/20-BENCHMARKS.md) | P2 |
 | B3 | `gaming.log` sobrescrito a cada sessão: o log do travamento anterior se perde | `bigforlinx-session` (`>"$logdir/gaming.log"`) | P2 |
-| B4 | Picos isolados de 60–100 ms na interface (criação de páginas, troca de console) | [ux/20-BENCHMARKS](ux/20-BENCHMARKS.md) | P2 |
+| B4 | Picos isolados de 60–100 ms na interface (criação de páginas, troca de console) | [ux/20-BENCHMARKS](../ux/20-BENCHMARKS.md) | P2 |
 | B5 | 17 erros `dwhdmiqp i2c read error` por boot (EDID pelo DDC) | journal; pendência antiga | P2 |
 | B6 | Erros repetidos do slot SD (hardware defeituoso nesta unidade) poluem o journal | `mmc1: Timeout sending command` ×8 | P3 |
 | B7 | `nftables.service` aparece "inactive (dead)" embora as regras estejam carregadas: confunde diagnóstico | `systemctl status nftables` | P4 |
@@ -191,19 +191,19 @@ Legenda: ✅ concluída e validada · 🟢 implementada, falta validar · 🟡 p
 | Backup e recuperação (MaskROM, GPT, pendrive) | ✅ | testado no incidente de 29/11 |
 | DTB mainline + boot encadeado | ✅ | boot 7,3 s, 13 boots registrados |
 | Trial/fallback de kernel | ✅ | provado no hardware: fallback automático, confirmação e 20/20 boots (T03); limite: travamento antes do systemd (T03b) |
-| Panfrost / VPU / HDMI | ✅ | medidos ([06](06-GPU-VPU-NPU.md)) |
+| Panfrost / VPU / HDMI | ✅ | medidos ([06](../06-GPU-VPU-NPU.md)) |
 | EDID pelo DDC | 🟡 | contornado por EDID substituto (T17) |
 | Remote Play (Moonlight + VPU) | ✅ | HEVC 1080p60 validado |
-| Big Remote Play empacotado para ARM | 🟢 | pacote `any` instalado na placa; Hub nativo ([remote-play](remote-play/PROGRESS.md)) |
+| Big Remote Play empacotado para ARM | 🟢 | pacote `any` instalado na placa; Hub nativo ([remote-play](../remote-play/PROGRESS.md)) |
 | Critério 0.3 "1080p60 por 30 min" | 🟢 | sem medição registrada (T11) |
 | Emulação: 8 consoles do SSD do usuário | ✅ | capturas na placa |
 | Outros cores 3D (N64, PS1 HW, GC, Saturn) | 🔴 | possível GL × GLES (T12) |
 | Importador e montagem automática | ✅ | rótulo duplicado corrigido e testado na placa (T07) |
-| Interface: biblioteca, boas-vindas, central | ✅ | medidas na placa ([ux](ux/PROGRESS.md)) |
+| Interface: biblioteca, boas-vindas, central | ✅ | medidas na placa ([ux](../ux/PROGRESS.md)) |
 | Interface: demais telas | ⚪ | T23 |
 | Segurança de base | ✅ | verificada ao vivo |
 | Imagem de produção | 🟢 | build sem `--dev` inspecionado em 29/11; a placa usa imagem dev (T05) |
-| Repositório assinado / SBOM | ⚪ | [19](19-SECURITY.md) (T09) |
+| Repositório assinado / SBOM | ⚪ | [19](../19-SECURITY.md) (T09) |
 | CI | ✅ | verde no GitHub ([46334964651](https://github.com/ruscher/big-forlinxos/actions/runs/46334964651), [46335505851](https://github.com/ruscher/big-forlinxos/actions/runs/46335505851)) |
 | Publicação do código | ✅ | `main` publicado em 29/11 (T01) |
 | Plano de 28/11 (sistema de fábrica) | ⚫ | arquivado em `historico/` |
@@ -222,10 +222,10 @@ Legenda: ✅ concluída e validada · 🟢 implementada, falta validar · 🟡 p
 | T19 testes | 🟡 | `runner.py` 30 → 90 %, `gamepad.py` 19 → 49 % (o resto é leitura de dispositivo); `media_prompt.py` ainda 0 % |
 | T20 cache do pacman | ✅ | `paccache.timer` (2 versões; 1 330 → 1 237 MB: o cache é quase todo a versão atual, mantida de propósito para rollback offline) |
 | B7 nftables "inactive" | ✅ | `RemainAfterExit=yes`: "active"; regras idênticas |
-| Remote Play | 🟢 | [remote-play/PROGRESS](remote-play/PROGRESS.md); regra do PolicyKit autorizada e verificada |
+| Remote Play | 🟢 | [remote-play/PROGRESS](../remote-play/PROGRESS.md); regra do PolicyKit autorizada e verificada |
 | T01 publicar | ✅ | push de 46 commits; CI verde no GitHub |
 | T02 backup externo | ✅ | 2 cópias (HD do PC e SSD da placa), 37/37 arquivos conferidos; imagem íntegra |
-| T03 rollback de kernel | ✅ | teste negativo (fallback sozinho), positivo (confirmação) e 20/20 boots — [02](02-BACKUP-RECOVERY.md) |
+| T03 rollback de kernel | ✅ | teste negativo (fallback sozinho), positivo (confirmação) e 20/20 boots — [02](../02-BACKUP-RECOVERY.md) |
 | T03b watchdog nos trials | 🟣 | travamento antes do systemd não reinicia; `wdt start` + `watchdog.open_timeout` (precisa do console serial) |
 
 Bugs novos encontrados durante a execução e corrigidos:
@@ -320,8 +320,8 @@ flowchart LR
 
 | ID | Título | Solução | Aceite |
 |---|---|---|---|
-| T15 | Picos de quadro da interface | medir no **cage** com `QSG_RENDER_TIMING=1`; suspeitas: criação síncrona de delegates e `MultiEffect` na 1ª exibição | zero quadros > 50 ms no roteiro de [ux/20](ux/20-BENCHMARKS.md) |
-| T17 | EDID pelo DDC | seguir a investigação de [06](06-GPU-VPU-NPU.md); comparar com as correções RK3576 do Armbian 7.4 | EDID real lido; 0 `i2c read error` |
+| T15 | Picos de quadro da interface | medir no **cage** com `QSG_RENDER_TIMING=1`; suspeitas: criação síncrona de delegates e `MultiEffect` na 1ª exibição | zero quadros > 50 ms no roteiro de [ux/20](../ux/20-BENCHMARKS.md) |
+| T17 | EDID pelo DDC | seguir a investigação de [06](../06-GPU-VPU-NPU.md); comparar com as correções RK3576 do Armbian 7.4 | EDID real lido; 0 `i2c read error` |
 | T18 | Tipos QML registrados | trocar `setContextProperty` por `QmlElement`/singletons; declarar `Theme` no `qmldir` | qmllint sem `[unqualified]` nem `[missing-property]` |
 | T19 | Testes onde o usuário sente | `runner` (QUIT → SIGTERM → SIGKILL), `gamepad` (combinação de saída, repetição, *hotplug* com evdev simulado), `media_prompt` | cobertura ≥ 75 % nesses módulos |
 | T20 | Espaço da eMMC | `paccache.timer` (manter 2 versões) | cache < 300 MB |

@@ -9,13 +9,13 @@ do relatório original (BSP 6.1.75, MPP e blob Mali).
 | Item | Mainline (Big ForlinxOS) | Fábrica |
 |---|---|---|
 | Driver de kernel | `panfrost` | `mali` kbase g21p0 |
-| Userspace | Mesa 26.3 (Panfrost GL/GLES; PanVK **recusa** a Mali-G52: "not well-tested on v7", 29/11) | blob libmali g13p0 (só GLES) |
+| Userspace | Mesa 26.3 (Panfrost GL/GLES; PanVK só com `PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1`: sem ela recusa a Mali-G52 ("not well-tested on v7"); com ela expõe **Vulkan 1.3** — `vulkaninfo`, 30/11 — ainda não validado sob carga) | blob libmali g13p0 (só GLES) |
 | Interface do launcher | renderizada pela GPU, confirmada por `/proc/<pid>/fdinfo`: `drm-driver: panfrost` | — |
 | glmark2 (es2-wayland 1280×720, em janela) | **726** (Mesa 26.3, GPU a 950 MHz) | 996 (blob libmali) |
 | Xorg (modo Desktop) | modesetting + **glamor acelerado** pela GPU | — |
 
 O Panfrost chega a **73 % da pontuação do blob proprietário**. Em troca, oferece
-OpenGL ES 3.1 (sem Vulkan utilizável na Mali-G52 por enquanto), atualizações junto com o Mesa e nenhum binário
+OpenGL ES 3.1 (Vulkan 1.3 do PanVK só por opt-in experimental na Mali-G52), atualizações junto com o Mesa e nenhum binário
 fechado. O devfreq leva a GPU a 950 MHz sob carga (`simple_ondemand`): a
 diferença é do driver, não da frequência.
 

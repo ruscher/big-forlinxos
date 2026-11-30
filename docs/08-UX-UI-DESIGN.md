@@ -58,9 +58,9 @@ A barra inferior mostra, em cada tela, quais botões valem ali.
 
 | Início | Jogos |
 |---|---|
-| ![Início](img/home-pt_BR.png) | ![Jogos](img/jogos-pt_BR.png) |
+| ![Início](img/home-pt_BR.jpg) | ![Jogos](img/jogos-pt_BR.jpg) |
 | **Remote Play** | **Tema claro** |
-| ![Remote Play](img/remoteplay-pt_BR.png) | ![Claro](img/tema-claro-pt_BR.png) |
+| ![Remote Play](img/remoteplay-pt_BR.png) | ![Claro](img/tema-claro-pt_BR.jpg) |
 
 Tema retrô a 800×480 (tela DSI de 7"):
 

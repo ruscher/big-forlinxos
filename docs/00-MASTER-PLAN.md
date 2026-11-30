@@ -43,7 +43,7 @@ flowchart TB
 |---|---|---|---|
 | Base | Arch Linux ARM aarch64, construído por `pacstrap` a partir de perfis | Pacotes atuais (Mesa 26.3, Qt 6.12, Moonlight 6.2), rolling, sem alterações manuais | Buildroot de fábrica: não tem gerenciador de pacotes |
 | Kernel | **Mainline 7.3** (`linux-aarch64`) + DTB próprio | Panfrost (OpenGL 3.1, GLES 3.1), rkvdec por V4L2 (H.264/HEVC), drivers de controle (xpad, hid-playstation, hid-nintendo), PSI, OverlayFS, cgroups/BPF, atualizações do próprio Arch | BSP 6.1.75: blob Mali só com GLES, sem kexec, sem drivers HID de controle, sem PSI. Fica como plano B para NPU (RKNN) |
-| GPU | Mesa Panfrost | Pilha aberta e mantida. **Sem Vulkan:** o PanVK recusa a Mali-G52 (Bifrost v7), e o RetroArch do ALARM é GLES; os cores que pedem GL de desktop são recompilados para GLES (`bigforlinx-libretro-gles`) | libmali: preso ao kernel BSP, sem GL desktop |
+| GPU | Mesa Panfrost | Pilha aberta e mantida. **Vulkan só experimental:** o PanVK recusa a Mali-G52 (Bifrost v7) por padrão e expõe Vulkan 1.3 com `PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1` (30/11; candidato para o ARMSX2, T43); o RetroArch do ALARM é GLES; os cores que pedem GL de desktop são recompilados para GLES (`bigforlinx-libretro-gles`) | libmali: preso ao kernel BSP, sem GL desktop |
 | Vídeo | V4L2 stateless (rkvdec) + FFmpeg/mpv `hwdec` | Caminho upstream, zero-copy por DRM-PRIME | MPP/rkmpp: exige o kernel BSP |
 | Sessão Gaming | greetd → cage → launcher | Um único app em tela cheia, sem desktop por trás, ~20 MB | gamescope: precisa de Vulkan 1.3 completo, arriscado na G52 |
 | Sessão Desktop | Window Maker (Xorg + glamor) | É o mais leve, aproveita o Big WindowMaker | KDE Plasma: pesado demais para 2 GB como padrão |
