@@ -667,6 +667,8 @@ def main() -> int:
     home = Home(engine, settings, runner, pad)
     fwd = KeyForwarder(engine)
     pad.key.connect(fwd.press)
+    # the hint bar's buttons are clickable: a click sends the controller's key
+    engine.rootContext().setContextProperty("controllerKeys", fwd)
 
     ctx = engine.rootContext()
     for name, obj in (("home", home), ("settings", settings), ("system", monitor), ("runner", runner)):

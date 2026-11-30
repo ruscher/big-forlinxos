@@ -20,25 +20,49 @@ Item {
         spacing: Theme.px(36)
         Repeater {
             model: bar.hints
-            Row {
-                spacing: Theme.px(12)
-                Rectangle {
-                    width: Theme.px(40); height: width; radius: width / 2
+            Item {
+                id: hint
+                required property var modelData
+                width: row.implicitWidth; height: Theme.px(64)
+                Row {
+                    id: row
                     anchors.verticalCenter: parent.verticalCenter
-                    color: ({"A": "#34d399", "B": "#fb7185", "X": "#60a5fa", "Y": "#fbbf24"})[modelData.btn] || Theme.surface2
-                    border.color: Theme.border
+                    spacing: Theme.px(12)
+                    Rectangle {
+                        width: Theme.px(40); height: width; radius: width / 2
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: ({"A": "#34d399", "B": "#fb7185", "X": "#60a5fa", "Y": "#fbbf24"})[hint.modelData.btn] || Theme.surface2
+                        border.color: area.containsMouse ? Theme.accent : Theme.border
+                        border.width: area.containsMouse ? Theme.px(3) : 1
+                        Text {
+                            anchors.centerIn: parent
+                            text: hint.modelData.btn === "MENU" ? "≡" : (hint.modelData.btn === "LB/RB" ? "⇆" : hint.modelData.btn)
+                            color: "#0b1020"
+                            font { family: Theme.font; pixelSize: Theme.px(20); weight: Font.Black }
+                        }
+                    }
                     Text {
-                        anchors.centerIn: parent
-                        text: modelData.btn === "MENU" ? "≡" : (modelData.btn === "LB/RB" ? "⇆" : modelData.btn)
-                        color: "#0b1020"
-                        font { family: Theme.font; pixelSize: Theme.px(20); weight: Font.Black }
+                        text: hint.modelData.text
+                        color: area.containsMouse ? Theme.text : Theme.textDim
+                        font { family: Theme.font; pixelSize: Theme.fontSmall; weight: Font.Medium }
+                        anchors.verticalCenter: parent.verticalCenter
                     }
                 }
-                Text {
-                    text: modelData.text
-                    color: Theme.textDim
-                    font { family: Theme.font; pixelSize: Theme.fontSmall; weight: Font.Medium }
-                    anchors.verticalCenter: parent.verticalCenter
+                // a click does what the controller button does (the focused item gets
+                // the same key); split buttons use the half that was clicked
+                MouseArea {
+                    id: area
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: (m) => {
+                        const first = m.x < width / 2
+                        const keys = {"A": Qt.Key_Return, "B": Qt.Key_Escape, "X": Qt.Key_F3, "Y": Qt.Key_F2,
+                                      "MENU": Qt.Key_Menu, "LB/RB": first ? Qt.Key_PageUp : Qt.Key_PageDown,
+                                      "◀▶": first ? Qt.Key_Left : Qt.Key_Right, "▲▼": first ? Qt.Key_Up : Qt.Key_Down}
+                        const k = keys[hint.modelData.btn]
+                        if (k !== undefined && typeof controllerKeys !== "undefined") controllerKeys.press(k)
+                    }
                 }
             }
         }
