@@ -1,30 +1,34 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Abstract art for the home screen's glass cards (original, generated: no
-third-party images). Flowing silk made of domain-warped noise, glowing
-contour ribbons and soft light orbs, in each card's two colors.
+"""Art for the home screen's cards, in the wallpaper's language (original,
+generated: no third-party images): big hexagons with brushed-metal bevelled
+frames, a fine honeycomb mesh in the cells around, a glossy black centre
+cell (where the card's icon sits, like the logo on the wallpaper) and neon
+light leaking along its edges in the card's color.
 
     tools/make-card-art.py [OUT_DIR]   (default launcher/bigforlinx_home/qml/art)
 
-Deterministic: the same seed gives the same image, so re-running it does
-not change the files.
+Deterministic: re-running it gives the same files.
 """
 import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
-W, H = 600, 720
+W, H = 960, 680                     # wide enough for the expanded card
 CARDS = {
-    # id: (tint, tint2, seed, ribbon frequency, flow angle)
-    "games": ("#22d3ee", "#2563eb", 11, 2.6, 0.6),
-    "remote": ("#a78bfa", "#7c3aed", 23, 2.2, -0.4),
-    "media": ("#fb7185", "#be123c", 37, 2.8, 1.1),
-    "desktop": ("#34d399", "#047857", 41, 2.4, -0.9),
-    "system": ("#fbbf24", "#c2410c", 53, 2.7, 0.2),
-    "settings": ("#94a3b8", "#334155", 67, 2.0, -1.3),
+    # id: (neon color, centre cell offset in hex units, neon segments)
+    "games": ("#22d3ee", (0.0, 0.0), (0, 3)),
+    "remote": ("#a78bfa", (0.25, -0.1), (1, 4)),
+    "media": ("#fb7185", (-0.2, 0.05), (5, 2)),
+    "desktop": ("#34d399", (0.15, 0.1), (0, 3)),
+    "system": ("#fbbf24", (-0.1, -0.05), (1, 4)),
+    "settings": ("#60a5fa", (0.2, 0.0), (5, 2)),
 }
+BIG = 250.0                         # big hexagon apothem (px)
+FRAME = 9.0                         # its metal frame (px)
+SMALL = 11.0                        # mesh hexagon apothem (px)
 
 
 def rgb(h):
@@ -32,83 +36,98 @@ def rgb(h):
     return np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], float) / 255
 
 
-def value_noise(rng, shape, cells):
-    """Smooth value noise: a random grid upsampled with a smoothstep."""
-    gy, gx = cells
-    grid = rng.random((gy + 2, gx + 2))
-    y = np.linspace(0, gy, shape[0], endpoint=False)
-    x = np.linspace(0, gx, shape[1], endpoint=False)
-    yi, xi = y.astype(int), x.astype(int)
-    fy, fx = y - yi, x - xi
-    fy, fx = fy * fy * (3 - 2 * fy), fx * fx * (3 - 2 * fx)
-    a = grid[yi][:, xi]
-    b = grid[yi][:, xi + 1]
-    c = grid[yi + 1][:, xi]
-    d = grid[yi + 1][:, xi + 1]
-    top = a + (b - a) * fx[None, :]
-    bot = c + (d - c) * fx[None, :]
-    return top + (bot - top) * fy[:, None]
+def hex_sdf(px, py, a):
+    """Signed distance to a flat-top hexagon of apothem a (< 0 inside)."""
+    kx, ky = -0.866025404, 0.5
+    x, y = np.abs(px), np.abs(py)
+    dot = np.minimum(kx * y + ky * x, 0.0)          # rotated: vertices left/right
+    x, y = x - 2 * dot * ky, y - 2 * dot * kx
+    t = 0.577350269 * a
+    y_c = np.clip(y, -t, t)
+    dx, dy = x - a, y - y_c
+    return np.hypot(dx, dy) * np.sign(dx)
 
 
-def fbm(rng, shape, base=3, octaves=5):
-    out = np.zeros(shape)
-    amp, total = 1.0, 0.0
-    for o in range(octaves):
-        n = base * 2 ** o
-        out += amp * value_noise(rng, shape, (n, max(1, int(n * shape[1] / shape[0]))))
-        total += amp
-        amp *= 0.5
-    return out / total
+def nearest_center(x, y, a):
+    """Local coordinates in the nearest cell of a flat-top hex tiling."""
+    r = a / 0.866025404                             # circumradius
+    sx, sy = 3 * r, 2 * a
+    best = None
+    for ox, oy in ((0.0, 0.0), (1.5 * r, a)):
+        cx = np.round((x - ox) / sx) * sx + ox
+        cy = np.round((y - oy) / sy) * sy + oy
+        d = (x - cx) ** 2 + (y - cy) ** 2
+        if best is None:
+            best = [d, x - cx, y - cy, cx, cy]
+        else:
+            m = d < best[0]
+            for i, v in enumerate((d, x - cx, y - cy, cx, cy)):
+                best[i] = np.where(m, v, best[i])
+    return best[1], best[2], best[3], best[4]
 
 
-def sample(field, yy, xx):
-    """Bilinear lookup of field at float coordinates (clamped)."""
-    h, w = field.shape
-    yy = np.clip(yy, 0, h - 1.001)
-    xx = np.clip(xx, 0, w - 1.001)
-    y0, x0 = yy.astype(int), xx.astype(int)
-    fy, fx = yy - y0, xx - x0
-    a = field[y0, x0]
-    b = field[y0, x0 + 1]
-    c = field[y0 + 1, x0]
-    d = field[y0 + 1, x0 + 1]
-    return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
+def blur(a, radius):
+    im = Image.fromarray(np.clip(a * 255, 0, 255).astype(np.uint8))
+    return np.asarray(im.filter(ImageFilter.GaussianBlur(radius)), float) / 255
 
 
-def card(tint, tint2, seed, freq, angle):
-    rng = np.random.default_rng(seed)
-    c1, c2 = rgb(tint), rgb(tint2)
+def card(neon_hex, offset, segments):
+    neon = rgb(neon_hex)
     yy, xx = np.mgrid[0:H, 0:W].astype(float)
-    # domain warp: the noise pushed around by more noise -> flowing silk
-    n = fbm(rng, (H, W), base=1, octaves=3)
-    wx = (fbm(rng, (H, W), base=1, octaves=2) - 0.5) * W * 0.9
-    wy = (fbm(rng, (H, W), base=1, octaves=2) - 0.5) * H * 0.9
-    v = sample(n, yy + wy, xx + wx)
-    v = (v - v.min()) / (v.max() - v.min())
-    # flow direction: a gentle slope so the ribbons sweep across the card
-    u = (xx / W) * np.cos(angle) + (yy / H) * np.sin(angle)
-    phase = v * freq + u * 1.4
-    ribbons = 0.5 + 0.5 * np.sin(phase * np.pi * 2)
-    fine = np.power(0.5 + 0.5 * np.cos(phase * np.pi * 2 * 2.0), 60)   # thin bright threads
-    # palette: deep shade -> tint2 -> tint -> light
-    deep = c2 * 0.12
-    t = np.clip(v * 0.55 + ribbons * 0.5, 0, 1)[..., None]
-    col = np.where(t < 0.5, deep + (c2 - deep) * (t / 0.5), c2 + (c1 - c2) * ((t - 0.5) / 0.5))
-    # light falls on the crests of the silk, the folds stay in shadow
-    col = col * (0.35 + 0.75 * np.power(ribbons, 1.6)[..., None])
-    col += (c1 * 0.5 + 0.5) * fine[..., None] * 0.45
-    # soft light orbs (bokeh)
-    for _ in range(5):
-        cx, cy = rng.random() * W, rng.random() * H * 0.8
-        r = rng.uniform(40, 150)
-        k = np.exp(-((xx - cx) ** 2 + (yy - cy) ** 2) / (2 * r * r))
-        col += (c1 * 0.7 + 0.3) * k[..., None] * rng.uniform(0.08, 0.22)
-    # one big glow at the top right, where the light comes from
-    k = np.exp(-((xx - W * 0.85) ** 2 + (yy + H * 0.05) ** 2) / (2 * (W * 0.45) ** 2))
-    col += (c1 * 0.5 + 0.5) * k[..., None] * 0.35
-    # film grain: no banding on the TV
-    col += (rng.random((H, W, 1)) - 0.5) * 0.03
-    col = np.clip(col, 0, 1) ** 0.95
+    # big cells: the centre one sits in the middle of the card (+ a nudge)
+    r_big = BIG / 0.866025404
+    x0 = W / 2 + offset[0] * r_big
+    y0 = H * 0.46 + offset[1] * BIG
+    lx, ly, cx, cy = nearest_center(xx - x0, yy - y0, BIG)
+    d_big = hex_sdf(ly, lx, BIG)                    # (y, x): vertices left/right
+    centre = (np.abs(cx) < 1) & (np.abs(cy) < 1)
+
+    # fine honeycomb mesh in the surrounding cells
+    sx, sy, _, _ = nearest_center(xx, yy, SMALL)
+    d_small = hex_sdf(sy, sx, SMALL)
+    face = np.clip(-d_small / 2.2, 0, 1)            # 0 on the mesh lines
+    # bevel: the cell faces lit from the top left
+    shade = np.clip(0.5 - (sx * 0.6 + sy * 0.8) / (SMALL * 2.2), 0, 1)
+    mesh = 0.04 + 0.09 * face * (0.55 + 0.45 * shade)
+    mesh += 0.11 * (1 - face) * np.clip(1 - np.abs(d_small) / 1.6, 0, 1) * 0.6
+    # the whole picture darker toward the edges
+    vig = 1 - 0.55 * np.clip(((xx - W / 2) / (W * 0.62)) ** 2 + ((yy - H / 2) / (H * 0.7)) ** 2, 0, 1)
+    base = mesh * vig
+
+    # glossy black centre cell with a soft diagonal sheen
+    sheen = np.exp(-(((xx - x0) * 0.55 + (yy - y0) * 0.85 + BIG * 0.5) / (BIG * 0.55)) ** 2) * 0.10
+    gloss = 0.012 + sheen + 0.05 * np.clip(1 + d_big / BIG, 0, 1) ** 6
+    val = np.where(centre & (d_big < 0), gloss, base)
+    col = np.repeat(val[..., None], 3, axis=2)
+    col *= np.array([0.94, 0.97, 1.0])              # a cold, steel black
+
+    # brushed-metal frames on every big hexagon
+    t = np.clip(1 - np.abs(d_big + FRAME * 0.15) / FRAME, 0, 1)
+    light = 0.25 + 0.95 * np.clip(0.5 - (lx * 0.5 + ly * 0.85) / (r_big * 1.5), 0, 1)
+    ridge = np.power(t, 0.6) * (0.35 + 0.65 * light)
+    edge_hi = np.clip(1 - np.abs(d_big + FRAME * 0.55) / 1.4, 0, 1) * 0.6   # bright inner lip
+    edge_lo = np.clip(1 - np.abs(d_big - FRAME * 0.75) / 1.6, 0, 1) * 0.5   # dark outer groove
+    metal = np.clip(ridge * 0.85 + edge_hi, 0, 1)
+    col = col * (1 - t[..., None]) + metal[..., None] * np.array([0.86, 0.89, 0.93])
+    col *= (1 - edge_lo[..., None])
+
+    # neon light leaking along two edges of the centre cell
+    ang = np.arctan2(ly, lx)                        # which of the six edges
+    seg = np.floor((ang + np.pi) / (np.pi / 3)) % 6
+    along = ((ang + np.pi) % (np.pi / 3)) / (np.pi / 3)      # 0..1 along the edge
+    line = np.clip(1 - np.abs(d_big + 1) / 4.5, 0, 1) * centre
+    glow_mask = np.zeros_like(line)
+    for s in segments:
+        fade = np.clip(np.sin(along * np.pi) * 1.4 - 0.1, 0, 1) ** 1.5
+        glow_mask += line * (seg == s) * fade
+    glow_mask = np.clip(glow_mask, 0, 1)
+    bloom = blur(glow_mask, 3) * 2.2 + blur(glow_mask, 10) * 2.6 + blur(glow_mask, 30) * 2.4 + blur(glow_mask, 70) * 1.6
+    col += glow_mask[..., None] * (neon * 0.75 + 0.25) * 1.3 + bloom[..., None] * neon * 1.7
+    # faint color reflection inside the glossy cell
+    col += (blur(glow_mask, 90) * 0.6)[..., None] * neon * (centre & (d_big < 0))[..., None]
+
+    col += (np.random.default_rng(7).random((H, W, 1)) - 0.5) * 0.012   # no banding
+    col = np.clip(col, 0, 1)
     return Image.fromarray((col * 255).astype(np.uint8), "RGB")
 
 
@@ -117,7 +136,7 @@ def main():
         Path(__file__).resolve().parents[1] / "launcher/bigforlinx_home/qml/art"
     out.mkdir(parents=True, exist_ok=True)
     for name, args in CARDS.items():
-        card(*args).save(out / f"{name}.jpg", quality=86, optimize=True, progressive=True)
+        card(*args).save(out / f"{name}.jpg", quality=88, optimize=True, progressive=True)
         print(out / f"{name}.jpg")
 
 
