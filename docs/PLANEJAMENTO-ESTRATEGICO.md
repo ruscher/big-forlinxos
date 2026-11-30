@@ -190,7 +190,7 @@ Legenda: ✅ concluída e validada · 🟢 implementada, falta validar · 🟡 p
 |---|---|---|
 | Backup e recuperação (MaskROM, GPT, pendrive) | ✅ | testado no incidente de 29/11 |
 | DTB mainline + boot encadeado | ✅ | boot 7,3 s, 13 boots registrados |
-| Trial/fallback de kernel | 🔴 | escrito, **nunca exercitado** (T03) |
+| Trial/fallback de kernel | ✅ | provado no hardware: fallback automático, confirmação e 20/20 boots (T03); limite: travamento antes do systemd (T03b) |
 | Panfrost / VPU / HDMI | ✅ | medidos ([06](06-GPU-VPU-NPU.md)) |
 | EDID pelo DDC | 🟡 | contornado por EDID substituto (T17) |
 | Remote Play (Moonlight + VPU) | ✅ | HEVC 1080p60 validado |
@@ -204,8 +204,8 @@ Legenda: ✅ concluída e validada · 🟢 implementada, falta validar · 🟡 p
 | Segurança de base | ✅ | verificada ao vivo |
 | Imagem de produção | 🟢 | build sem `--dev` inspecionado em 29/11; a placa usa imagem dev (T05) |
 | Repositório assinado / SBOM | ⚪ | [19](19-SECURITY.md) (T09) |
-| CI | 🟢 | todos os passos do `ci.yml` passam localmente (T04); falta rodar no GitHub (T01) |
-| Publicação do código | 🔴 | branch remoto inexistente (T01) |
+| CI | ✅ | verde no GitHub ([46334964651](https://github.com/ruscher/big-forlinxos/actions/runs/46334964651), [46335505851](https://github.com/ruscher/big-forlinxos/actions/runs/46335505851)) |
+| Publicação do código | ✅ | `main` publicado em 29/11 (T01) |
 | Plano de 28/11 (sistema de fábrica) | ⚫ | arquivado em `historico/` |
 | `relatorio-ok3576.html` | ✅ | movido para `docs/historico/` (T14) |
 
@@ -222,7 +222,11 @@ Legenda: ✅ concluída e validada · 🟢 implementada, falta validar · 🟡 p
 | T19 testes | 🟡 | `runner.py` 30 → 90 %, `gamepad.py` 19 → 49 % (o resto é leitura de dispositivo); `media_prompt.py` ainda 0 % |
 | T20 cache do pacman | ✅ | `paccache.timer` (2 versões; 1 330 → 1 237 MB: o cache é quase todo a versão atual, mantida de propósito para rollback offline) |
 | B7 nftables "inactive" | ✅ | `RemainAfterExit=yes`: "active"; regras idênticas |
-| Remote Play | 🟢 | [remote-play/PROGRESS](remote-play/PROGRESS.md) |
+| Remote Play | 🟢 | [remote-play/PROGRESS](remote-play/PROGRESS.md); regra do PolicyKit autorizada e verificada |
+| T01 publicar | ✅ | push de 46 commits; CI verde no GitHub |
+| T02 backup externo | ✅ | 2 cópias (HD do PC e SSD da placa), 37/37 arquivos conferidos; imagem íntegra |
+| T03 rollback de kernel | ✅ | teste negativo (fallback sozinho), positivo (confirmação) e 20/20 boots — [02](02-BACKUP-RECOVERY.md) |
+| T03b watchdog nos trials | 🟣 | travamento antes do systemd não reinicia; `wdt start` + `watchdog.open_timeout` (precisa do console serial) |
 
 Bugs novos encontrados durante a execução e corrigidos:
 
@@ -288,7 +292,7 @@ flowchart LR
 | **T03** | Provar o trial/fallback de kernel | `30-PROGRESS.md:19` | com a UART de debug ligada: (a) kernel bom → confirma; (b) kernel sabotado (initramfs inválido) → volta ao known-good sozinho; repetir 20× por script | 1 dia | 20/20 boots corretos, 2/2 fallbacks; procedimento em `docs/02` | MaskROM (já provado) |
 | **T04** | CI verde | ruff 4 erros, shellcheck 1 aviso | corrigir os 5 apontamentos; adicionar `ruff` e `shellcheck` a um *pre-commit* local | 30 min | `ci.yml` passa localmente e no GitHub | `git revert` |
 
-**Até T03 terminar [O]:** colocar `linux-aarch64` em `IgnorePkg` na placa para que um `pacman -Syu` não troque o kernel sem o rollback provado.
+~~Até T03 terminar: `IgnorePkg`~~ — **T03 provado em 29/11**: atualizações de kernel podem seguir com o trial; o caso de travamento antes do systemd fica coberto quando T03b entrar.
 
 ### Fase 2 — Estabilidade (P1)
 

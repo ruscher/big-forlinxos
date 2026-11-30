@@ -131,3 +131,30 @@ nunca eram lidos.
   MaskROM (Ctrl+B) disponível.
 - Recuperação completa em um comando: `sudo recovery/maskrom-restore-gpt.sh`
   (só a GPT) ou `sudo recovery/restore-emmc-usb.sh` (imagem inteira).
+
+## Rollback de kernel testado no hardware (29/11/2026)
+
+| Teste | Procedimento | Resultado |
+|---|---|---|
+| A — kernel que falha | `bigforlinx-boot arm-trial` + entrada `current` com `init=/bf-rollback-test-no-such-init` (pânico garantido, kernel intacto) e reboot | a placa voltou **sozinha** pela entrada `known-good`; estado `FAIL`; o `boot-confirm` registrou "the last kernel update failed to boot"; `reset` + `extlinux` restauraram o normal |
+| B — kernel bom | `arm-trial` e reboot | `TRY2` logo após o boot, `trial boot confirmed` pelo timer (60 s), estado `IDLE` |
+| 20 boots seguidos | reboot em laço | **20/20** na entrada `current`, `IDLE`, 0 unidades com falha, `graphical.target` ativo; **22–23 s** do reboot ao SSH |
+
+**Limite conhecido:** o fallback depende de a placa **reiniciar**. Um kernel em
+pânico reinicia (`panic=10`); um kernel que **trava antes do systemd** (ex.:
+`rootwait` sem disco) não, porque o watchdog de hardware só é armado pelo
+systemd (`RuntimeWatchdogSec=30s`). Correção proposta (T03b, exige o console
+serial para validar o U-Boot): nos boots de trial, `wdt start` no `boot.cmd` e
+`watchdog.open_timeout=120` na entrada `current` — se o systemd não assumir o
+watchdog em 2 min, a placa reinicia e o U-Boot cai no `known-good`.
+
+**Para capturar o console serial no PC** (não foi possível neste teste):
+`sudo usermod -aG uucp $USER` e uma nova sessão; depois `tools/uconsole.py`.
+
+## Backup externo (29/11/2026)
+
+O backup de fábrica (1,6 GB) tem duas cópias externas, cada uma conferida
+arquivo por arquivo (`sha256sum -c`, 37/37): no HD "Novo volume" do PC
+(`Backups/big-forlinxos/emmc-fabrica-2026-11-28/`) e no SSD "GAMES" da placa
+(`Backups/emmc-fabrica-2026-11-28/`). A imagem descomprimida confere com o
+SHA-256 registrado na placa e no PC (`d48ffde3…cecfb6`).
