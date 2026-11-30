@@ -10,7 +10,6 @@ ApplicationWindow {
     id: win
     width: 1920
     height: 1080
-    visible: true
     // While a game or app runs, hide the launcher: the compositor shows the
     // app, and the launcher stops rendering and polling (zero background cost).
     property bool windowed: Qt.application.arguments.indexOf("--windowed") >= 0

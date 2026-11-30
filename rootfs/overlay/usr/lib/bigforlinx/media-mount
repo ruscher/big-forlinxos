@@ -51,6 +51,17 @@ add)
 	if findmnt -rno TARGET "$dev" >/dev/null; then
 		log "$dev already mounted"; exit 0
 	fi
+	# another device already uses this name (two drives labelled "GAMES"):
+	# mounting over it would hide the first one and send the library links
+	# into the wrong drive. Add the start of this volume's UUID instead.
+	if mountpoint -q "$mp"; then
+		short=${uuid//[^A-Za-z0-9]/}
+		short=${short:0:8}
+		mp="$mp-${short:-${dev##*/}}"
+		if mountpoint -q "$mp"; then
+			log "$dev: $mp is already in use, not mounted"; exit 1
+		fi
+	fi
 	install -d -m 0755 -o "$USER_NAME" -g "$USER_NAME" "$BASE"
 	install -d -m 0755 "$mp"
 	if ! mount -t "$fstype" -o "$opts" "$dev" "$mp"; then
@@ -64,7 +75,8 @@ remove)
 	while read -r target; do
 		umount -l "$target" && rmdir "$target" 2>/dev/null
 		log "unmounted $target"
-	done < <(findmnt -rno TARGET -S "$dev" 2>/dev/null; findmnt -rno SOURCE,TARGET | awk -v d="$dev" '$1 == d {print $2}')
+	# both queries usually find the same mount: once is enough
+	done < <({ findmnt -rno TARGET -S "$dev" 2>/dev/null; findmnt -rno SOURCE,TARGET | awk -v d="$dev" '$1 == d {print $2}'; } | sort -u)
 	;;
 *)
 	echo "usage: media-mount add|remove DEVICE" >&2; exit 2 ;;

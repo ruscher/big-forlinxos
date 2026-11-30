@@ -23,6 +23,8 @@ python-dbus
 bash-completion
 man-db
 rsync
+# paccache (weekly package-cache cleanup, paccache.timer)
+pacman-contrib
 wget
 avahi
 nss-mdns
