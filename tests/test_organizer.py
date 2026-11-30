@@ -82,20 +82,21 @@ class Organiser(unittest.TestCase):
         _, path, _ = self.scan()
         (self.vol / "Downloads" / "Zelda.gba").write_bytes(b"\5" * 4096)   # appeared after the scan
         stats = organizer.apply(self.vol, path)
-        self.assertEqual((stats["done"], stats["failed"]), (4, 0))
+        self.assertEqual((stats["done"], stats["failed"]), (3, 0))
         files = self.tree()
         for f in ("Jogos/Game Boy Advance/Metroid.gba", "Jogos/Game Boy Advance/Metroid.srm",
-                  "Jogos/Game Boy Color/Pokemon.gbc", "Jogos/Nintendo DS/Wario.nds",
+                  "Backup/old/Pokemon.gbc", "Jogos/Nintendo DS/Wario.nds",
                   "Jogos/Dreamcast/Sonic Adventure/track02.raw", "Jogos/Dreamcast/Sonic Adventure/readme.txt",
                   "Jogos/SNES/Mario.sfc", "Fotos/praia.jpg", "notas.txt", "firmware.bin"):
             self.assertIn(f, files)
         self.assertIn("Downloads/Zelda.gba", files)            # not approved: not moved
-        self.assertFalse((self.vol / "Backup").exists())        # emptied folders go
+        self.assertFalse((self.vol / "Sonic Adventure").exists())   # moved as a whole
         self.assertEqual(organizer.load(path)["status"], "done")
         # the same plan again, and a new scan: nothing more moves
         self.assertEqual(organizer.apply(self.vol, path)["total"], 0)
         manifest2, _, by2 = self.scan()
-        self.assertEqual({e["title"] for e in manifest2["entries"] if e["action"] == "move"}, {"Zelda"})
+        self.assertEqual({e["title"] for e in manifest2["entries"] if e["action"] == "move"}, {"Zelda", "Pokemon"})
+        self.assertEqual({e["title"] for e in manifest2["entries"] if e["selected"]}, {"Zelda"})
         self.assertEqual(by2["Metroid"]["action"], "keep")
 
     def test_never_overwrites_and_spots_identical_copies(self):
@@ -158,6 +159,51 @@ class Organiser(unittest.TestCase):
         self.assertEqual(sorted(set(before) - {"Wario.nds"}), sorted(set(after) - {"Jogos/Nintendo DS/Wario.nds"}))
         self.assertEqual(organizer.load(path)["status"], "partly-undone")
 
+    def test_cases_found_on_a_real_drive(self):
+        """A factory eMMC backup, a DOS game folder and a numbered download."""
+        v = self.vol
+        sysroot = v / "Backups" / "emmc-fabrica" / "rootfs"
+        for d in ("etc", "usr", "media/oem", "boot"):
+            (sysroot / d).mkdir(parents=True)
+        (sysroot / "media" / "oem" / "game_test.gba").write_bytes(b"\6" * 4096)
+        # the real one: partition images and a checksum list, no etc/ or usr/
+        dump = v / "Backups" / "emmc-dump"
+        (dump / "media" / "oem").mkdir(parents=True)
+        (dump / "SHA256SUMS").write_text("abc  gpt-primary.bin\n")
+        (dump / "media" / "oem" / "demo.gba").write_bytes(b"\7" * 4096)
+        dos = v / "JCastawy"
+        for d in ("SB16", "drivers/sb", "Apps/VFW"):
+            (dos / d).mkdir(parents=True)
+        for f in ("SB16/INSTALL.EXE", "SB16/DIAGNOSE.EXE", "drivers/sb/INSTALL.EXE", "CASTAWAY.EXE"):
+            (dos / f).write_bytes(b"MZ" + b"\0" * 200)            # MS-DOS executables
+        (dos / "SB16" / "FILELIST.LST").write_text("SB16.DRV\n")
+        dl = v / "Castle of Illusion - 48732" / "files" / "31108"
+        dl.mkdir(parents=True)
+        with zipfile.ZipFile(dl / "48732.zip", "w") as z:
+            z.writestr("castle.md", b"\0" * 0x100 + b"SEGA MEGA DRIVE " + b"\0" * 512)
+        (dl.parent.parent / "images").mkdir()
+        (dl.parent.parent / "images" / "cover.png").write_bytes(b"png")
+        (v / "Castle of Illusion - 48732" / "readme.txt").write_text("site notes")
+        manifest, _, _ = self.scan()
+        moved = {m["src"]: m["dst"] for e in manifest["entries"] if e["selected"] for m in e["moves"]}
+        self.assertFalse([s for s in moved if s.startswith("Backups/")])        # backup untouched
+        backup = next(e for e in manifest["entries"] if e["title"] == "game test")
+        self.assertEqual((backup["action"], backup["reason"]), ("keep", "system-backup"))
+        demo = next(e for e in manifest["entries"] if e["title"] == "demo")
+        self.assertEqual((demo["action"], demo["reason"]), ("keep", "system-backup"))
+        self.assertFalse([s for s in moved if s.startswith("JCastawy")])       # not by default...
+        [dos_entry] = [e for e in manifest["entries"] if e["platform"] == "dos"]
+        self.assertEqual((dos_entry["confidence"], dos_entry["moves"]),       # ...and only as a whole
+                         ("medium", [{"src": "JCastawy", "dst": "Jogos/MS-DOS/JCastawy", "size": -1,
+                                      "mtime": 0.0, "done": False}]))
+        self.assertNotIn("JCastawy/SB16/FILELIST.LST", moved)                   # .lst alone: not Dreamcast
+        self.assertEqual(moved["Castle of Illusion - 48732/files/31108/48732.zip"],
+                         "Jogos/Mega Drive/Castle of Illusion.zip")
+        # the download's cover comes along, named so the library shows it
+        self.assertEqual(moved["Castle of Illusion - 48732/images/cover.png"],
+                         "Jogos/Mega Drive/Castle of Illusion.png")
+        self.assertNotIn("Castle of Illusion - 48732/readme.txt", moved)
+
     def test_trash_keeps_a_game_together(self):
         sonic = self.vol / "Sonic Adventure"
         files = sorted(sonic.iterdir())
@@ -193,7 +239,7 @@ class Organiser(unittest.TestCase):
         with mock.patch("sys.stdout") as out:
             self.assertEqual(organizer.main(["apply", str(self.vol), str(path)]), 0)
         printed = "".join(c.args[0] for c in out.write.call_args_list)
-        self.assertEqual(json.loads(printed)["done"], 4)
+        self.assertEqual(json.loads(printed)["done"], 3)
 
     def test_read_only_device_gets_a_plan_but_no_file(self):
         os.chmod(self.vol, 0o555)

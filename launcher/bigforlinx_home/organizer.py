@@ -58,6 +58,14 @@ PLATFORMS = importer.PLATFORMS
 SAVE_EXTS = {".srm", ".sav", ".sa1", ".sra", ".eep", ".fla", ".mpk", ".rtc", ".mcr", ".mcd", ".mc",
              ".state", ".ips", ".bps", ".ups", ".xdelta", ".png", ".jpg", ".jpeg", ".webp", ".nfo"}
 STATE_RE = re.compile(r"\.state\d*$|\.state\.auto$", re.IGNORECASE)
+# A folder holding a whole system (an eMMC/SD backup, an extracted image):
+# nothing inside is ever moved - taking a file out would break the backup.
+SYSTEM_DIRS = {"etc", "usr", "bin", "sbin", "lib", "var", "boot", "opt", "media", "home", "root", "srv", "proc", "sys"}
+CHECKSUM_LISTS = {"sha256sums", "sha1sums", "sha512sums", "md5sums", "b2sums"}
+DISK_IMAGE_RE = re.compile(r"^(gpt-(primary|backup)|mmcblk\d|emmc-full|sdcard-full)", re.IGNORECASE)
+# A backup the user made: its games are offered, never moved by default
+BACKUP_RE = re.compile(r"backup|\bbkp\b|\bbak\b|f[aá]brica|factory", re.IGNORECASE)
+GENERIC_DIRS = {"files", "file", "download", "downloads", "roms", "rom", "game", "games", "jogo", "jogos"}
 # How importer.plan identified a game -> how sure that is
 HIGH = frozenset({"folder", "content", "bundle", "mame", "bios"})
 
@@ -105,6 +113,63 @@ def confidence(it: importer.Item, strict: bool = True) -> str:
     if it.how == "extension":
         return "medium" if it.source.suffix.lower() in systems.WEAK_EXTENSIONS else "high"
     return "medium"
+
+
+def system_tree(path: Path, volume: Path, cache: dict[Path, bool]) -> bool:
+    """Inside a folder that holds a whole system or a disk backup?"""
+    for d in path.parents:
+        if d == volume or volume not in d.parents:
+            return False
+        if d not in cache:
+            try:
+                found = [(e.name.lower(), e.is_dir(follow_symlinks=False)) for e in os.scandir(d)]
+            except OSError:
+                found = []
+            dirs = {n for n, is_dir in found if is_dir}
+            files = {n for n, is_dir in found if not is_dir}
+            # a disk backup: system folders, a checksum list (moving one file
+            # out breaks it) or raw disk/partition images
+            cache[d] = (len(dirs & SYSTEM_DIRS) >= 3 or bool(files & CHECKSUM_LISTS)
+                        or any(DISK_IMAGE_RE.match(f) for f in files))
+        if cache[d]:
+            return True
+    return False
+
+
+def backup_named(rel: Path) -> bool:
+    return any(BACKUP_RE.search(part) for part in rel.parts[:-1])
+
+
+def display_name(src: Path, volume: Path) -> str:
+    """The file's name, or its game folder's when the file is only a number
+    (downloads named 48732.zip inside "Castle of Illusion - 48732/")."""
+    if not src.stem.isdigit():
+        return src.name
+    for d in src.parents:
+        if d == volume or volume not in d.parents:
+            break
+        name = re.sub(r"\s*-\s*\d+$", "", d.name).strip()
+        if name and not name.isdigit() and name.lower() not in GENERIC_DIRS:
+            return re.sub(r'[\\/:*?"<>|]', "_", name) + src.suffix
+    return src.name
+
+
+COVER_RE = re.compile(r"^(cover|front|box|boxart|box-art|capa|folder)\.(png|jpe?g|webp)$", re.IGNORECASE)
+
+
+def package_cover(head: Path, volume: Path, taken: set[Path], heads: set[Path]) -> Path | None:
+    """The cover in the game's own download package ("Game - 48732/images/
+    cover.png"): the folder right below the volume that holds only this game."""
+    rel = head.relative_to(volume)
+    if len(rel.parts) < 2 or rel.parts[0].lower() in GAME_ROOTS:
+        return None
+    top = volume / rel.parts[0]
+    if not _owns_folder(top, {head, *taken & set(top.rglob("*"))}, heads - {head}, volume):
+        return None
+    for p in sorted(top.rglob("*")):
+        if p.is_file() and COVER_RE.match(p.name) and p not in taken:
+            return p
+    return None
 
 
 def companions(head: Path, taken: set[Path]) -> list[Path]:
@@ -207,7 +272,31 @@ def build_plan(volume: Path, items: list[importer.Item], unknown: list[Path],
     counts = {"high": 0, "medium": 0, "organised": 0, "duplicate": 0, "incompatible": 0, "damaged": 0,
               "unknown": len(unknown)}
     problems = []
+    systree: dict[Path, bool] = {}
+    # MS-DOS games are folders (the game plus its setup and sound drivers): one
+    # entry moves the whole top folder, offered for the user to confirm
+    dos_folders: dict[Path, list[importer.Item]] = {}
+    for it in items:
+        if it.platform == "dos" and it.how in ("content", "extension") and volume in it.source.parents:
+            rel = it.source.relative_to(volume)
+            if len(rel.parts) > 1 and not organised(rel, "dos") and rel.parts[0].lower() not in GAME_ROOTS:
+                dos_folders.setdefault(volume / rel.parts[0], []).append(it)
+    in_dos_folder = {id(it) for group in dos_folders.values() for it in group}
+    for n, (folder, group) in enumerate(sorted(dos_folders.items())):
+        entry = Entry(f"d{n}", folder.name, "dos", "medium", "move", selected=include_medium,
+                      size=sum(importer.game_size(i) for i in group))
+        if system_tree(folder / "x", volume, systree) or any(
+                it.is_game and it.platform != "dos" and folder in it.source.parents for it in items):
+            entry.action, entry.selected, entry.reason = "keep", False, "mixed-folder"
+        else:
+            dst = _unique(platform_dir(volume, root, "dos") / folder.name, reserved, folder=True)
+            entry.moves = [Move(folder.name, str(dst.relative_to(volume)))]
+            reserved.add(dst)
+        counts["medium"] += 1
+        entries.append(entry)
     for n, it in enumerate(items):
+        if id(it) in in_dos_folder:
+            continue
         conf = confidence(it)
         if conf in ("incompatible", "damaged"):
             counts[conf] += 1
@@ -222,9 +311,19 @@ def build_plan(volume: Path, items: list[importer.Item], unknown: list[Path],
             rel = it.source.relative_to(volume)
         except ValueError:
             continue
+        if conf == "high" and backup_named(rel):
+            conf = "medium"                   # a backup's copy: the user decides
+            counts["high"] -= 1
+            counts["medium"] += 1
         title = it.title or importer._title(it.source)
+        if it.source.stem.isdigit():
+            title = importer._title(Path(display_name(it.source, volume)))
         entry = Entry(f"e{n}", title, it.platform, conf, "move", selected=(conf == "high" or include_medium),
                       size=importer.game_size(it))
+        if system_tree(it.source, volume, systree):
+            entry.action, entry.selected, entry.reason = "keep", False, "system-backup"
+            entries.append(entry)
+            continue
         if organised(rel, it.platform):
             entry.action, entry.selected, entry.state = "keep", False, "skipped"
             counts["organised"] += 1
@@ -250,7 +349,7 @@ def build_plan(volume: Path, items: list[importer.Item], unknown: list[Path],
                                                 str((dst_dir / f.relative_to(folder)).relative_to(volume)), size, mtime))
                     dst = dst_dir
             else:
-                dst = target / it.source.name
+                dst = target / display_name(it.source, volume)
                 if dst.exists() and _same_file(it.source, dst):
                     entry.action, entry.selected, entry.reason = "duplicate", False, str(dst.relative_to(volume))
                     counts["duplicate"] += 1
@@ -259,10 +358,17 @@ def build_plan(volume: Path, items: list[importer.Item], unknown: list[Path],
                 dst = _unique(dst, reserved)
                 size, mtime = _stamp(it.source)
                 entry.moves.append(Move(str(rel), str(dst.relative_to(volume)), size, mtime))
-                for c in companions(it.source, taken):
+                extra = companions(it.source, taken)
+                for c in extra:
                     size, mtime = _stamp(c)
                     cdst = _unique(dst.with_name(dst.stem + c.name[len(it.source.stem):]), reserved)
                     entry.moves.append(Move(str(c.relative_to(volume)), str(cdst.relative_to(volume)), size, mtime))
+                cover = None if any(c.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp") for c in extra) \
+                    else package_cover(it.source, volume, taken, heads)
+                if cover:                     # the library shows Game.png as Game's cover
+                    size, mtime = _stamp(cover)
+                    cdst = _unique(dst.with_name(dst.stem + cover.suffix.lower()), reserved)
+                    entry.moves.append(Move(str(cover.relative_to(volume)), str(cdst.relative_to(volume)), size, mtime))
             reserved.add(dst)
             reserved.update(volume / m.dst for m in entry.moves)
         except OSError as e:

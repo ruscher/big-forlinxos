@@ -78,7 +78,8 @@ ARCHIVE_PLATFORMS = frozenset({"nes", "snes", "gb", "gbc", "gba", "n64", "megadr
 # scripts, config files, archives...): on a whole-drive search they never
 # decide alone; inside a console's folder they do.
 WEAK_EXTENSIONS = frozenset({".vb", ".crt", ".conf", ".bat", ".com", ".exe", ".int", ".min", ".col",
-                             ".st", ".lha", ".prg", ".ws", ".sna", ".dsk", ".tap", ".bin", ".o2", ".dosz"})
+                             ".st", ".lha", ".prg", ".ws", ".sna", ".dsk", ".tap", ".bin", ".o2", ".dosz",
+                             ".lst"})                  # .lst: any file list; Naomi only in its folder
 
 
 def accepts(platform: Platform, ext: str) -> bool:
