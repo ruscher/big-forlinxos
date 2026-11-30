@@ -1,0 +1,85 @@
+2559:      config.framerateX100 = 0;
+diff --git a/src/video.cpp b/src/video.cpp
+index 843a19a0a..77cafaf9c 100644
+--- a/src/video.cpp
++++ b/src/video.cpp
+@@ -2511,6 +2511,55 @@ namespace video {
+     }
+   }
+ 
++  /**
++   * @brief Never encode above the captured size (Big ForlinxOS).
++   *
++   * Software encoders spend CPU per encoded pixel: a client asking for its own
++   * monitor (3440x1440) made a small ARM board upscale a 1280x720 capture and
++   * encode five times the pixels. Shrink the stream, keeping the aspect ratio
++   * the client asked for, until it fits inside the display; the client scales
++   * it back up.
++   *
++   * @param config Client-requested video configuration, adjusted in place.
++   * @param display Display being captured.
++   */
++  void fit_to_display(config_t &config, const platf::display_t &display) {
++    if (display.width <= 0 || display.height <= 0 ||
++        (config.width <= display.width && config.height <= display.height)) {
++      return;
++    }
++    auto scale = std::fminf((float) display.width / config.width, (float) display.height / config.height);
++    int width = (int) (config.width * scale) & ~1;
++    int height = (int) (config.height * scale) & ~1;
++    BOOST_LOG(info) << "Client asked for "sv << config.width << 'x' << config.height
++                    << ", encoding "sv << width << 'x' << height << " (captured "sv
++                    << display.width << 'x' << display.height << ')';
++    config.width = width;
++    config.height = height;
++  }
++
++  /**
++   * @brief Big ForlinxOS ceiling for what a client may ask from this host.
++   *
++   * The board encodes in software on a few ARM cores; past 60 FPS and 8 Mbps
++   * the encoder falls behind and both picture and sound stutter.
++   *
++   * @param config Client-requested video configuration, adjusted in place.
++   */
++  void cap_for_board(config_t &config) {
++    constexpr int max_kbps = 8000;
++    constexpr int max_fps = 60;
++    if (config.bitrate > max_kbps || config.framerate > max_fps) {
++      BOOST_LOG(info) << "Client asked for "sv << config.framerate << " FPS at "sv << config.bitrate
++                      << " kbps, capped to at most "sv << max_fps << " FPS at "sv << max_kbps << " kbps"sv;
++    }
++    config.bitrate = std::min(config.bitrate, max_kbps);
++    if (config.framerate > max_fps) {
++      config.framerate = max_fps;
++      config.framerateX100 = 0;
++    }
++  }
++
+   /**
+    * @brief Create a port object or message.
+    *
+@@ -2638,6 +2687,7 @@ namespace video {
+ 
+     encode_session.ctx = &ctx;
+ 
++    fit_to_display(ctx.config, *disp);
+     auto encode_device = make_encode_device(*disp, encoder, ctx.config);
+     if (!encode_device) {
+       return std::nullopt;
+@@ -2923,6 +2973,7 @@ namespace video {
+ 
+       auto &encoder = *chosen_encoder;
+ 
++      fit_to_display(config, *display);
+       auto encode_device = make_encode_device(*display, encoder, config);
+       if (!encode_device) {
+         return;
+@@ -2969,6 +3020,7 @@ namespace video {
+     void *channel_data
+   ) {
+     config = resolve_dynamic_range(*chosen_encoder, config);
++    cap_for_board(config);
+ 
+     auto idr_events = mail->event<bool>(mail::idr);
+ 
