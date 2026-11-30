@@ -840,12 +840,12 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
 <context>
     <name>Main</name>
     <message>
-        <location filename="../qml/Main.qml" line="165" />
+        <location filename="../qml/Main.qml" line="164" />
         <source>Controller connected: %1</source>
         <translation>Controle conectado: %1</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="166" />
+        <location filename="../qml/Main.qml" line="165" />
         <source>Controller disconnected: %1</source>
         <translation>Controle desconectado: %1</translation>
     </message>
