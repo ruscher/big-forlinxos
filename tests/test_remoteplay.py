@@ -23,13 +23,23 @@ BRP_SRC = next((p for p in (Path("/usr/lib/big-remote-play"), TOP.parent / "big-
 
 
 class FakeRun:
-    def __init__(self, returncode=0):
+    """Records commands. ``pkexec`` answers like PolicyKit without an agent
+    (127, no output) unless ``polkit_allows`` (a Big ForlinxOS rule matched)."""
+
+    def __init__(self, returncode=0, polkit_allows=False):
         self.calls = []
         self.returncode = returncode
+        self.polkit_allows = polkit_allows
 
     def __call__(self, argv, **kw):
         self.calls.append((argv, kw.get("input")))
+        if argv[:1] == ["pkexec"] and not self.polkit_allows:
+            return subprocess.CompletedProcess(argv, 127, "", "Error executing command as another user: Not authorized")
         return subprocess.CompletedProcess(argv, self.returncode, "out", "")
+
+    def ran(self):
+        """Commands that actually ran as root (pkexec authorized, or sudo)."""
+        return [a for a, _ in self.calls if a[:1] == ["sudo"] or (a[:1] == ["pkexec"] and self.polkit_allows)]
 
 
 class PrivilegedRunnerTests(unittest.TestCase):
@@ -38,13 +48,28 @@ class PrivilegedRunnerTests(unittest.TestCase):
         r = remoteplay.PrivilegedRunner(run)(["tailscale", "status", "--json"])
         self.assertEqual((r.returncode, run.calls[0]), (0, (["tailscale", "status", "--json"], None)))
 
-    def test_pkexec_needs_the_password_and_never_runs_without_it(self):
+    def test_without_the_rule_it_needs_the_password_and_never_runs_without_it(self):
         run = FakeRun()
         pr = remoteplay.PrivilegedRunner(run)
         r = pr(["pkexec", "/usr/bin/tailscale", "set", "--operator=big"])
         self.assertEqual(r.returncode, remoteplay.NEEDS_PASSWORD)
         self.assertTrue(pr.asked)
-        self.assertEqual(run.calls, [])                        # nothing ran
+        self.assertEqual(run.ran(), [])                        # PolicyKit refused; nothing ran as root
+        self.assertEqual(run.calls[0][0][:2], ["pkexec", "--disable-internal-agent"])
+
+    def test_with_the_rule_it_runs_without_a_password(self):
+        run = FakeRun(polkit_allows=True)
+        pr = remoteplay.PrivilegedRunner(run)
+        r = pr(["pkexec", "/usr/bin/zerotier-cli", "-j", "listnetworks"])
+        self.assertEqual((r.returncode, pr.asked), (0, False))
+        self.assertEqual(run.calls, [(["pkexec", "--disable-internal-agent", "/usr/bin/zerotier-cli", "-j",
+                                       "listnetworks"], None)])
+
+    def test_a_command_failing_with_126_after_running_is_not_a_refusal(self):
+        run = FakeRun(returncode=126, polkit_allows=True)        # ran, and printed something
+        pr = remoteplay.PrivilegedRunner(run)
+        r = pr(["pkexec", "/usr/bin/tailscale", "down"])
+        self.assertEqual((r.returncode, pr.asked), (126, False))
 
     def test_with_the_password_it_goes_through_sudo_on_stdin(self):
         run = FakeRun()
@@ -63,7 +88,7 @@ class PrivilegedRunnerTests(unittest.TestCase):
         pr.password = "x"
         self.assertEqual(pr(["pkexec", "/usr/bin/bash", "-c", "id"]).returncode, 2)
         self.assertEqual(pr(["pkexec", "bash"]).returncode, 2)
-        self.assertEqual(run.calls, [])
+        self.assertEqual(run.calls, [])                        # not even offered to PolicyKit
 
 
 class FakeManager:
@@ -106,11 +131,11 @@ class RemotePlayTests(unittest.TestCase):
         self.rp.tailscaleService(True)
         wait_idle(self.rp)
         self.assertTrue(self.rp.needsPassword)
-        self.assertEqual(self.run.calls, [])
+        self.assertEqual(self.run.ran(), [])
         self.rp.retryWithPassword("pw")
         wait_idle(self.rp)
         self.assertFalse(self.rp.needsPassword)
-        self.assertEqual(self.run.calls[0][0][:6], ["sudo", "-S", "-k", "-p", "", "--"])
+        self.assertEqual(self.run.ran()[0][:6], ["sudo", "-S", "-k", "-p", "", "--"])
         self.assertIsNone(self.pr.password)                    # held only for that operation
 
     def test_cancel_drops_the_pending_action(self):
@@ -119,7 +144,7 @@ class RemotePlayTests(unittest.TestCase):
         self.rp.cancelPassword()
         self.assertFalse(self.rp.needsPassword)
         self.rp.retryWithPassword("pw")                        # nothing pending: nothing runs
-        self.assertEqual(self.run.calls, [])
+        self.assertEqual(self.run.ran(), [])
 
     def test_invalid_network_id_never_reaches_a_command(self):
         got = []

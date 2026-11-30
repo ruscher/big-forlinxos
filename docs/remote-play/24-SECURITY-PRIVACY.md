@@ -8,19 +8,28 @@ O Big Remote Play executa poucos comandos como root via `pkexec` (ligar/desligar
 ZeroTier). No modo Jogo (cage) **não há agente do PolicyKit** para pedir a
 senha, então esses comandos falhariam.
 
-**Decisão:** o launcher pede a **senha do administrador** no teclado da TV e
-executa o *mesmo argv* com `sudo -S -k`, a senha pelo stdin (nunca na linha de
-comando, que é legível em `/proc`). `PrivilegedRunner` aceita só os programas
-que o BRP usa (`PRIVILEGED_PROGRAMS`); qualquer outro é recusado mesmo com a
-senha. A senha fica na memória só durante a operação e é apagada em seguida.
-Cancelar a tela da senha descarta a ação pendente.
+**Decisão (29/11/2026, autorizada pelo dono do aparelho):** duas camadas.
 
-**Alternativa considerada e não instalada:** uma regra do PolicyKit que
-liberasse esses comandos exatos *sem senha* para o usuário na sessão local
-ativa. Ela foi recusada pela política de segurança desta sessão de
-desenvolvimento por reduzir a autorização do aparelho; a escolha entre
-conveniência (sem senha) e consentimento (com senha) é do dono do projeto.
-O texto da regra está registrado no histórico desta decisão, não no overlay.
+1. **Regra do PolicyKit** `/etc/polkit-1/rules.d/50-bigforlinx-remoteplay.rules`
+   (overlay): sem senha, **só** para o usuário `big` na sessão local ativa
+   (a TV), **só** estas linhas de comando exatas: `tailscale set
+   --operator=big`, `tailscale down`, `zerotier-cli -j join|leave <16 hex>`,
+   `zerotier-cli -j listnetworks`, `zerotier-cli -j info`. Ler o token do
+   ZeroTier, qualquer outro argumento ou programa continua exigindo senha.
+2. **Senha como reserva:** `PrivilegedRunner` tenta `pkexec
+   --disable-internal-agent` primeiro; se o PolicyKit recusar (126/127 sem
+   saída), pede a senha do administrador no teclado da TV e executa o *mesmo
+   argv* com `sudo -S -k` (senha só no stdin, só os programas do BRP,
+   esquecida depois da operação).
+
+**Verificação na placa** (`pkcheck` como chamador confiável, sujeito = processo
+do cage na sessão do modo Jogo): os 6 comandos permitidos passam; recusados:
+`--operator=root`, `up --exit-node=…`, `zerotier-cli set … allowDefault=1`,
+ID com maiúsculas/caractere extra, `join … ; id`, `cat authtoken.secret`,
+`bash -c id`, programa trocado; e o comando permitido pedido de fora da
+sessão da TV (SSH). Observação de método: `pkcheck` como usuário comum não
+pode passar detalhes ("Only trusted callers … can pass details") e por isso
+recusa tudo — não é um teste válido da regra.
 
 Para não pedir senha a cada atualização de estado do ZeroTier, a concessão
 "Deixar o console gerenciar o ZeroTier" usa o mecanismo do próprio BRP: com a

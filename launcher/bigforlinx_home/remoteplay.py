@@ -115,9 +115,13 @@ NEEDS_PASSWORD = 126
 
 
 class PrivilegedRunner:
-    """Runner for VPNAccountManager: ordinary commands as they are; ``pkexec
-    PROGRAM ARGS`` as ``sudo -S -k -- PROGRAM ARGS`` with the password on
-    stdin, only while a password was given for the current operation."""
+    """Runner for VPNAccountManager: ordinary commands as they are. ``pkexec
+    PROGRAM ARGS`` is first tried as is, without an agent: Big ForlinxOS'
+    PolicyKit rule (50-bigforlinx-remoteplay.rules) allows exactly these
+    commands to the person at the console. When PolicyKit refuses (no rule,
+    another argv), the same argv runs as ``sudo -S -k -- PROGRAM ARGS`` with
+    the administrator password on stdin, only while a password was given for
+    the current operation."""
 
     def __init__(self, run=None) -> None:
         import subprocess
@@ -134,6 +138,9 @@ class PrivilegedRunner:
             if program not in PRIVILEGED_PROGRAMS:
                 return _Result(2, "", "program not allowed")
             if self.password is None:
+                tried = self._try_pkexec(argv, timeout)
+                if tried is not None:
+                    return tried
                 self.asked = True
                 return _Result(NEEDS_PASSWORD, "", "administrator password required")
             argv = ["sudo", "-S", "-k", "-p", "", "--", *argv[1:]]
@@ -142,6 +149,19 @@ class PrivilegedRunner:
             r = self._run(argv, input=stdin, capture_output=True, text=True, timeout=timeout, check=False)
         except (OSError, self._subprocess.SubprocessError) as error:
             return _Result(127, "", str(error))
+        return _Result(r.returncode, r.stdout or "", r.stderr or "")
+
+
+    def _try_pkexec(self, argv, timeout):
+        """The command through PolicyKit without asking anything; None when
+        PolicyKit did not authorize it (126: refused, 127: no agent/no rule)."""
+        try:
+            r = self._run(["pkexec", "--disable-internal-agent", *argv[1:]], input=None, capture_output=True,
+                          text=True, timeout=timeout, check=False)
+        except (OSError, self._subprocess.SubprocessError):
+            return None
+        if r.returncode in (126, 127) and not (r.stdout or "").strip():
+            return None
         return _Result(r.returncode, r.stdout or "", r.stderr or "")
 
 

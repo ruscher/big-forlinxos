@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Big ForlinxOS - private networks from the game-mode launcher.
+//
+// The game mode (cage) has no PolicyKit authentication agent, so the few
+// privileged commands Big Remote Play runs through pkexec would always fail
+// there. This allows exactly those commands, without a password, only to the
+// device user ("big") sitting at the console (local, active session):
+//   - tailscale: make this user its operator (then "up"/login run as the
+//     user), and "down" (pause);
+//   - zerotier-cli: join/leave one network (16 hex digits), list networks,
+//     node info.
+// Not allowed: reading the ZeroTier service token (it would give full control
+// of the daemon, e.g. routing all traffic through a network), any other
+// tailscale/zerotier-cli argument, any other program. Starting and stopping
+// the two daemons uses Big Remote Play's own action
+// br.com.biglinux.remoteplay.vpn-service, which already allows the active
+// local user (allow_active = yes). See docs/remote-play/24-SECURITY-PRIVACY.md.
+polkit.addRule(function (action, subject) {
+    if (action.id != "org.freedesktop.policykit.exec")
+        return polkit.Result.NOT_HANDLED;
+    if (subject.user != "big" || !subject.local || !subject.active)
+        return polkit.Result.NOT_HANDLED;
+    var program = action.lookup("program");
+    var cmd = action.lookup("command_line");
+    if (program == "/usr/bin/tailscale" &&
+        (cmd == "/usr/bin/tailscale set --operator=big" || cmd == "/usr/bin/tailscale down"))
+        return polkit.Result.YES;
+    if (program == "/usr/bin/zerotier-cli" &&
+        (/^\/usr\/bin\/zerotier-cli -j join [0-9a-f]{16}$/.test(cmd) ||
+         /^\/usr\/bin\/zerotier-cli leave [0-9a-f]{16}$/.test(cmd) ||
+         cmd == "/usr/bin/zerotier-cli -j listnetworks" ||
+         cmd == "/usr/bin/zerotier-cli -j info"))
+        return polkit.Result.YES;
+    return polkit.Result.NOT_HANDLED;
+});
