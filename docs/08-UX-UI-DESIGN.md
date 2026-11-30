@@ -14,10 +14,13 @@
 
 ## Identidade visual
 
-- **Marca:** um hexágono de chip com "F" + "play", em gradiente ciano
-  (#22d3ee) → violeta (#8b5cf6). Arte original em `branding/logo-mark.svg`.
-- **Wallpaper:** grade sutil, halos azul e violeta e hexágonos em traço fino
-  (`branding/wallpaper-dark.svg`).
+- **Marca:** "F" geométrico em cinza metálico e ciano → azul sobre um hexágono
+  preto (`branding/logo.png`, 30/11/2026). Usado no launcher (barra superior,
+  boas-vindas, primeiro uso), no ícone do sistema (hicolor 32–512 px) e no README.
+- **Wallpaper:** colmeia de hexágonos metálicos com a marca ao centro
+  (`branding/wallpaper-wide.png`, original 3:1). O launcher usa o recorte central
+  16:9 em 1920×1080 (`wallpaper.jpg`): a TV corta as laterais de qualquer forma e
+  o JPEG decodifica rápido na placa; o desktop usa o mesmo recorte.
 - **Tipografia:** Inter (interface) e JetBrains Mono (números e tema retrô).
 - **Ícones:** conjunto próprio de traço uniforme, 48×48, em branco, tingido por
   `MultiEffect`.

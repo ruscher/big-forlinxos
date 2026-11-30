@@ -1,4 +1,4 @@
-<p align="center"><img src="branding/logo-mark.svg" width="120" alt="Big ForlinxOS"></p>
+<p align="center"><img src="branding/logo.png" width="140" alt="Big ForlinxOS"></p>
 
 <h1 align="center">Big ForlinxOS</h1>
 <p align="center"><b>Small hardware. Big possibilities.</b><br>

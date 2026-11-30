@@ -30,30 +30,37 @@ FocusScope {
 
     Rectangle { anchors.fill: parent; color: Theme.bg }
     Image {
+        id: wall
         anchors.fill: parent
-        source: "../wallpaper.svg"
+        source: "../wallpaper.jpg"
         sourceSize: Qt.size(root.width, root.height)
         fillMode: Image.PreserveAspectCrop
-        opacity: 0.55
+        opacity: 0.85
         asynchronous: true
     }
+    // The wallpaper has the brand's medallion (a hexagon) above its centre:
+    // the animated logo lights up exactly inside it. Fractions of the 16:9
+    // image (branding/wallpaper.jpg), kept right on any screen shape.
+    readonly property real wallH: Math.max(height, width * 9 / 16)
+    readonly property real medallionY: height / 2 + (0.424 - 0.5) * wallH
+    readonly property real markSize: wallH * 0.23
     // zoom out slightly as the welcome screen leaves (the home "arrives")
     scale: shown ? 1 : 1.06
     Behavior on scale { NumberAnimation { duration: Theme.mPage * 1.6; easing.type: Theme.easeOut } }
 
     Column {
-        anchors.centerIn: parent
-        anchors.verticalCenterOffset: -Theme.px(40)
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: root.medallionY - root.markSize / 2
         spacing: Theme.px(30)
 
         Item {
             anchors.horizontalCenter: parent.horizontalCenter
-            width: Theme.px(190); height: width
+            width: root.markSize; height: width
             // halo behind the mark
             Shape {
                 id: halo
                 anchors.centerIn: parent
-                width: parent.width * 3.2; height: width
+                width: parent.width * 2.4; height: width
                 opacity: 0
                 ShapePath {
                     strokeWidth: -1
@@ -69,7 +76,7 @@ FocusScope {
             Image {
                 id: mark
                 anchors.fill: parent
-                source: "../icons/logo.svg"
+                source: "../icons/logo.png"
                 sourceSize: Qt.size(width * 2, height * 2)
                 opacity: 0
                 scale: 0.82

@@ -14,10 +14,11 @@ Item {
         spacing: Theme.px(20)
 
         Image {
-            source: "../icons/logo.svg"
-            sourceSize: Qt.size(Theme.px(112), Theme.px(112))
-            Layout.preferredWidth: Theme.px(56)
-            Layout.preferredHeight: Theme.px(56)
+            source: "../icons/logo.png"
+            sourceSize: Qt.size(Theme.px(144), Theme.px(144))
+            Layout.preferredWidth: Theme.px(72)
+            Layout.preferredHeight: Theme.px(72)
+            smooth: true; mipmap: true
         }
         Column {
             spacing: Theme.px(-2)

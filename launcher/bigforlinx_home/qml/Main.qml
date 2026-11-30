@@ -44,13 +44,25 @@ ApplicationWindow {
     // ---- background ---------------------------------------------------------
     Image {
         anchors.fill: parent
-        source: "wallpaper.svg"
+        source: "wallpaper.jpg"
         sourceSize: Qt.size(win.width, win.height)
         fillMode: Image.PreserveAspectCrop
         visible: Theme.name === "dark" || Theme.name === "gamer"
         opacity: Theme.name === "gamer" ? 0.55 : 1
         asynchronous: true
         cache: true
+    }
+    // the honeycomb is high-contrast: shade the top (greeting, title) and the
+    // bottom (hints) so small text stays readable; the middle stays vivid
+    Rectangle {
+        anchors.fill: parent
+        visible: Theme.name === "dark" || Theme.name === "gamer"
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.62) }
+            GradientStop { position: 0.32; color: Qt.rgba(0, 0, 0, 0.30) }
+            GradientStop { position: 0.72; color: Qt.rgba(0, 0, 0, 0.30) }
+            GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.66) }
+        }
     }
     Rectangle {
         anchors.fill: parent

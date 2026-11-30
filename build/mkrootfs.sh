@@ -102,7 +102,8 @@ rm -rf "$TARGET/usr/lib/bigforlinx/home"
 install -d "$TARGET/usr/lib/bigforlinx/home"
 cp -a "$TOP/launcher/bigforlinx_home" "$TARGET/usr/lib/bigforlinx/home/"
 find "$TARGET/usr/lib/bigforlinx/home" -name __pycache__ -prune -exec rm -rf {} +
-install -Dm644 "$TOP/branding/logo-mark.svg" "$TARGET/usr/share/icons/hicolor/scalable/apps/bigforlinx.svg"
+# app icon: hicolor PNG sizes come with the overlay; the full-size logo here
+install -Dm644 "$TOP/branding/logo.png" "$TARGET/usr/share/pixmaps/bigforlinx.png"
 # helpers used at runtime by bigforlinx-boot and bigforlinx-edid-fallback
 for t in mkscr.py mkfit.py checkfit.py rkresource.py mkedid.py; do
 	install -Dm644 "$TOP/tools/$t" "$TARGET/usr/lib/bigforlinx/$t"

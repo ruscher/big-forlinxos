@@ -26,7 +26,7 @@ FocusScope {
     }
     Image {
         anchors.fill: parent
-        source: "../wallpaper.svg"
+        source: "../wallpaper.jpg"
         sourceSize: Qt.size(width, height)
         fillMode: Image.PreserveAspectCrop
         opacity: 0.45
@@ -91,7 +91,7 @@ FocusScope {
                 spacing: Theme.px(28)
                 Image {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    source: "../icons/logo.svg"
+                    source: "../icons/logo.png"
                     sourceSize: Qt.size(Theme.px(180), Theme.px(180))
                 }
                 Text {
