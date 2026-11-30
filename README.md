@@ -20,8 +20,8 @@ Arch Linux ARM para a Forlinx OK3576-C (Rockchip RK3576): streaming de jogos, em
   [Big Remote Play](https://github.com/ruscher/big-remote-play).
 - **Modo Desktop**: Window Maker leve, baseado no
   [Big WindowMaker](https://github.com/big-windowmaker), com aplicativos essenciais.
-- **Base aberta e atual**: Linux mainline 7.3, Mesa Panfrost/PanVK
-  (OpenGL/GLES/Vulkan), PipeWire, systemd, pacman.
+- **Base aberta e atual**: Linux mainline 7.3, Mesa Panfrost (OpenGL 3.1 /
+  GLES 3.1; o Vulkan do PanVK ainda recusa a Mali-G52), PipeWire, systemd, pacman.
 
 ## Estrutura
 

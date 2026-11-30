@@ -1,7 +1,7 @@
 # Planejamento estratégico — Forlinx OK3576-C
 
 **Data da auditoria:** 28/11/2026
-**Relatório completo:** [../relatorio-ok3576.html](../../relatorio-ok3576.html) (benchmarks, evidências, notas de maturidade e opinião profissional)
+**Relatório completo:** [relatorio-ok3576.html](relatorio-ok3576.html) (benchmarks, evidências, notas de maturidade e opinião profissional)
 **Alvo:** placa Forlinx OK3576-C (RK3576, 2 GB, eMMC 32 GB), Buildroot 2024.02, Linux 6.1.75, IP 192.168.0.149 (eth1 DHCP 192.168.0.188)
 
 ## Resumo executivo

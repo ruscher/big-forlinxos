@@ -16,7 +16,7 @@
 | [historico/](historico/) | planejamentos anteriores (o de 28/11 é do sistema de fábrica) |
 | [ux/](ux/PROGRESS.md) | reformulação da interface de console |
 
-O diagnóstico original da placa está em [`../relatorio-ok3576.html`](../relatorio-ok3576.html).
+O diagnóstico original da placa (sistema de fábrica) está em [`historico/relatorio-ok3576.html`](historico/relatorio-ok3576.html).
 
 Os documentos descrevem o projeto. Nenhum componente do sistema depende deles
 para funcionar.

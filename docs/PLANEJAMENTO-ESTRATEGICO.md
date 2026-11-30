@@ -194,22 +194,47 @@ Legenda: ✅ concluída e validada · 🟢 implementada, falta validar · 🟡 p
 | Panfrost / VPU / HDMI | ✅ | medidos ([06](06-GPU-VPU-NPU.md)) |
 | EDID pelo DDC | 🟡 | contornado por EDID substituto (T17) |
 | Remote Play (Moonlight + VPU) | ✅ | HEVC 1080p60 validado |
-| Big Remote Play empacotado para ARM | ⚪ | [09](09-BIG-REMOTE-PLAY.md) (T27) |
+| Big Remote Play empacotado para ARM | 🟢 | pacote `any` instalado na placa; Hub nativo ([remote-play](remote-play/PROGRESS.md)) |
 | Critério 0.3 "1080p60 por 30 min" | 🟢 | sem medição registrada (T11) |
 | Emulação: 8 consoles do SSD do usuário | ✅ | capturas na placa |
 | Outros cores 3D (N64, PS1 HW, GC, Saturn) | 🔴 | possível GL × GLES (T12) |
-| Importador e montagem automática | 🟢 | bug do rótulo duplicado (T07) |
+| Importador e montagem automática | ✅ | rótulo duplicado corrigido e testado na placa (T07) |
 | Interface: biblioteca, boas-vindas, central | ✅ | medidas na placa ([ux](ux/PROGRESS.md)) |
 | Interface: demais telas | ⚪ | T23 |
 | Segurança de base | ✅ | verificada ao vivo |
 | Imagem de produção | 🟢 | build sem `--dev` inspecionado em 29/11; a placa usa imagem dev (T05) |
 | Repositório assinado / SBOM | ⚪ | [19](19-SECURITY.md) (T09) |
-| CI | 🔴 | nunca rodou; vermelha (T04) |
+| CI | 🟢 | todos os passos do `ci.yml` passam localmente (T04); falta rodar no GitHub (T01) |
 | Publicação do código | 🔴 | branch remoto inexistente (T01) |
 | Plano de 28/11 (sistema de fábrica) | ⚫ | arquivado em `historico/` |
-| `relatorio-ok3576.html` na raiz | ⚫ | mover para `docs/historico/` (T14) |
+| `relatorio-ok3576.html` | ✅ | movido para `docs/historico/` (T14) |
 
 ---
+
+## 8.1 Execução (29/11/2026, depois da auditoria)
+
+| Tarefa | Estado | Evidência |
+|---|---|---|
+| T04 CI verde | ✅ local | ruff, shellcheck, `bash -n`, unittest (62), traduções, DTB, EDIDs, boot.scr e 6 renderizações passam; `evdev` incluído na CI para os testes de controle |
+| T07 rótulo duplicado | ✅ | disco de teste "GAMES" montado em `GAMES-DE97FE7B` com o SSD "GAMES" intacto e 0 links quebrados |
+| T13 logs de sessão | ✅ | sessão atual + 3 anteriores (`gaming.log.1..3`) |
+| T14 contradições | ✅ | Vulkan/PanVK corrigido em README, 00 e 06; "Estado real" atualizado; 0 links locais quebrados |
+| T19 testes | 🟡 | `runner.py` 30 → 90 %, `gamepad.py` 19 → 49 % (o resto é leitura de dispositivo); `media_prompt.py` ainda 0 % |
+| T20 cache do pacman | ✅ | `paccache.timer` (2 versões; 1 330 → 1 237 MB: o cache é quase todo a versão atual, mantida de propósito para rollback offline) |
+| B7 nftables "inactive" | ✅ | `RemainAfterExit=yes`: "active"; regras idênticas |
+| Remote Play | 🟢 | [remote-play/PROGRESS](remote-play/PROGRESS.md) |
+
+Bugs novos encontrados durante a execução e corrigidos:
+
+| Bug | Correção | Verificação |
+|---|---|---|
+| A remoção de um dispositivo desmontava o mesmo ponto duas vezes ("no mount point specified") | alvos deduplicados (`sort -u`) | remoção limpa na placa |
+| `flush ruleset` no firewall apagava as tabelas do Tailscale/ZeroTier a cada recarga | `destroy table inet filter` (só a nossa tabela) | tabela de terceiros sobrevive ao `restart`, a nossa fica idêntica |
+| Sons da interface nunca tocavam no modo Jogo (`QtMultimedia` ausente) | `qt6-multimedia` + `qt6-multimedia-ffmpeg` no perfil `gaming` e na placa | `SoundsImpl.qml` carrega sem erro |
+| Aviso `Conflicting properties 'visible' and 'visibility'` a cada abertura | `visible: true` redundante removido | renderização sem avisos |
+
+Observado no uso real (log do modo Jogo): Shenmue jogado 261 s e encerrado
+limpo pelo launcher; o Play! encerrado por SIGKILL (B2, esperado).
 
 ## 9. Matriz de prioridades
 
