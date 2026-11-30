@@ -113,9 +113,10 @@ class ConsoleShareTest(unittest.TestCase):
             self.assertIn(line, conf)
         helper = self.dir / "stream-display.sh"
         self.assertTrue(os.access(helper, os.X_OK))
-        if "WAYLAND_DISPLAY" not in os.environ:   # X11: 720p while a device watches
-            prep = json.loads(conf.split("global_prep_cmd = ", 1)[1].splitlines()[0])
-            self.assertEqual(prep[0]["do"], f"{helper} do")
+        prep = json.loads(conf.split("global_prep_cmd = ", 1)[1].splitlines()[0])
+        self.assertEqual(prep[0]["do"], f"{helper} do")      # 720p while a device watches
+        apps = json.loads((self.dir / "apps.json").read_text())["apps"]
+        self.assertEqual([a["name"] for a in apps], ["Desktop"])   # Big Remote Play asks for it
         api = self.dir / "api.json"
         self.assertEqual(stat.S_IMODE(api.stat().st_mode), 0o600)
         user, pw = json.loads(api.read_text()).values()

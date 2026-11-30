@@ -64,7 +64,9 @@ def sunshine_conf(conf_dir: Path, wayland: bool) -> str:
         "min_threads": "4",
         "hevc_mode": "1",            # H.264 only: software HEVC is too slow here
         "av1_mode": "1",
-        "capture": "wlr" if wayland else "x11",
+        # game mode (cage): KMS capture, 42 FPS / 46 ms at 720p against
+        # 24 FPS / 146 ms with wlroots screencopy (measured on the board)
+        "capture": "kms" if wayland else "x11",
         "upnp": "disabled",
         "origin_web_ui_allowed": "pc",
         "address_family": "ipv4",
@@ -76,13 +78,12 @@ def sunshine_conf(conf_dir: Path, wayland: bool) -> str:
         "pkey": str(conf_dir / "credentials/cakey.pem"),
         "cert": str(conf_dir / "credentials/cacert.pem"),
     }
-    if not wayland:
-        # X11 capture copies the whole screen from the GPU each frame: at
-        # 1920x1080 it ran at 21 FPS with 270 ms of delay (1 FPS with a game
-        # on), at 1280x720 at 50 FPS / 38 ms. The TV switches to 720p only
-        # while a device watches and goes back when the stream ends.
-        helper = conf_dir / "stream-display.sh"
-        lines["global_prep_cmd"] = json.dumps([{"do": f"{helper} do", "undo": f"{helper} undo", "elevated": False}])
+    # Copying the whole screen each frame is what costs: TV at 1920x1080 gave
+    # 21 FPS / 270 ms (1 FPS with a game on), at 1280x720 50 FPS / 38 ms. The
+    # TV switches to 720p only while a device watches (Sunshine's prep commands)
+    # and goes back to its preferred mode when the stream ends.
+    helper = conf_dir / "stream-display.sh"
+    lines["global_prep_cmd"] = json.dumps([{"do": f"{helper} do", "undo": f"{helper} undo", "elevated": False}])
     return "".join(f"{k} = {v}\n" for k, v in lines.items())
 
 
@@ -90,17 +91,27 @@ STREAM_DISPLAY = """#!/bin/sh
 # Big ForlinxOS: the TV runs at 1280x720 while a device watches (Sunshine
 # encodes on the CPU and copies the screen each frame); back to the
 # preferred mode when the stream ends. Written by the launcher (share.py).
-[ -n "$DISPLAY" ] || exit 0
-out=$(xrandr --query 2>/dev/null | awk '/ connected/ {print $1; exit}')
-[ -n "$out" ] || exit 0
-case $1 in
-do) xrandr --query | grep -q '^   1280x720 ' && xrandr --output "$out" --mode 1280x720 ;;
-undo) xrandr --output "$out" --auto ;;
-esac
+if [ -n "$WAYLAND_DISPLAY" ] && command -v wlr-randr >/dev/null; then
+	out=$(wlr-randr 2>/dev/null | awk '/^[^ ]/ {print $1; exit}')
+	[ -n "$out" ] || exit 0
+	case $1 in
+	do) wlr-randr | grep -q ' 1280x720 px, 60' && wlr-randr --output "$out" --mode 1280x720@60.000000 ;;
+	undo) wlr-randr --output "$out" --preferred ;;
+	esac
+elif [ -n "$DISPLAY" ] && command -v xrandr >/dev/null; then
+	out=$(xrandr --query 2>/dev/null | awk '/ connected/ {print $1; exit}')
+	[ -n "$out" ] || exit 0
+	case $1 in
+	do) xrandr --query | grep -q '^   1280x720 ' && xrandr --output "$out" --mode 1280x720 ;;
+	undo) xrandr --output "$out" --auto ;;
+	esac
+fi
 exit 0
 """
 
-APPS = {"env": {}, "apps": [{"name": "Big ForlinxOS", "image-path": "desktop.png"}]}
+# "Desktop" is Sunshine's standard app name: Big Remote Play asks for it by
+# name ("could not find the Desktop app" with any other).
+APPS = {"env": {}, "apps": [{"name": "Desktop", "image-path": "desktop.png"}]}
 
 
 def local_addresses(run=subprocess.run) -> list[str]:
@@ -238,9 +249,7 @@ class ConsoleShare(QObject):
         helper = d / "stream-display.sh"
         helper.write_text(STREAM_DISPLAY)
         helper.chmod(0o755)
-        apps = d / "apps.json"
-        if not apps.exists():
-            apps.write_text(json.dumps(APPS, indent=2))
+        (d / "apps.json").write_text(json.dumps(APPS, indent=2))
         auth = self._auth()
         if auth:
             return auth
