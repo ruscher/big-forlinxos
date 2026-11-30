@@ -18,6 +18,13 @@ FocusScope {
     Component.onCompleted: { controllers.refresh(); list.forceActiveFocus() }
     Component.onDestruction: controllers.stop()
 
+    // controllers come and go (Bluetooth, USB): the list follows by itself
+    Timer {
+        interval: 2500; repeat: true
+        running: controllers.mode === ""
+        onTriggered: controllers.refresh()
+    }
+
     function handleBack() {
         if (controllers.mode !== "") { controllers.stop(); return true }
         return false
