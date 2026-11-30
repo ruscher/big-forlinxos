@@ -10,7 +10,17 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import QCoreApplication, QLocale, Qt, QTranslator
-from PySide6.QtWidgets import QApplication, QMessageBox, QProgressDialog
+from PySide6.QtWidgets import (
+    QApplication,
+    QDialog,
+    QDialogButtonBox,
+    QLabel,
+    QListWidget,
+    QListWidgetItem,
+    QMessageBox,
+    QProgressDialog,
+    QVBoxLayout,
+)
 
 from .media import MediaMonitor
 from .settings import Settings
@@ -41,6 +51,9 @@ class DesktopPrompt:
         self.monitor.importFinished.connect(self.finished)
         self.monitor.foldersCreated.connect(self.folders_created)
         self.monitor.trashFinished.connect(self.trash_finished)
+        self.monitor.organizeProgress.connect(self.organize_progress)
+        self.monitor.organizeFinished.connect(self.organized)
+        self.monitor.undoFinished.connect(self.undone)
 
     def added(self, vol: dict) -> None:
         self.pending.append(vol)
@@ -117,6 +130,10 @@ class DesktopPrompt:
         if res.get("error") or not res.get("total"):
             self._report(res)
             return
+        org = res.get("organize") or {}
+        vol = next((v for v in self.pending if v["path"] == res["path"]), None)
+        if org.get("offered") and vol is not None and vol.get("writable") and self._offer_organize(res, org):
+            return                            # resumes in organized()
         found = "\n".join(f"  • {p['name']}: {p['count']}" for p in res.get("platforms", []))
         text = tr("%1 game(s), %2:").replace("%1", str(res["total"])).replace("%2", res.get("sizeText", "")) \
             + "\n" + found + "\n\n" + (tr("Free in the internal memory: %1").replace("%1", res.get("freeText", ""))
@@ -137,6 +154,120 @@ class DesktopPrompt:
             self.monitor.importVolume(res["path"], mode)
             return
         self.pending = [v for v in self.pending if v["path"] != res["path"]]
+        self.ask()
+
+    # -- organising on the device (same backend as the game mode) -------------
+    def _offer_organize(self, res: dict, org: dict) -> bool:
+        """True when organising started; False to fall back to copy / play."""
+        text = (tr("We found your games!") + "\n\n"
+                + tr("%1 identified").replace("%1", str(res.get("total", 0))) + "  ·  "
+                + tr("%1 to organise").replace("%1", str(org.get("toMove", 0))) + "  ·  "
+                + tr("%1 already organised").replace("%1", str(org.get("organised", 0))) + "  ·  "
+                + tr("%1 with problems").replace("%1", str(org.get("problems", 0))) + "\n\n"
+                + tr("Organise them into each console's folder in %1 on this device? Nothing is deleted, and you can undo it. "
+                     "Games whose identification is not certain stay where they are unless you tick them in the review.")
+                .replace("%1", org.get("root", "Jogos")))
+        box = _box(QMessageBox.Icon.Question, tr("Games found"), text)
+        auto = box.addButton(tr("Organise automatically"), QMessageBox.ButtonRole.AcceptRole)
+        auto.setEnabled(org.get("toMove", 0) > 0)
+        review = box.addButton(tr("Review the games found"), QMessageBox.ButtonRole.ActionRole)
+        play = box.addButton(tr("Play from the device"), QMessageBox.ButtonRole.ActionRole)
+        cancel = box.addButton(tr("Cancel"), QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(auto if org.get("toMove", 0) > 0 else review)
+        box.setEscapeButton(cancel)
+        box.exec()
+        clicked = box.clickedButton()
+        if clicked is play:
+            self._wait(tr("Adding the games to your library…"))
+            self.monitor.importVolume(res["path"], "link")
+            return True                       # resumes in finished()
+        if clicked is review:
+            ids = self._review(org)
+            if ids is None:
+                return self._offer_organize(res, org)
+        elif clicked is auto:
+            ids = [e["id"] for e in org["entries"] if e["selected"]]
+        else:
+            self._next_volume(res["path"])
+            return True
+        if not ids:
+            self._next_volume(res["path"])
+            return True
+        self._wait(tr("Organising your games…"), determinate=True)
+        self.monitor.organizeVolume(res["path"], org["plan"], ids)
+        return True
+
+    def _review(self, org: dict) -> list[str] | None:
+        """Every game of the plan with a tick box; None when cancelled."""
+        dlg = QDialog()
+        dlg.setWindowTitle(tr("Review the games found"))
+        dlg.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint)
+        dlg.resize(820, 560)
+        lay = QVBoxLayout(dlg)
+        lay.addWidget(QLabel(tr("Tick the games to organise:")))
+        lst = QListWidget()
+        for e in org.get("entries", []):
+            extra = "  ·  " + tr("not certain") if e.get("confidence") == "medium" else ""
+            if e.get("action") == "pack":
+                extra += "  ·  " + tr("pack into a .zip (a new file)")
+            item = QListWidgetItem(f"{e['title']}  ·  {e['platform']}{extra}\n      {e['from']}  →  {e['to']}")
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(Qt.CheckState.Checked if e.get("selected") else Qt.CheckState.Unchecked)
+            item.setData(Qt.ItemDataRole.UserRole, e["id"])
+            lst.addItem(item)
+        lay.addWidget(lst)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(dlg.accept)
+        buttons.rejected.connect(dlg.reject)
+        lay.addWidget(buttons)
+        if dlg.exec() != QDialog.DialogCode.Accepted:
+            return None
+        return [lst.item(i).data(Qt.ItemDataRole.UserRole) for i in range(lst.count())
+                if lst.item(i).checkState() == Qt.CheckState.Checked]
+
+    def organize_progress(self, _path: str, done: int, total: int, title: str) -> None:
+        if self.busy:
+            self.busy.setMaximum(max(1, total))
+            self.busy.setValue(done)
+            self.busy.setLabelText(tr("%1 of %2 games").replace("%1", str(min(done + 1, total)))
+                                   .replace("%2", str(total)) + "\n" + title)
+
+    def organized(self, res: dict) -> None:
+        self._close_wait()
+        if res.get("error"):
+            QMessageBox.warning(None, "Big ForlinxOS", res["error"])
+            self._next_volume(res["path"])
+            return
+        lines = [tr("%1 game(s) organised.").replace("%1", str(res.get("done", 0)))]
+        lib = res.get("library") or {}
+        if lib.get("total"):
+            lines.append(tr("Your library now has %1 game(s) from this device.").replace("%1", str(lib["total"])))
+        if res.get("skipped"):
+            lines.append(tr("%1 left where they were: they changed after the search.").replace("%1", str(res["skipped"])))
+        if res.get("failed"):
+            lines.append(tr("%1 could not be moved; their files were not touched.").replace("%1", str(res["failed"])))
+        box = _box(QMessageBox.Icon.Information, "Big ForlinxOS", "\n".join(lines))
+        box.addButton(tr("OK"), QMessageBox.ButtonRole.AcceptRole)
+        undo = box.addButton(tr("Undo the organisation"), QMessageBox.ButtonRole.DestructiveRole) \
+            if res.get("done") else None
+        box.exec()
+        if undo is not None and box.clickedButton() is undo:
+            self._wait(tr("Putting the games back where they were…"))
+            self.monitor.undoOrganize(res["path"], res["plan"])
+            return
+        self._next_volume(res["path"])
+
+    def undone(self, res: dict) -> None:
+        self._close_wait()
+        text = res.get("error") or tr("%1 game(s) are back where they were.").replace("%1", str(res.get("undone", 0)))
+        if res.get("kept"):
+            text += "\n" + tr("%1 stayed in the console folders: they changed after the organisation.").replace(
+                "%1", str(res["kept"]))
+        QMessageBox.information(None, "Big ForlinxOS", text)
+        self._next_volume(res["path"])
+
+    def _next_volume(self, path: str) -> None:
+        self.pending = [v for v in self.pending if v["path"] != path]
         self.ask()
 
     def progress(self, _path: str, pct: int) -> None:

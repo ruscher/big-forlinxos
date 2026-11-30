@@ -38,7 +38,12 @@ class Emulator:
             if path is None:
                 raise FileNotFoundError(self.core)
             seed_core_options(self.core)
-            cmd = ["retroarch", "--fullscreen", "-L", str(path)]
+            # data files the core needs (Dolphin's Sys...) linked into place first
+            from .repair import prepare_core_files
+            prepare_core_files(self.core)
+            # --verbose: the cores' own error messages reach the log, which the
+            # diagnosis reads ("codehandler.bin missing", "BIOS not found"...)
+            cmd = ["retroarch", "--verbose", "--fullscreen", "-L", str(path)]
             if RETROARCH_OVERRIDES.is_file():           # controllers, input, menu combo
                 cmd += ["--appendconfig", str(RETROARCH_OVERRIDES)]
             return cmd + [str(rom)]
@@ -78,7 +83,8 @@ ARCHIVE_PLATFORMS = frozenset({"nes", "snes", "gb", "gbc", "gba", "n64", "megadr
 # scripts, config files, archives...): on a whole-drive search they never
 # decide alone; inside a console's folder they do.
 WEAK_EXTENSIONS = frozenset({".vb", ".crt", ".conf", ".bat", ".com", ".exe", ".int", ".min", ".col",
-                             ".st", ".lha", ".prg", ".ws", ".sna", ".dsk", ".tap", ".bin", ".o2", ".dosz"})
+                             ".st", ".lha", ".prg", ".ws", ".sna", ".dsk", ".tap", ".bin", ".o2", ".dosz",
+                             ".lst"})                  # .lst: any file list; Naomi only in its folder
 
 
 def accepts(platform: Platform, ext: str) -> bool:

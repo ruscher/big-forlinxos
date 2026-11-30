@@ -1,0 +1,33 @@
+# Maintainer: Big ForlinxOS <https://github.com/ruscher/big-forlinxos>
+#
+# Big ForlinxOS Home: the TV and controller launcher (launcher/bigforlinx_home
+# in this repository) as a package, so boards are updated by pacman instead
+# of copying files by hand. Built from the tree it sits in (no download):
+# pkgver must match bigforlinx_home.__version__ (checked by tests/test_packaging.py).
+# The session scripts, units and system settings stay in rootfs/overlay.
+pkgname=bigforlinx-home
+pkgver=0.2.0
+pkgrel=1
+pkgdesc='Big ForlinxOS Home - TV and controller launcher (games, Remote Play, media, settings)'
+arch=('any')
+url='https://github.com/ruscher/big-forlinxos'
+license=('GPL-3.0-or-later')
+depends=('python' 'pyside6' 'qt6-declarative' 'qt6-multimedia' 'qt6-multimedia-ffmpeg' 'qt6-svg'
+         'python-evdev' 'inter-font' 'noto-fonts')
+optdepends=('retroarch: retro games'
+            'bigforlinx-moonlight: Remote Play from a PC'
+            'sunshine: share this console'
+            'mangohud: in-game overlay (Settings > MangoHud)'
+            'bigforlinx-joypad-autoconfig: controller profiles for RetroArch')
+_tree="$startdir/../.."
+
+package() {
+	local dest="$pkgdir/usr/lib/bigforlinx/home"
+	install -d "$dest"
+	cp -r --no-preserve=ownership "$_tree/launcher/bigforlinx_home" "$dest/"
+	find "$dest" -name __pycache__ -prune -exec rm -rf {} +
+	# byte-compile now: the launcher starts faster and needs no writable /usr
+	python -m compileall -q -d /usr/lib/bigforlinx/home "$dest"
+	install -Dm644 "$_tree/branding/logo.png" "$pkgdir/usr/share/pixmaps/bigforlinx.png"
+	install -Dm644 "$_tree/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

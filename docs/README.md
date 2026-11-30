@@ -12,8 +12,8 @@
 | [25-COMPATIBILITY-MATRIX](25-COMPATIBILITY-MATRIX.md) | emuladores disponíveis, expectativas e o que já foi medido |
 | [26-JOGOS-BIBLIOTECA](26-JOGOS-BIBLIOTECA.md) | biblioteca de jogos e importação de SD/USB |
 | [30-PROGRESS](30-PROGRESS.md) | o que foi feito, testado, bloqueado e próximos passos |
-| [PLANEJAMENTO-ESTRATEGICO](PLANEJAMENTO-ESTRATEGICO.md) | **índice central**: auditoria de 29/11, notas de maturidade, prioridades e roadmap |
-| [historico/](historico/) | planejamentos anteriores (o de 28/11 é do sistema de fábrica) |
+| [PLANEJAMENTO-ESTRATEGICO](PLANEJAMENTO-ESTRATEGICO.md) | **índice central**: auditoria de 30/11, notas de maturidade, prioridades e roadmap |
+| [historico/](historico/) | planejamentos anteriores (29/11: primeira auditoria do Big ForlinxOS; 28/11: sistema de fábrica) |
 | [ux/](ux/PROGRESS.md) | reformulação da interface de console |
 
 O diagnóstico original da placa (sistema de fábrica) está em [`historico/relatorio-ok3576.html`](historico/relatorio-ok3576.html).

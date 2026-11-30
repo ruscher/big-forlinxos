@@ -29,11 +29,31 @@ REPEAT_DELAY, REPEAT_RATE = 0.40, 0.11
 
 def is_gamepad(keys) -> bool:
     """Gamepad buttons and no letter keys: virtual keyboards (Sunshine's
-    libvirtualhid, uinput tools) announce every key code, BTN_SOUTH included."""
+    libvirtualhid, uinput tools) announce every key code, BTN_SOUTH included.
+    Generic USB pads (DragonRise and the like) report BTN_TRIGGER.. instead
+    of BTN_SOUTH..: they count too."""
     keys = set(keys)
-    if E.BTN_SOUTH not in keys and E.BTN_GAMEPAD not in keys:
+    if E.BTN_SOUTH not in keys and E.BTN_GAMEPAD not in keys and E.BTN_TRIGGER not in keys:
         return False
     return not (E.KEY_A in keys and E.KEY_SPACE in keys)
+
+
+def display_names(devices) -> list[str]:
+    """Controller names for the user. A controller with a mapping is read
+    through its virtual Xbox 360 twin (padmapd, phys "bigforlinx-padmap/<the
+    real one's phys>"): the twin is shown with the real name, once."""
+    devices = list(devices)
+    by_phys = {d.phys: d for d in devices if d.phys and not d.phys.startswith("bigforlinx-padmap/")}
+    names, hidden = [], set()
+    for d in devices:
+        if (d.phys or "").startswith("bigforlinx-padmap/"):
+            real = next((r for p, r in by_phys.items() if p.startswith(d.phys.split("/", 1)[1])), None)
+            if real is not None:
+                hidden.add(id(real))
+                names.append(real.name)
+                continue
+        names.append(d.name)
+    return [n for d, n in zip(devices, names) if id(d) not in hidden] if hidden else names
 
 
 class GamepadInput(QObject):
@@ -44,6 +64,12 @@ class GamepadInput(QObject):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.game_running = False
+        # Settings > Controllers reads the buttons itself (test, assistant)
+        self.suspended = False
+        # the controller that pressed a button last (the one that started a
+        # game becomes player 1 in it: a phone streaming the console, a pad
+        # plugged in later...)
+        self.last_name = ""
         self._devices: dict[str, evdev.InputDevice] = {}
         self._names: list[str] = []
         self._held: dict[int, float] = {}
@@ -94,7 +120,7 @@ class GamepadInput(QObject):
                     self._devices.pop(p).close()
                 except OSError:
                     pass
-        names = sorted(d.name for d in self._devices.values())
+        names = sorted(display_names(self._devices.values()))
         if names != self._names:
             self._names = names
             self.devicesChanged.emit()
@@ -138,12 +164,13 @@ class GamepadInput(QObject):
         print(f"[gamepad] lost: {getattr(dev, 'name', '?')}", flush=True)
 
     def _emit_key(self, qt_key: int) -> None:
-        if not self.game_running:
+        if not self.game_running and not self.suspended:
             self.key.emit(qt_key)
 
     def _handle(self, dev, ev) -> None:
         if ev.type == E.EV_KEY:
             if ev.value == 1:
+                self.last_name = getattr(dev, "name", "")
                 self._held[ev.code] = time.monotonic()
                 k = BUTTONS.get(ev.code)
                 if k:
@@ -185,8 +212,8 @@ class GamepadInput(QObject):
         if not self.game_running:
             return
         now = time.monotonic()
-        combo = (E.BTN_SELECT in self._held and E.BTN_START in self._held and
-                 now - max(self._held[E.BTN_SELECT], self._held[E.BTN_START]) > 1.0)
+        combo = any(a in self._held and b in self._held and now - max(self._held[a], self._held[b]) > 1.0
+                    for a, b in ((E.BTN_SELECT, E.BTN_START), (E.BTN_BASE3, E.BTN_BASE4)))  # generic pads
         home = E.BTN_MODE in self._held and now - self._held[E.BTN_MODE] > 1.0
         if combo or home:
             self._held.clear()
@@ -212,6 +239,19 @@ if E is not None:
         E.BTN_DPAD_LEFT: Qt.Key.Key_Left,
         E.BTN_DPAD_RIGHT: Qt.Key.Key_Right,
     }
+    # Generic USB pads: the layout most of them share (SDL's database for the
+    # DragonRise family): button 3 A, 2 B, 4 X, 1 Y, 9 Select, 10 Start.
+    # Settings > Controllers maps any other layout exactly.
+    BUTTONS.update({
+        E.BTN_THUMB2: Qt.Key.Key_Return,     # 0x122
+        E.BTN_THUMB: Qt.Key.Key_Escape,      # 0x121
+        E.BTN_TOP: Qt.Key.Key_F3,            # 0x123
+        E.BTN_TRIGGER: Qt.Key.Key_F2,        # 0x120
+        E.BTN_TOP2: Qt.Key.Key_PageUp,       # 0x124
+        E.BTN_PINKIE: Qt.Key.Key_PageDown,   # 0x125
+        E.BTN_BASE3: Qt.Key.Key_F1,          # 0x128
+        E.BTN_BASE4: Qt.Key.Key_Menu,        # 0x129
+    })
     DPAD_BUTTONS = {E.BTN_DPAD_UP, E.BTN_DPAD_DOWN, E.BTN_DPAD_LEFT, E.BTN_DPAD_RIGHT}
     AXES = {
         E.ABS_X: ("lx", Qt.Key.Key_Left, Qt.Key.Key_Right),

@@ -26,7 +26,19 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QGuiApplication, QKeyEvent
 from PySide6.QtQml import QQmlApplicationEngine
 
-from . import __version__, library, remote, systems
+from . import (
+    __version__,
+    covers,
+    emuconfig,
+    library,
+    organizer,
+    reasons,
+    remote,
+    repair,
+    systems,
+)
+from .controllers import ControllerSetup
+from .datetime_settings import DateTimeSettings
 from .firstrun import FirstRun
 from .gamepad import GamepadInput
 from .media import MEDIA_ROOT, MediaMonitor
@@ -34,6 +46,8 @@ from .remoteplay import RemotePlay
 from .runner import Runner
 from .settings import Settings
 from .share import ConsoleShare
+from .storage import StorageCenter
+from .stream_stats import StreamStats
 from .system import SystemMonitor
 
 HERE = Path(__file__).resolve().parent
@@ -68,6 +82,7 @@ class Home(QObject):
     toast = Signal(str, str)        # kind (info|ok|warn|error), message
     gameRunningChanged = Signal()
     volumeChanged = Signal()
+    repairNeeded = Signal("QVariantMap")   # a game did not start: why, and what can be done
 
     def __init__(self, engine: QQmlApplicationEngine, settings: Settings, runner: Runner,
                  pad: GamepadInput, parent=None):
@@ -77,6 +92,16 @@ class Home(QObject):
         self.lib = library.Library()
         self._hosts: list[dict] = []
         self._game_started = 0.0
+        self._game_emulator = ""               # the emulator the running game was started with
+        # box art from the internet for games without a cover of their own
+        self.covers = covers.CoverFetcher(self)
+        online = lambda: bool(settings.get("onlineCovers")) and not os.environ.get("BIGFORLINX_SCREENSHOT")
+        self.covers.set_enabled(online())
+        settings.changed.connect(lambda: self.covers.set_enabled(online()))
+        self._covers_later = QTimer(self, singleShot=True, interval=1500)   # one refresh per batch
+        self._covers_later.timeout.connect(self.libraryChanged)
+        # emitted on the download thread: queued, so the timer starts on this one
+        self.covers.coverReady.connect(self._on_cover_ready, Qt.QueuedConnection)
         runner.finished.connect(self._on_app_finished)
         runner.failed.connect(self._on_app_failed)
         runner.runningChanged.connect(self._on_running_changed)
@@ -93,6 +118,13 @@ class Home(QObject):
         dirs = [str(library.GAMES_DIR), str(media)] + [str(library.GAMES_DIR / p.folders[0]) for p in systems.PLATFORMS]
         self._watcher.addPaths([d for d in dirs if Path(d).is_dir()])
         self._watcher.directoryChanged.connect(lambda _: self._rescan_later.start())
+        if os.environ.get("BIGFORLINX_REPAIR_PREVIEW") == "1":     # UI tests / screenshots
+            QTimer.singleShot(400, lambda: self.repairNeeded.emit({
+                "path": "/preview/Epic Mickey.rvz", "title": "Disney Epic Mickey", "platform": "GameCube / Wii",
+                "reason": "core-files", "text": reasons.repair_text("core-files"),
+                "detail": "Core file codehandler.bin missing!", "setup": True, "emulator": "Dolphin",
+                "actions": ["fix", "retry", "details", "keep", "hide"],
+                "log": "[INFO] Loading content\n[libretro ERROR] Core file codehandler.bin missing!"}))
 
     # -- info ----------------------------------------------------------------
     @Property(str, constant=True)
@@ -105,16 +137,27 @@ class Home(QObject):
         d = str(library.GAMES_DIR)
         return "~" + d[len(home):] if d.startswith(home + "/") else d
 
+    @Property(bool, constant=True)
+    def mangohudAvailable(self) -> bool:
+        return shutil.which("mangohud") is not None
+
     @Property(bool, notify=gameRunningChanged)
     def gameRunning(self) -> bool:
         return self.runner.running
 
     # -- library -------------------------------------------------------------
+    @Slot(str)
+    def _on_cover_ready(self, _path: str) -> None:
+        self._covers_later.start()
+
     @Slot()
     def rescan(self) -> None:
         n = self.lib.scan()
         print(f"[library] {n} games in {library.GAMES_DIR}", flush=True)
         self.libraryChanged.emit()
+        for g in self.lib.visible():
+            if not library.cover_art(Path(g.path), g.platform):
+                self.covers.want(g.path, g.platform, Path(g.path).stem, g.title)
 
     def _game_dict(self, g: library.Game, emu_cache: dict | None = None) -> dict:
         plat = systems.BY_ID.get(g.platform)
@@ -129,7 +172,10 @@ class Home(QObject):
                 "playSeconds": int(g.play_seconds), "lastPlayed": g.last_played,
                 "playCount": g.play_count, "size": g.size,
                 "emulator": emus[0].name if emus else "",
-                "art": library.cover_art(Path(g.path))}
+                "art": library.cover_art(Path(g.path), g.platform),
+                # Smart Game Repair: "" fine; otherwise why it did not start last time
+                "problem": g.problem, "problemText": reasons.repair_text(g.problem) if g.problem else "",
+                "untested": not g.worked}
 
     @Property("QVariantList", notify=libraryChanged)
     def platforms(self):
@@ -161,7 +207,7 @@ class Home(QObject):
 
     @Property(int, notify=libraryChanged)
     def gameCount(self) -> int:
-        return len(self.lib.games)
+        return len(self.lib.visible())
 
     @Slot(str, result="QVariantList")
     def search(self, text: str):
@@ -186,6 +232,11 @@ class Home(QObject):
         if not g:
             return
         plat = systems.BY_ID[g.platform]
+        if not os.path.exists(path):
+            # a game on a device that is not connected (the link points nowhere)
+            self.toast.emit("warn", QCoreApplication.translate("Home", "%1 is on a storage device that is not connected")
+                            .replace("%1", g.title))
+            return
         emus = plat.available_emulators()
         if g.emulator:
             emus = [e for e in emus if e.id == g.emulator] or emus
@@ -198,8 +249,23 @@ class Home(QObject):
         except FileNotFoundError:
             self.toast.emit("error", QCoreApplication.translate("Home", "Emulator files are missing"))
             return
+        emuconfig.prepare(emus[0].id)          # e.g. leaving the game returns here
+        if emus[0].core and "--appendconfig" in argv:
+            # player 1 = the controller that started the game (RetroArch gives
+            # it to whichever was connected first otherwise: a phone streaming
+            # the console was player 2 behind a pad plugged into the board)
+            extra = emuconfig.retroarch_player1(self.pad.last_name if self.pad else "")
+            if extra:
+                i = argv.index("--appendconfig") + 1
+                argv[i] = argv[i] + "|" + str(extra)
+        env = _game_env()
+        if self.settings.get("mangohud") and shutil.which("mangohud"):
+            # the overlay for OpenGL/Vulkan games: FPS, frame time, CPU/GPU load
+            argv = ["mangohud", *argv]
+            env["MANGOHUD"] = "1"
         self._game_started = time.time()
-        self.runner.run(argv, g.title, context=g.path, env=_game_env())
+        self._game_emulator = emus[0].id
+        self.runner.run(argv, g.title, context=g.path, env=env)
 
     # -- remote play ----------------------------------------------------------
     @Slot()
@@ -336,24 +402,138 @@ class Home(QObject):
     # -- runner callbacks ------------------------------------------------------
     def _on_running_changed(self) -> None:
         self.pad.game_running = self.runner.running
+        self.covers.set_paused(self.runner.running)    # never download during a game
         self.gameRunningChanged.emit()
 
     def _on_app_finished(self, label: str, code: int, secs: float) -> None:
         ctx = self.runner.context
         if ctx and ctx in self.lib.games and self._game_started:
-            self.lib.record_session(ctx, self._game_started)
             self._game_started = 0.0
+            if self._diagnose(ctx, code, secs):
+                return                         # the repair prompt tells what happened
+            self.lib.record_session(ctx, time.time() - secs)
             self.libraryChanged.emit()
+            self.refreshHosts()
+            return
         if code not in (0, 15, -15) and secs < 5:
             self.toast.emit("error", QCoreApplication.translate("Home", "%1 closed unexpectedly (code %2)")
                             .replace("%1", label).replace("%2", str(code)))
         self.refreshHosts()
+
+    # -- Smart Game Repair -------------------------------------------------------
+    def _diagnose(self, path: str, code: int, secs: float) -> bool:
+        """True when the game did not start (the repair prompt was asked)."""
+        g = self.lib.games[path]
+        plat = systems.BY_ID[g.platform]
+        d = repair.diagnose(path, g.platform, code, secs, self.runner.user_quit, self.runner.log_tail(),
+                            len(plat.available_emulators()))
+        if d is None:
+            if secs >= 20:
+                self.lib.record_worked(path)
+            return False
+        emu = next((e for e in plat.emulators if e.id == self._game_emulator), None)
+        self.lib.record_problem(path, d.reason, self._game_emulator, _emulator_stamp(emu))
+        self.libraryChanged.emit()
+        self.repairNeeded.emit({"path": path, "title": g.title, "platform": plat.name, "reason": d.reason,
+                                "text": reasons.repair_text(d.reason), "detail": d.detail, "setup": d.setup,
+                                "actions": d.actions, "log": "\n".join(self.runner.log_tail()[-40:]),
+                                "emulator": emu.name if emu else ""})
+        return True
+
+    @Slot(str, str)
+    def repairAction(self, path: str, action: str) -> None:
+        g = self.lib.games.get(path)
+        if g is None:
+            return
+        plat = systems.BY_ID[g.platform]
+        if action == "retry":
+            self.launchGame(path)
+        elif action == "fix":
+            missing = []
+            for emu in plat.available_emulators():
+                if emu.core:
+                    missing += repair.prepare_core_files(emu.core)
+            if missing:
+                self.toast.emit("warn", QCoreApplication.translate("Home", "Install: %1").replace("%1", ", ".join(sorted(set(missing)))))
+                return
+            self.launchGame(path)
+        elif action == "other":
+            nxt = repair.other_emulator(g.platform, g.problem_emulator or self._game_emulator)
+            if nxt is None:
+                return
+            g.emulator = nxt.id
+            self.lib.save()
+            self.toast.emit("info", QCoreApplication.translate("Home", "Trying %1").replace("%1", nxt.name))
+            self.launchGame(path)
+        elif action == "hide":
+            self.lib.set_hidden(path, True)
+            self.toast.emit("ok", QCoreApplication.translate("Home", "Hidden from the library: %1").replace("%1", g.title))
+            self.libraryChanged.emit()
+        elif action in ("trash", "delete"):
+            ok, err = remove_game(Path(path), g, permanent=action == "delete")
+            if ok:
+                self.toast.emit("ok", (QCoreApplication.translate("Home", "Moved to the trash: %1") if action == "trash"
+                                       else QCoreApplication.translate("Home", "Deleted: %1")).replace("%1", g.title))
+                self.rescan()
+            else:
+                self.toast.emit("error", err)
+
+    @Slot(str)
+    def unhideGame(self, path: str) -> None:
+        self.lib.set_hidden(path, False)
+        self.libraryChanged.emit()
 
     def _on_app_failed(self, label: str, reason: str) -> None:
         msg = {"busy": QCoreApplication.translate("Home", "Another application is already running"),
                "missing": QCoreApplication.translate("Home", "Program not installed"),
                "failed-to-start": QCoreApplication.translate("Home", "Could not start the program")}.get(reason, reason)
         self.toast.emit("error", msg)
+
+
+def _emulator_stamp(emu: systems.Emulator | None) -> float:
+    """When the emulator's file last changed: an update invalidates old diagnoses."""
+    try:
+        if emu and emu.core:
+            core = systems.core_path(emu.core)
+            return core.stat().st_mtime if core else 0.0
+        if emu and emu.command:
+            exe = shutil.which(emu.command[0])
+            return Path(exe).stat().st_mtime if exe else 0.0
+    except OSError:
+        pass
+    return 0.0
+
+
+def remove_game(path: Path, g: library.Game, permanent: bool = False) -> tuple[bool, str]:
+    """A game the player gave up on: to the trash of the drive it is on (a
+    storage device's own .Trash-UID; the internal memory's trash otherwise),
+    or deleted for good. Every file of a multi-file game goes together; the
+    library's link goes too."""
+    files = [f for f in repair.game_files(path) if f.exists()]
+    if not files:
+        return False, QCoreApplication.translate("Home", "The game's files were not found")
+    real = files[0]
+    volume = None
+    try:
+        rel = real.relative_to(MEDIA_ROOT)
+        volume = MEDIA_ROOT / rel.parts[0]
+    except ValueError:
+        pass
+    try:
+        if permanent:
+            for f in files:
+                f.unlink()
+        else:
+            meta = {"Title": g.title, "Platform": g.platform, "Reason": g.problem}
+            if volume is not None:
+                organizer.trash_game(volume, files, meta)
+            else:
+                organizer.trash_home(files, meta)
+        if path.is_symlink() or path.exists():
+            path.unlink(missing_ok=True)       # the library's link (or nothing left)
+    except (OSError, ValueError) as e:
+        return False, str(e)
+    return True, ""
 
 
 MEDIA_EXT = {
@@ -534,6 +714,8 @@ def main() -> int:
     home = Home(engine, settings, runner, pad)
     fwd = KeyForwarder(engine)
     pad.key.connect(fwd.press)
+    # the hint bar's buttons are clickable: a click sends the controller's key
+    engine.rootContext().setContextProperty("controllerKeys", fwd)
 
     ctx = engine.rootContext()
     for name, obj in (("home", home), ("settings", settings), ("system", monitor), ("runner", runner)):
@@ -541,6 +723,14 @@ def main() -> int:
     ctx.setContextProperty("gamepads", pad)
     ctx.setContextProperty("firstRun", first_run)
     ctx.setContextProperty("media", media)
+    stream_stats = StreamStats()
+    ctx.setContextProperty("streamStats", stream_stats)
+    date_time = DateTimeSettings()
+    date_time.message.connect(home.toast)
+    ctx.setContextProperty("datetime", date_time)
+    storage = StorageCenter(media, home)
+    storage.message.connect(home.toast)
+    ctx.setContextProperty("storage", storage)
     # Big Remote Play (private networks, QR codes); inert without its package
     remote_play = RemotePlay()
     remote_play.message.connect(home.toast)
@@ -550,6 +740,17 @@ def main() -> int:
     share.message.connect(home.toast)
     ctx.setContextProperty("share", share)
     share.resumeTv()                            # 720p again if a device is watching
+    share.wanted.connect(lambda on: settings.set("sharing", bool(on)))
+    if settings.get("sharing") and share.available and not os.environ.get("BIGFORLINX_SCREENSHOT"):
+        # it was on before the board restarted (or the session crashed)
+        QTimer.singleShot(3000, lambda: share.setSharing(True))
+    # Settings > Controllers; the mappings are applied by bigforlinx-padmap
+    controllers = ControllerSetup(pad)
+    controllers.notice.connect(home.toast)
+    ctx.setContextProperty("controllers", controllers)
+    if not os.environ.get("BIGFORLINX_SCREENSHOT"):
+        subprocess.Popen(["systemctl", "--user", "start", "--no-block", "bigforlinx-padmap.service"],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     # the welcome screen waits for a button: screenshot runs skip it unless asked
     ctx.setContextProperty("welcomeAllowed", not os.environ.get("BIGFORLINX_SCREENSHOT")
                            or os.environ.get("BIGFORLINX_WELCOME") == "1")
@@ -561,6 +762,7 @@ def main() -> int:
     _setup_screenshot(engine, fwd)
     code = app.exec()
     share.stop()                                # the server itself outlives the session
+    controllers.shutdown()                      # never leave a controller paused
     pad.shutdown()
     # Teardown order: the window (and its bindings) first, while the context
     # objects still exist; then the engine; then the Python objects. Deleting

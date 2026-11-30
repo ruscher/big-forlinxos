@@ -1,0 +1,3 @@
+#!/bin/sh
+# Big ForlinxOS: organise the games on a storage device into its console folders
+exec /usr/bin/python3 -I -c 'import sys; sys.path.insert(0, "/usr/lib/bigforlinx/home"); from bigforlinx_home.organizer import main; sys.exit(main())' "$@"

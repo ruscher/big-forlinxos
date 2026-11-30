@@ -1,0 +1,37 @@
+# Maintainer: Big ForlinxOS <https://github.com/ruscher/big-forlinxos>
+#
+# MangoHud: the in-game overlay with FPS, frame time, CPU/GPU load and
+# temperatures (Settings > MangoHud in the launcher). Arch Linux ARM does not
+# package it. The release "Source" tarball carries its subprojects (ImGui,
+# ImPlot, spdlog, Vulkan headers), so the build needs no network.
+# OpenGL/GLES games (RetroArch, PPSSPP) load it with LD_PRELOAD through the
+# `mangohud` wrapper; Vulkan games through its implicit layer.
+pkgname=mangohud
+pkgver=0.8.4
+pkgrel=1
+pkgdesc='Vulkan and OpenGL overlay for monitoring FPS, temperatures, CPU/GPU load'
+arch=('aarch64')
+url='https://github.com/flightlessmango/MangoHud'
+license=('MIT')
+depends=('gcc-libs' 'glibc' 'libglvnd' 'dbus' 'wayland' 'libx11' 'libxkbcommon')
+makedepends=('meson' 'ninja' 'glslang' 'python-mako' 'libxrandr' 'vulkan-headers' 'cmake')
+optdepends=('vulkan-icd-loader: Vulkan games')
+source=("https://github.com/flightlessmango/MangoHud/releases/download/v$pkgver/MangoHud-v$pkgver-Source.tar.xz")
+sha256sums=('bbe5a2b976313c53f21dc24b98bbed03226589460a0cce20d923cb2c36c9d8b0')
+
+build() {
+	# no NVIDIA here: no NVML/XNVCtrl; mangoplot needs matplotlib (not wanted).
+	# Configured once: an interrupted build resumes with makepkg -e (2 GB boards)
+	[[ -f build/build.ninja ]] || arch-meson "MangoHud-v$pkgver" build \
+		-Dwith_nvml=disabled -Dwith_xnvctrl=disabled -Dmangoplot=disabled \
+		-Dtests=disabled -Dinclude_doc=true -Dmangohudctl=true
+	# MAKEFLAGS=-jN limits the jobs (2 GB boards); ninja's default is every core + 2
+	local jobs
+	jobs=$(grep -oE -- '-j ?[0-9]+' <<<"${MAKEFLAGS:-}" | tr -dc 0-9)
+	meson compile -C build ${jobs:+-j "$jobs"}
+}
+
+package() {
+	meson install -C build --destdir "$pkgdir" --skip-subprojects
+	install -Dm644 "MangoHud-v$pkgver/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

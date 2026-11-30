@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Effects
 import QtQuick.Window
 import "."
 import "components"
@@ -42,36 +43,69 @@ ApplicationWindow {
     onVisibilityChanged: (v) => system.setActive(v !== Window.Hidden)
 
     // ---- background ---------------------------------------------------------
-    Image {
+    Item {
+        id: bgLayer
         anchors.fill: parent
-        source: "wallpaper.jpg"
-        sourceSize: Qt.size(win.width, win.height)
-        fillMode: Image.PreserveAspectCrop
-        visible: Theme.name === "dark" || Theme.name === "gamer"
-        opacity: Theme.name === "gamer" ? 0.55 : 1
-        asynchronous: true
-        cache: true
-    }
-    // the honeycomb is high-contrast: shade the top (greeting, title) and the
-    // bottom (hints) so small text stays readable; the middle stays vivid
-    Rectangle {
-        anchors.fill: parent
-        visible: Theme.name === "dark" || Theme.name === "gamer"
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.62) }
-            GradientStop { position: 0.32; color: Qt.rgba(0, 0, 0, 0.30) }
-            GradientStop { position: 0.72; color: Qt.rgba(0, 0, 0, 0.30) }
-            GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.66) }
+        Image {
+            anchors.fill: parent
+            source: "wallpaper.jpg"
+            sourceSize: Qt.size(win.width, win.height)
+            fillMode: Image.PreserveAspectCrop
+            visible: Theme.name === "dark" || Theme.name === "gamer"
+            opacity: Theme.name === "gamer" ? 0.55 : 1
+            asynchronous: true
+            cache: true
+        }
+        // the honeycomb is high-contrast: shade the top (greeting, title) and the
+        // bottom (hints) so small text stays readable; the middle stays vivid
+        Rectangle {
+            anchors.fill: parent
+            visible: Theme.name === "dark" || Theme.name === "gamer"
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.62) }
+                GradientStop { position: 0.32; color: Qt.rgba(0, 0, 0, 0.30) }
+                GradientStop { position: 0.72; color: Qt.rgba(0, 0, 0, 0.30) }
+                GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.66) }
+            }
+        }
+        Rectangle {
+            anchors.fill: parent
+            visible: Theme.name !== "dark" && Theme.name !== "gamer"
+            gradient: Gradient {
+                GradientStop { position: 0; color: Theme.bg2 }
+                GradientStop { position: 1; color: Theme.bg }
+            }
         }
     }
-    Rectangle {
-        anchors.fill: parent
-        visible: Theme.name !== "dark" && Theme.name !== "gamer"
-        gradient: Gradient {
-            GradientStop { position: 0; color: Theme.bg2 }
-            GradientStop { position: 1; color: Theme.bg }
-        }
+    // Frosted copy of the background for the glass cards (Tile.qml): drawn at
+    // a quarter of the size and blurred. The background is static, so this is
+    // rendered again only when it changes (theme, window size).
+    ShaderEffectSource {
+        id: bgSmall
+        sourceItem: bgLayer
+        textureSize: Qt.size(Math.max(1, Math.round(win.width / 4)), Math.max(1, Math.round(win.height / 4)))
+        visible: false
     }
+    MultiEffect {
+        id: frostFx
+        width: Math.max(1, Math.round(win.width / 4))
+        height: Math.max(1, Math.round(win.height / 4))
+        source: bgSmall
+        autoPaddingEnabled: false
+        blurEnabled: true
+        blur: 1.0
+        blurMax: 10
+        brightness: 0.04
+    }
+    ShaderEffectSource {
+        id: frostTex
+        sourceItem: frostFx
+        hideSource: true
+        visible: false
+    }
+    readonly property var frost: frostTex
+    // last pointer position seen by a card (hover focus needs real movement)
+    property var lastPointer: null
 
     // Dynamic backdrop for pages that provide one (backdropKey/Tint/Art/Label):
     // fades over the static wallpaper, behind the top bar too
@@ -147,11 +181,28 @@ ApplicationWindow {
         id: mediaPrompt
         anchors.fill: parent
         z: 250
-        suspended: firstRunLoader.active
+        // never under the welcome screen: the A pressed there would answer it unseen
+        suspended: firstRunLoader.active || welcome.shown
         onShownChanged: {
             if (shown) forceActiveFocus()
             else Qt.callLater(() => stack.currentItem ? stack.currentItem.forceActiveFocus() : stack.forceActiveFocus())
         }
+    }
+
+    // Smart Game Repair: a game did not start (shown when the launcher is back)
+    RepairPrompt {
+        id: repairPrompt
+        anchors.fill: parent
+        z: 260
+        onShownChanged: {
+            if (shown) forceActiveFocus()
+            else Qt.callLater(() => mediaPrompt.shown ? mediaPrompt.forceActiveFocus()
+                                   : stack.currentItem ? stack.currentItem.forceActiveFocus() : stack.forceActiveFocus())
+        }
+    }
+    Connections {
+        target: home
+        function onRepairNeeded(info) { repairPrompt.open(info) }
     }
 
     Toast { id: toast; z: 300 }
@@ -163,7 +214,9 @@ ApplicationWindow {
         z: 450
         onDismissed: {
             win.homeReveal()
-            Qt.callLater(() => stack.currentItem ? stack.currentItem.forceActiveFocus() : stack.forceActiveFocus())
+            // a storage prompt waiting behind the welcome screen gets the controller first
+            Qt.callLater(() => mediaPrompt.shown ? mediaPrompt.forceActiveFocus()
+                                : stack.currentItem ? stack.currentItem.forceActiveFocus() : stack.forceActiveFocus())
         }
     }
 
@@ -216,6 +269,8 @@ ApplicationWindow {
     }
     function back() {
         if (controlCenter.opened) { controlCenter.close(); return }
+        // a page with views of its own (Storage and games) steps back inside first
+        if (stack.currentItem && stack.currentItem.handleBack && stack.currentItem.handleBack()) { sounds.back(); return }
         if (stack.depth > 1) { sounds.back(); stack.pop() }
     }
     function goHome() {
@@ -227,7 +282,7 @@ ApplicationWindow {
     // the default (WindowShortcut) these keys - B, Guide and START on a
     // controller - did nothing whenever the window was not the active one
     // (e.g. a game that did not hand the focus back; also under Xvfb).
-    Shortcut { context: Qt.ApplicationShortcut; sequences: ["Esc", "Back", "Backspace"]; enabled: !win.textEntryActive && !mediaPrompt.shown && !welcome.shown; onActivated: win.back() }
+    Shortcut { context: Qt.ApplicationShortcut; sequences: ["Esc", "Back", "Backspace"]; enabled: !win.textEntryActive && !mediaPrompt.shown && !repairPrompt.shown && !welcome.shown; onActivated: win.back() }
     Shortcut { context: Qt.ApplicationShortcut; sequence: "Home"; enabled: !firstRunLoader.active && !mediaPrompt.shown && !welcome.shown; onActivated: win.goHome() }
     Shortcut { context: Qt.ApplicationShortcut; sequences: ["Menu", "Ctrl+Q"]; enabled: !firstRunLoader.active && !mediaPrompt.shown && !welcome.shown
                onActivated: controlCenter.opened ? controlCenter.close() : controlCenter.open() }

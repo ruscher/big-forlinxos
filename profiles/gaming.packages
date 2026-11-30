@@ -37,6 +37,10 @@ ttf-jetbrains-mono
 papirus-icon-theme
 # RetroArch controller profiles (Xbox, PlayStation, Switch, 8BitDo, ...)
 bigforlinx-joypad-autoconfig
+bigforlinx-dolphin-sys
+# The launcher itself (packages/bigforlinx-home) and the in-game overlay
+bigforlinx-home
+mangohud
 # Share this console: Sunshine built for aarch64 (packages/sunshine, software
 # H.264) and wlr-randr (the TV switches to 720p in game mode while streaming)
 sunshine

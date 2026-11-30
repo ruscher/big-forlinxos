@@ -81,6 +81,11 @@ def sunshine_conf(conf_dir: Path, sink: str | None = None) -> str:
         # desktop mode (Xorg), so a stream survives a session switch. In cage
         # 42 FPS / 46 ms at 720p against 24 FPS / 146 ms with wlroots screencopy.
         "capture": "kms",
+        # the virtual controller is always an Xbox 360 pad (uinput): with
+        # "auto" a TV reporting a Nintendo-type pad got a Switch Pro emulation
+        # (uhid + hid-nintendo): only A/B/X/Y worked, and the kernel 7.3 board
+        # hung the moment it was created (2026-11-30 10:10)
+        "gamepad": "x360",
         "upnp": "disabled",
         "origin_web_ui_allowed": "pc",
         "address_family": "ipv4",
@@ -161,6 +166,32 @@ exit 0
 # "Desktop" is Sunshine's standard app name: Big Remote Play asks for it by
 # name ("could not find the Desktop app" with any other).
 APPS = {"env": {}, "apps": [{"name": "Desktop", "image-path": "desktop.png"}]}
+# Moonlight's tile for it: the Big ForlinxOS picture (tools/make-moonlight-cover.sh)
+COVER = Path(__file__).resolve().parent / "data" / "moonlight-desktop.png"
+
+
+def desktop_cover(conf_dir: Path, cover: Path = COVER) -> str:
+    """The cover copied next to Sunshine's config under a name made from its
+    content: Sunshine derives the app id from name + image path, so a new
+    picture gets a new id and Moonlight fetches it instead of a cached one.
+    Sunshine's own generic picture when the file is missing."""
+    import hashlib
+    try:
+        data = cover.read_bytes()
+    except OSError:
+        return "desktop.png"
+    target = conf_dir / f"bigforlinx-desktop-{hashlib.sha256(data).hexdigest()[:12]}.png"
+    if not target.exists():
+        for old in conf_dir.glob("bigforlinx-desktop-*.png"):
+            old.unlink(missing_ok=True)
+        target.write_bytes(data)
+    return str(target)
+
+
+def apps_json(conf_dir: Path) -> dict:
+    apps = json.loads(json.dumps(APPS))
+    apps["apps"][0]["image-path"] = desktop_cover(conf_dir)
+    return apps
 
 
 def local_addresses(run=subprocess.run) -> list[str]:
@@ -205,6 +236,7 @@ class ConsoleShare(QObject):
     changed = Signal()
     message = Signal(str, str)                  # kind, text (toast)
     pinRequested = Signal(str, str)             # device name, address
+    wanted = Signal(bool)                       # the user turned sharing on/off
     _done = Signal(object)
 
     def __init__(self, parent: QObject | None = None, host_class=None,
@@ -320,7 +352,7 @@ class ConsoleShare(QObject):
         helper = d / "stream-display.sh"
         helper.write_text(STREAM_DISPLAY)
         helper.chmod(0o755)
-        (d / "apps.json").write_text(json.dumps(APPS, indent=2))
+        (d / "apps.json").write_text(json.dumps(apps_json(d), indent=2))
         auth = self._auth()
         if auth:
             return auth
@@ -389,6 +421,7 @@ class ConsoleShare(QObject):
         if self._host is None or not self._executable():
             self.message.emit("error", notice("share:missing"))
             return
+        self.wanted.emit(on)                    # remembered: back on after a reboot
         self._start_job(self._turn_on if on else self._turn_off)
 
     def _turn_on(self) -> dict:

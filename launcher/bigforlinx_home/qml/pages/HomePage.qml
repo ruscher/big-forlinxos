@@ -10,15 +10,17 @@ FocusScope {
     property var hints: [{btn: "A", text: qsTr("Open")}, {btn: "MENU", text: qsTr("Control center")}]
     focus: true
     Component.onCompleted: tiles.itemAt(0).forceActiveFocus()
+    // the wide card: the selected one (stays wide while the rows below have the focus)
+    property int current: 0
 
     // Static model: rebuilding it would destroy the focused tile.
     readonly property var modes: [
-        {id: "games", icon: "games", title: qsTr("Games"), tint: "#22d3ee", tint2: "#2563eb"},
-        {id: "remote", icon: "remote", title: qsTr("Remote Play"), tint: "#a78bfa", tint2: "#7c3aed"},
-        {id: "media", icon: "media", title: qsTr("Media"), tint: "#fb7185", tint2: "#be123c"},
-        {id: "desktop", icon: "desktop", title: qsTr("Desktop"), tint: "#34d399", tint2: "#047857"},
-        {id: "system", icon: "system", title: qsTr("System"), tint: "#fbbf24", tint2: "#c2410c"},
-        {id: "settings", icon: "settings", title: qsTr("Settings"), tint: "#94a3b8", tint2: "#334155"}
+        {id: "games", icon: "home-games", title: qsTr("Games"), tint: "#22d3ee", tint2: "#2563eb"},
+        {id: "remote", icon: "home-remote", title: qsTr("Remote Play"), tint: "#a78bfa", tint2: "#7c3aed"},
+        {id: "media", icon: "home-media", title: qsTr("Media"), tint: "#fb7185", tint2: "#be123c"},
+        {id: "desktop", icon: "home-desktop", title: qsTr("Desktop"), tint: "#34d399", tint2: "#047857"},
+        {id: "system", icon: "home-system", title: qsTr("System"), tint: "#fbbf24", tint2: "#c2410c"},
+        {id: "settings", icon: "home-settings", title: qsTr("Settings"), tint: "#60a5fa", tint2: "#334155"}
     ]
     function subtitle(id) {
         switch (id) {
@@ -79,11 +81,14 @@ FocusScope {
                 }
             }
 
-            // ---- modes ----
+            // ---- modes: expanding cards (the selected one is wide) ----
             Row {
                 id: modeRow
                 spacing: Theme.gap
-                Layout.preferredHeight: Theme.px(380)
+                Layout.preferredHeight: Theme.px(400)
+                readonly property real ratio: 2.9
+                readonly property real narrowW: Math.floor((content.width - 5 * Theme.gap) / (5 + ratio))
+                readonly property real wideW: content.width - 5 * Theme.gap - 5 * narrowW
                 Repeater {
                     id: tiles
                     model: page.modes
@@ -94,13 +99,17 @@ FocusScope {
                         subtitle: page.subtitle(modelData.id)
                         tint: modelData.tint
                         tint2: modelData.tint2
-                        width: Math.floor((content.width - 5 * Theme.gap) / 6)
-                        height: Theme.px(360)
+                        art: "../art/" + modelData.id + ".jpg"
+                        expanded: index === page.current
+                        wideWidth: modeRow.wideW
+                        width: expanded ? modeRow.wideW : modeRow.narrowW
+                        Behavior on width { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
+                        height: Theme.px(390)
                         KeyNavigation.left: index > 0 ? tiles.itemAt(index - 1) : null
                         KeyNavigation.right: index < tiles.count - 1 ? tiles.itemAt(index + 1) : null
                         KeyNavigation.down: recentRow.count > 0 ? recentRow : (hostRow.count > 0 ? hostRow : null)
                         onActivated: page.activate(modelData.id)
-                        onActiveFocusChanged: if (activeFocus) flick.contentY = 0
+                        onActiveFocusChanged: if (activeFocus) { page.current = index; flick.contentY = 0 }
                         // entry: tiles rise into place one after the other
                         transform: Translate { id: rise }
                         Connections { target: win; function onHomeReveal() { enter.restart() } }
@@ -137,7 +146,7 @@ FocusScope {
                 preferredHighlightBegin: 0
                 preferredHighlightEnd: width * 0.8
                 highlightRangeMode: ListView.ApplyRange
-                KeyNavigation.up: tiles.itemAt(0)
+                KeyNavigation.up: tiles.itemAt(page.current)
                 KeyNavigation.down: hostRow.count > 0 ? hostRow : null
                 onActiveFocusChanged: if (activeFocus) flick.contentY = Math.max(0, recentRow.y - Theme.px(80))
                 delegate: GameCard {
@@ -192,7 +201,7 @@ FocusScope {
                 orientation: ListView.Horizontal
                 spacing: Theme.gap
                 model: home.hosts
-                KeyNavigation.up: recentRow.count > 0 ? recentRow : tiles.itemAt(0)
+                KeyNavigation.up: recentRow.count > 0 ? recentRow : tiles.itemAt(page.current)
                 onActiveFocusChanged: if (activeFocus) flick.contentY = Math.max(0, hostRow.y - Theme.px(120))
                 delegate: ListRow {
                     width: Theme.px(440)

@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Big ForlinxOS - Settings > Date and time in the game-mode launcher.
+//
+// The game mode (cage) has no PolicyKit authentication agent, so changing the
+// clock would always fail there. This allows exactly these actions, without a
+// password, only to the device user ("big") at the console (local, active
+// session): internet time on/off, the time zone, setting the clock by hand,
+// and restarting the NTP client ("Sync now"). Nothing else: no other unit,
+// no RTC-in-local-time switch.
+polkit.addRule(function (action, subject) {
+    if (subject.user != "big" || !subject.local || !subject.active)
+        return polkit.Result.NOT_HANDLED;
+    if (action.id == "org.freedesktop.timedate1.set-ntp" ||
+        action.id == "org.freedesktop.timedate1.set-timezone" ||
+        action.id == "org.freedesktop.timedate1.set-time")
+        return polkit.Result.YES;
+    if (action.id == "org.freedesktop.systemd1.manage-units" &&
+        action.lookup("unit") == "systemd-timesyncd.service" &&
+        action.lookup("verb") == "restart")
+        return polkit.Result.YES;
+    return polkit.Result.NOT_HANDLED;
+});

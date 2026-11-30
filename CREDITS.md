@@ -11,6 +11,8 @@ Big ForlinxOS builds on the work of many projects. Thank you.
 | Remote Play concepts and integration | Big Remote Play, https://github.com/ruscher/big-remote-play | GPL-3.0-or-later |
 | Controller navigation ideas, installer safety rules | BigFoston OS, https://github.com/ruscher/big-fostonos | GPL-3.0-or-later |
 | Moonlight (game streaming client) | https://moonlight-stream.org | GPL-3.0 |
+| Home card icons (`launcher/bigforlinx_home/qml/icons/home-*.svg`) | Phosphor Icons (fill), https://phosphoricons.com | MIT |
+| Game covers downloaded at run time (not shipped) | libretro-thumbnails, https://github.com/libretro-thumbnails | per repository |
 
 Original Big ForlinxOS artwork (`branding/`, launcher icons, wallpaper and UI
 sounds) is licensed CC-BY-SA-4.0. Big ForlinxOS ships no ROMs, BIOS files or

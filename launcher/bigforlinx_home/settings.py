@@ -17,11 +17,17 @@ DEFAULTS = {
     "uiScale": 1.0,             # user multiplier on top of the automatic scale
     "sounds": False,
     "animations": True,
+    "sharing": False,           # Share this console: on again after a restart
     "language": "",             # "" = follow LANG
     "streamProfile": "recommended",
     "defaultSession": "gaming",  # gaming | desktop
     "clock24h": True,
     "welcome": True,            # welcome screen when the launcher starts
+    "topViewers": True,         # top bar: devices watching this console
+    "topLatency": True,         # top bar: round trip to the device watching
+    "topFps": True,             # top bar: frames per second of the stream
+    "mangohud": False,          # MangoHud overlay in games (when installed)
+    "onlineCovers": True,       # game covers from libretro-thumbnails
 }
 
 THEMES = ("dark", "light", "gamer", "retro", "contrast")
@@ -99,3 +105,23 @@ class Settings(QObject):
     @Property(bool, notify=changed)
     def welcome(self) -> bool:
         return bool(self.get("welcome"))
+
+    @Property(bool, notify=changed)
+    def topViewers(self) -> bool:
+        return bool(self.get("topViewers"))
+
+    @Property(bool, notify=changed)
+    def topLatency(self) -> bool:
+        return bool(self.get("topLatency"))
+
+    @Property(bool, notify=changed)
+    def topFps(self) -> bool:
+        return bool(self.get("topFps"))
+
+    @Property(bool, notify=changed)
+    def mangohud(self) -> bool:
+        return bool(self.get("mangohud"))
+
+    @Property(bool, notify=changed)
+    def onlineCovers(self) -> bool:
+        return bool(self.get("onlineCovers"))

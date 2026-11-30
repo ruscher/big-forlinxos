@@ -1,0 +1,81 @@
+diff --git a/src/platform/linux/kmsgrab.cpp b/src/platform/linux/kmsgrab.cpp
+index 8a0857636..67ed7cf2a 100644
+--- a/src/platform/linux/kmsgrab.cpp
++++ b/src/platform/linux/kmsgrab.cpp
+@@ -6,6 +6,7 @@
+ #include <errno.h>
+ #include <fcntl.h>
+ #include <filesystem>
++#include <map>
+ #include <future>
+ #include <ranges>
+ #include <stdexcept>
+@@ -17,6 +18,7 @@
+ #include <linux/dma-buf.h>
+ #include <sys/capability.h>
+ #include <sys/mman.h>
++#include <sys/stat.h>
+ #include <xf86drm.h>
+ #include <xf86drmMode.h>
+ 
+@@ -1542,6 +1544,7 @@ namespace platf {
+           BOOST_LOG(warning) << "Couldn't get drm fb for plane ["sv << plane->fb_id << "]: "sv << strerror(errno);
+           return capture_e::timeout;
+         }
++        last_fb_id = fb->fb_id;
+ 
+         if (!fb->handles[0]) {
+           BOOST_LOG(error) << "Couldn't get handle for DRM Framebuffer ["sv << plane->fb_id << "]: Probably not permitted"sv;
+@@ -1592,6 +1595,7 @@ namespace platf {
+       std::chrono::nanoseconds delay;  ///< Delay before the timer task becomes eligible to run.
+ 
+       int img_width;  ///< Img width.
++      std::uint32_t last_fb_id = 0;  ///< Framebuffer the plane scanned out at the last refresh().
+       int img_height;  ///< Img height.
+       int img_offset_x;  ///< Img offset x.
+       int img_offset_y;  ///< Img offset y.
+@@ -1790,13 +1794,29 @@ namespace platf {
+           return status;
+         }
+ 
+-        auto rgb_opt = egl::import_source(display.get(), sd);
+-
+-        if (!rgb_opt) {
+-          return capture_e::error;
++        // Big ForlinxOS: a compositor flips between two or three framebuffers.
++        // Importing one again every frame made Panfrost map the whole buffer
++        // into the GPU's IOMMU each time (a quarter of the capture thread on
++        // an RK3576); import each buffer once and read it again. The key
++        // pairs the framebuffer id with the dma-buf inode, so an id reused
++        // for another buffer is a new entry, never a stale picture.
++        struct stat st {};
++        const std::uint64_t inode = sd.fds[0] >= 0 && fstat(sd.fds[0], &st) == 0 ? (std::uint64_t) st.st_ino : 0;
++        const auto key = std::make_pair(last_fb_id, inode);
++        auto cached = imported.find(key);
++        if (cached == imported.end() || !inode) {
++          auto rgb_opt = egl::import_source(display.get(), sd);
++
++          if (!rgb_opt) {
++            return capture_e::error;
++          }
++          if (imported.size() >= 8) {
++            imported.clear();
++          }
++          cached = imported.insert_or_assign(key, std::move(*rgb_opt)).first;
+         }
+ 
+-        auto &rgb = *rgb_opt;
++        auto &rgb = cached->second;
+ 
+         gl::ctx.BindTexture(GL_TEXTURE_2D, rgb->tex[0]);
+ 
+@@ -1851,6 +1871,9 @@ namespace platf {
+       gbm::gbm_t gbm;  ///< GBM device used for buffer allocation.
+       egl::display_t display;  ///< EGL display created from the GBM device.
+       egl::ctx_t ctx;  ///< EGL context used to copy KMS frames into RAM.
++      /// Scanout buffers already imported, by (framebuffer id, dma-buf inode);
++      /// declared after ctx so they are released while the context exists.
++      std::map<std::pair<std::uint32_t, std::uint64_t>, egl::rgb_t> imported;
+     };
+ 
+     /**

@@ -12,7 +12,9 @@ import os
 import shlex
 import shutil
 import signal
+import sys
 import time
+from collections import deque
 
 from PySide6.QtCore import (
     Property,
@@ -24,6 +26,7 @@ from PySide6.QtCore import (
     Slot,
 )
 
+LOG_LINES = 300                       # the emulator output kept for the diagnosis
 # set by /usr/bin/bigforlinx-home for the launcher process only
 LAUNCHER_ONLY_ENV = ("MALLOC_ARENA_MAX", "QT_NO_XDG_DESKTOP_PORTAL")
 
@@ -41,6 +44,9 @@ class Runner(QObject):
         self._context = ""
         self._t0 = 0.0
         self._quit_sent = False
+        self._user_quit = False               # stop() was asked: the player left, not a failure
+        self._log: deque[str] = deque(maxlen=LOG_LINES)
+        self._partial = b""
         self._kill_timer = QTimer(self)
         self._kill_timer.setSingleShot(True)
         self._kill_timer.timeout.connect(self._force_kill)
@@ -56,6 +62,15 @@ class Runner(QObject):
     @property
     def context(self) -> str:
         return self._context
+
+    @property
+    def user_quit(self) -> bool:
+        """The last program ended because the launcher asked it to (exit combo)."""
+        return self._user_quit
+
+    def log_tail(self) -> list[str]:
+        """The last lines the last program printed (stdout and stderr)."""
+        return list(self._log)
 
     @Slot(str, result=bool)
     def available(self, program: str) -> bool:
@@ -78,11 +93,16 @@ class Runner(QObject):
         proc.setProcessEnvironment(penv)
         proc.setProgram(argv[0])
         proc.setArguments(argv[1:])
-        proc.setProcessChannelMode(QProcess.ProcessChannelMode.ForwardedChannels)
+        # kept for the diagnosis and still copied to the session log
+        proc.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
+        proc.readyReadStandardOutput.connect(self._on_output)
         proc.finished.connect(self._on_finished)
         proc.errorOccurred.connect(self._on_error)
         self._proc, self._label, self._context, self._t0 = proc, label, context, time.time()
         self._quit_sent = False
+        self._user_quit = False
+        self._log.clear()
+        self._partial = b""
         print(f"[runner] start: {shlex.join(argv)}", flush=True)
         proc.start()
         self.runningChanged.emit()
@@ -103,6 +123,7 @@ class Runner(QObject):
         SIGTERM. Whatever is still alive is killed 5 s later."""
         if self._proc is None:
             return
+        self._user_quit = True
         if os.path.basename(self._proc.program()) == "retroarch" and not self._quit_sent:
             self._quit_sent = True
             self._proc.write(b"QUIT\n")
@@ -131,7 +152,25 @@ class Runner(QObject):
             self._cleanup()
             self.failed.emit(label, "failed-to-start")
 
+    def _on_output(self) -> None:
+        if self._proc is None:
+            return
+        data = self._partial + bytes(self._proc.readAllStandardOutput())
+        *lines, self._partial = data.split(b"\n")
+        if len(self._partial) > 8192:         # a line without end: keep it anyway
+            lines.append(self._partial)
+            self._partial = b""
+        for raw in lines:
+            line = raw.decode("utf-8", "replace").rstrip("\r")
+            self._log.append(line)
+            try:
+                sys.stdout.write(line + "\n")
+            except (OSError, ValueError):
+                pass
+        sys.stdout.flush()
+
     def _on_finished(self, code: int, status) -> None:
+        self._on_output()
         label, secs = self._label, time.time() - self._t0
         crashed = status == QProcess.ExitStatus.CrashExit
         print(f"[runner] exit: {label} code={code} crashed={crashed} {secs:.0f}s", flush=True)

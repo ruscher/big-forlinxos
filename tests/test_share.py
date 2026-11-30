@@ -116,7 +116,7 @@ class ConsoleShareTest(unittest.TestCase):
         self.turn_on()
         conf = (self.dir / "sunshine.conf").read_text()
         for line in ("encoder = software", "sw_preset = ultrafast", "upnp = disabled",
-                     "origin_web_ui_allowed = pc", "hevc_mode = 1"):
+                     "origin_web_ui_allowed = pc", "hevc_mode = 1", "gamepad = x360"):
             self.assertIn(line, conf)
         helper = self.dir / "stream-display.sh"
         self.assertTrue(os.access(helper, os.X_OK))
@@ -124,6 +124,9 @@ class ConsoleShareTest(unittest.TestCase):
         self.assertEqual(prep[0]["do"], f"{helper} do")      # 720p while a device watches
         apps = json.loads((self.dir / "apps.json").read_text())["apps"]
         self.assertEqual([a["name"] for a in apps], ["Desktop"])   # Big Remote Play asks for it
+        cover = Path(apps[0]["image-path"])                          # Moonlight's tile: our picture
+        self.assertTrue(cover.is_file() and cover.parent == self.dir and cover.name.startswith("bigforlinx-desktop-"))
+        self.assertEqual(cover.read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
         api = self.dir / "api.json"
         self.assertEqual(stat.S_IMODE(api.stat().st_mode), 0o600)
         user, pw = json.loads(api.read_text()).values()

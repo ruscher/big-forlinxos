@@ -35,7 +35,7 @@ insuficiente · Incompatível · **Não testado**.
 | Dreamcast / Naomi | Flycast (**bigforlinx-libretro-gles**) | GLES 3 | Jogável com ajustes | **Inicia** (29/11): Shenmue (3 discos em CHD + .m3u), sem BIOS (reios). O `libretro-flycast` do ALARM **não inicia**: pede OpenGL de desktop, e o RetroArch do ALARM é GLES |
 | Sega Saturn | Yabause, Kronos | GLES | Experimental | Não testado |
 | GameCube / Wii | Dolphin (libretro) | GLES 3/Vulkan | Experimental (jogos 2D/leves) | Não testado |
-| PlayStation 2 | Play! (libretro) | GLES/Vulkan | Experimental / insuficiente | Não testado |
+| PlayStation 2 | Play! (libretro, `bigforlinx-libretro-gles`) | GLES 3 | Experimental / insuficiente | **Desempenho insuficiente** (30/11): Black (USA), resolução 1x, **8,4 FPS** no logo de abertura; 1 núcleo A72 a 98 %, os outros 7 ociosos (o Play! não paraleliza o EE) |
 | ScummVM | ScummVM | — | Excelente | Não testado |
 | MS-DOS | DOSBox 0.74 | — | Jogável | Não testado |
 | Atari 2600 / ST | Stella, Hatari | — | Excelente | Não testado |
@@ -50,7 +50,7 @@ insuficiente · Incompatível · **Não testado**.
 | PS3 | RPCS3 | ARM64 experimental upstream; inviável com 2 GB e sem Vulkan na Mali-G52. Use o **Remote Play**. O importador reconhece ISOs e pastas de PS3 e avisa |
 | Xbox / Xbox 360 | xemu / Xenia | sem build ARM64; o xemu exige OpenGL 4. O importador reconhece `default.xbe`/`.xex` e ISOs XDVDFS e avisa |
 | Switch | — | nenhum emulador viável nesta GPU; `.nsp`/`.xci` são reconhecidos e avisados |
-| PS2 (standalone) | PCSX2 | sem ARM64 oficial; o Play! cobre parte |
+| PS2 (standalone) | PCSX2 | sem JIT ARM64 upstream (só interpretador, PR #11364); **ARMSX2** (fork com JIT ARM64, Linux desde 07/2026, padrão do ROCKNIX no RK3576) é o candidato: precisa de Vulkan, e o PanVK expõe Vulkan 1.3 na Mali-G52 com `PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1` — teste no hardware pendente |
 | Dreamcast/Naomi standalone, DuckStation standalone, melonDS standalone | — | só pelos cores libretro (já cobrem o uso) |
 | x86 (Box64/FEX) | Box64, FEX-Emu | sem pacote; opcional, a avaliar só com benchmark que justifique |
 

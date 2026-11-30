@@ -62,3 +62,33 @@ def reason_text(reason: str, platform_names: dict[str, str] | None = None) -> st
         name = (platform_names or {}).get(pid, pid)
         return tr("not a %1 game format (%2)").replace("%1", name).replace("%2", ext or "?")
     return reason
+
+
+def repair_text(reason: str) -> str:
+    """Why a game did not start (repair.diagnose), in words for the player."""
+    code, _, arg = reason.partition(":")
+    if code == "device-gone":
+        return tr("the storage device with this game is not connected")
+    if code == "core-files":
+        return tr("the emulator's own data files are missing (not the game's)")
+    if code == "gl-desktop":
+        return tr("this emulator needs desktop OpenGL, which this board does not have: try another emulator")
+    if code == "core-missing":
+        return tr("the emulator's files are missing or broken: reinstall it")
+    if code == "bios":
+        return tr("this console's BIOS is missing: copy it to Jogos/bios")
+    if code == "memory":
+        return tr("not enough memory for this game")
+    if code == "io":
+        return tr("the storage device could not be read (loose cable or damaged drive?)")
+    if code == "video":
+        return tr("the emulator could not start its video output")
+    if code == "load-failed":
+        return tr("the emulator could not open this file: try another emulator")
+    if code == "crashed":
+        return tr("the emulator closed unexpectedly")
+    if code == "failed":
+        return tr("the game closed right after starting")
+    if code == "damaged":
+        return reason_text(arg)
+    return reason
