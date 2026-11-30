@@ -19,7 +19,7 @@ jobs:
             libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 libxcb-randr0 \
             libxcb-render-util0 libxcb-image0 fonts-inter qt6-l10n-tools
           python3 -m venv .venv
-          .venv/bin/pip install --quiet "PySide6==6.12.*" ruff
+          .venv/bin/pip install --quiet "PySide6==6.12.*" ruff evdev
 
       - name: Lint (ruff, shellcheck, bash -n)
         run: |
