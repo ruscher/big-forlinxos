@@ -236,6 +236,7 @@ class ConsoleShare(QObject):
     changed = Signal()
     message = Signal(str, str)                  # kind, text (toast)
     pinRequested = Signal(str, str)             # device name, address
+    wanted = Signal(bool)                       # the user turned sharing on/off
     _done = Signal(object)
 
     def __init__(self, parent: QObject | None = None, host_class=None,
@@ -420,6 +421,7 @@ class ConsoleShare(QObject):
         if self._host is None or not self._executable():
             self.message.emit("error", notice("share:missing"))
             return
+        self.wanted.emit(on)                    # remembered: back on after a reboot
         self._start_job(self._turn_on if on else self._turn_off)
 
     def _turn_on(self) -> dict:

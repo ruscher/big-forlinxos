@@ -17,6 +17,7 @@ DEFAULTS = {
     "uiScale": 1.0,             # user multiplier on top of the automatic scale
     "sounds": False,
     "animations": True,
+    "sharing": False,           # Share this console: on again after a restart
     "language": "",             # "" = follow LANG
     "streamProfile": "recommended",
     "defaultSession": "gaming",  # gaming | desktop
