@@ -167,6 +167,7 @@ FocusScope {
                 for (const ip of share.addresses)
                     r.push({icon: "ethernet", title: ip, subtitle: ip.startsWith("100.") ? qsTr("Address on the private network (away from home)") : qsTr("Address on the home network"), act: ""})
                 r.push({icon: "pad", title: qsTr("Type a PIN"), subtitle: qsTr("If the prompt did not open by itself"), act: "pin"})
+                r.push({icon: "power", title: qsTr("End the stream"), subtitle: qsTr("If a device says this console is busy"), act: "share-close"})
             }
             break
         }
@@ -190,6 +191,7 @@ FocusScope {
         case "refresh": remoteplay.refresh(); home.refreshHosts(); break
         case "profile": page.cycleProfile(1); break
         case "share-toggle": share.setSharing(!share.running); break
+        case "share-close": share.closeSession(); break
         case "pin": win.open("RemoteEntryPage", {mode: "pin", device: r.device || "", address: r.address || ""}); break
         }
     }

@@ -479,4 +479,12 @@ PT_BR = {
         'Veja esta TV em outra tela',
     'Another Sunshine is already running (Big Remote Play?). Stop it there first.':
         'Já existe outro Sunshine rodando (Big Remote Play?). Pare-o lá primeiro.',
+    'End the stream':
+        'Encerrar a transmissão',
+    'If a device says this console is busy':
+        'Se um aparelho disser que este console está ocupado',
+    'Stream ended: any paired device can connect now':
+        'Transmissão encerrada: qualquer aparelho pareado já pode conectar',
+    'Could not end the stream':
+        'Não foi possível encerrar a transmissão',
 }

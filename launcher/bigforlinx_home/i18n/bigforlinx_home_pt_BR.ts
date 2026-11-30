@@ -315,54 +315,64 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
 <context>
     <name>ConsoleShare</name>
     <message>
-        <location filename="../share.py" line="106" />
+        <location filename="../share.py" line="129" />
         <source>Sharing this console. In Moonlight, add this console by its address.</source>
         <translation>Compartilhando este console. No Moonlight, adicione este console pelo endereço.</translation>
     </message>
     <message>
-        <location filename="../share.py" line="107" />
+        <location filename="../share.py" line="130" />
         <source>Sharing stopped</source>
         <translation>Compartilhamento desligado</translation>
     </message>
     <message>
-        <location filename="../share.py" line="108" />
+        <location filename="../share.py" line="131" />
         <source>Could not start sharing (Sunshine)</source>
         <translation>Não foi possível compartilhar (Sunshine)</translation>
     </message>
     <message>
-        <location filename="../share.py" line="109" />
+        <location filename="../share.py" line="132" />
         <source>Sunshine is not installed</source>
         <translation>O Sunshine não está instalado</translation>
     </message>
     <message>
-        <location filename="../share.py" line="110" />
+        <location filename="../share.py" line="133" />
         <source>Another Sunshine is already running (Big Remote Play?). Stop it there first.</source>
         <translation>Já existe outro Sunshine rodando (Big Remote Play?). Pare-o lá primeiro.</translation>
     </message>
     <message>
-        <location filename="../share.py" line="111" />
+        <location filename="../share.py" line="134" />
         <source>Paired. The device can now see this console.</source>
         <translation>Pareado. O aparelho já pode ver este console.</translation>
     </message>
     <message>
-        <location filename="../share.py" line="112" />
+        <location filename="../share.py" line="135" />
         <source>The PIN did not match. Start pairing again on the device.</source>
         <translation>O PIN não confere. Comece o pareamento de novo no aparelho.</translation>
     </message>
     <message>
-        <location filename="../share.py" line="113" />
+        <location filename="../share.py" line="136" />
         <source>No device is waiting for a PIN</source>
         <translation>Nenhum aparelho está esperando um PIN</translation>
     </message>
     <message>
-        <location filename="../share.py" line="114" />
+        <location filename="../share.py" line="137" />
         <source>The PIN has 4 digits</source>
         <translation>O PIN tem 4 dígitos</translation>
     </message>
     <message>
-        <location filename="../share.py" line="115" />
+        <location filename="../share.py" line="138" />
         <source>Sunshine did not accept the PIN</source>
         <translation>O Sunshine não aceitou o PIN</translation>
+    </message>
+    <message>
+        <location filename="../share.py" line="139" />
+        <source>Stream ended: any paired device can connect now</source>
+        <translation>Transmissão encerrada: qualquer aparelho pareado já pode conectar</translation>
+    </message>
+    <message>
+        <location filename="../share.py" line="140" />
+        <source>Could not end the stream</source>
+        <translation>Não foi possível encerrar a transmissão</translation>
     </message>
 </context>
 <context>
@@ -893,12 +903,12 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
 <context>
     <name>Main</name>
     <message>
-        <location filename="../qml/Main.qml" line="164" />
+        <location filename="../qml/Main.qml" line="176" />
         <source>Controller connected: %1</source>
         <translation>Controle conectado: %1</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="165" />
+        <location filename="../qml/Main.qml" line="177" />
         <source>Controller disconnected: %1</source>
         <translation>Controle desconectado: %1</translation>
     </message>
@@ -1536,22 +1546,32 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
         <translation>O cliente oficial de streaming</translation>
     </message>
     <message>
-        <location filename="../qml/pages/RemotePage.qml" line="335" />
+        <location filename="../qml/pages/RemotePage.qml" line="170" />
+        <source>End the stream</source>
+        <translation>Encerrar a transmissão</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/RemotePage.qml" line="170" />
+        <source>If a device says this console is busy</source>
+        <translation>Se um aparelho disser que este console está ocupado</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/RemotePage.qml" line="337" />
         <source>Sharing needs Sunshine, the streaming server. Install the sunshine package from the Big ForlinxOS repository.</source>
         <translation>Compartilhar precisa do Sunshine, o servidor de transmissão. Instale o pacote sunshine do repositório do Big ForlinxOS.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/RemotePage.qml" line="337" />
+        <location filename="../qml/pages/RemotePage.qml" line="339" />
         <source>In Moonlight (phone or PC), add this console with one of the addresses on the left; away from home use the private-network address (Tailscale). Choose it: Moonlight shows a 4-digit PIN and this TV asks for it by itself.</source>
         <translation>No Moonlight (celular ou PC), adicione este console com um dos endereços à esquerda; fora de casa, use o endereço da rede privada (Tailscale). Escolha o console: o Moonlight mostra um PIN de 4 dígitos e esta TV pede o PIN sozinha.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/RemotePage.qml" line="338" />
+        <location filename="../qml/pages/RemotePage.qml" line="340" />
         <source>Moonlight on a phone or PC shows this TV and plays it with the controller connected there.</source>
         <translation>O Moonlight no celular ou no PC mostra esta TV e joga com o controle conectado lá.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/RemotePage.qml" line="339" />
+        <location filename="../qml/pages/RemotePage.qml" line="341" />
         <source>The RK3576 video encoder has no driver in this Linux kernel yet, so the picture is encoded by the processor: choose 720p (or lower) and 30–60 FPS in Moonlight. Sharing stops when you turn it off or leave the launcher.</source>
         <translation>O codificador de vídeo do RK3576 ainda não tem driver neste kernel Linux, então a imagem é codificada pelo processador: escolha 720p (ou menos) e 30–60 FPS no Moonlight. O compartilhamento para quando você o desliga ou sai do launcher.</translation>
     </message>
@@ -1601,42 +1621,42 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
         <translation>Se o pedido não abriu sozinho</translation>
     </message>
     <message>
-        <location filename="../qml/pages/RemotePage.qml" line="289" />
+        <location filename="../qml/pages/RemotePage.qml" line="291" />
         <source>Working…</source>
         <translation>Trabalhando…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/RemotePage.qml" line="291" />
+        <location filename="../qml/pages/RemotePage.qml" line="293" />
         <source>Your PC's games on this TV</source>
         <translation>Os jogos do seu PC nesta TV</translation>
     </message>
     <message>
-        <location filename="../qml/pages/RemotePage.qml" line="292" />
+        <location filename="../qml/pages/RemotePage.qml" line="294" />
         <source>Sign in on your phone</source>
         <translation>Entre pelo celular</translation>
     </message>
     <message>
-        <location filename="../qml/pages/RemotePage.qml" line="292" />
+        <location filename="../qml/pages/RemotePage.qml" line="294" />
         <source>Play from anywhere</source>
         <translation>Jogue de qualquer lugar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/RemotePage.qml" line="293" />
+        <location filename="../qml/pages/RemotePage.qml" line="295" />
         <source>Scan with the phone's camera</source>
         <translation>Escaneie com a câmera do celular</translation>
     </message>
     <message>
-        <location filename="../qml/pages/RemotePage.qml" line="295" />
+        <location filename="../qml/pages/RemotePage.qml" line="297" />
         <source>Connect from another device</source>
         <translation>Conecte de outro aparelho</translation>
     </message>
     <message>
-        <location filename="../qml/pages/RemotePage.qml" line="295" />
+        <location filename="../qml/pages/RemotePage.qml" line="297" />
         <source>See this TV on another screen</source>
         <translation>Veja esta TV em outra tela</translation>
     </message>
     <message>
-        <location filename="../qml/pages/RemotePage.qml" line="332" />
+        <location filename="../qml/pages/RemotePage.qml" line="334" />
         <source>Left / right on the profile to change it.</source>
         <translation>Esquerda / direita no perfil para trocá-lo.</translation>
     </message>
@@ -1671,47 +1691,47 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
         <translation>Interface completa do Moonlight: apps, ajustes, estatísticas</translation>
     </message>
     <message>
-        <location filename="../qml/pages/RemotePage.qml" line="294" />
+        <location filename="../qml/pages/RemotePage.qml" line="296" />
         <source>Tips for the best stream</source>
         <translation>Dicas para a melhor transmissão</translation>
     </message>
     <message>
-        <location filename="../qml/pages/RemotePage.qml" line="321" />
+        <location filename="../qml/pages/RemotePage.qml" line="323" />
         <source>Paired computers and the games they share (as Moonlight last saw them) are listed on the left. The video is decoded by the RK3576 video engine (HEVC/H.264), not by the CPU. Hold SELECT + START (or HOME) for 1 s to leave the stream.</source>
         <translation>À esquerda estão os computadores pareados e os jogos que eles compartilham (como o Moonlight os viu da última vez). O vídeo é decodificado pelo motor de vídeo do RK3576 (HEVC/H.264), não pelo processador. Segure SELECT + START (ou HOME) por 1 s para sair do streaming.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/RemotePage.qml" line="324" />
+        <location filename="../qml/pages/RemotePage.qml" line="326" />
         <source>Open the camera, scan the code and sign in to Tailscale on the official page. This console notices by itself when you finish. Nothing is typed here.</source>
         <translation>Abra a câmera, escaneie o código e entre no Tailscale pela página oficial. Este console percebe sozinho quando você terminar. Nada é digitado aqui.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/RemotePage.qml" line="325" />
+        <location filename="../qml/pages/RemotePage.qml" line="327" />
         <source>A private network (Tailscale or ZeroTier) links this console and your PC wherever they are, without opening router ports. Use the same network on the PC, with Big Remote Play or Sunshine.</source>
         <translation>Uma rede privada (Tailscale ou ZeroTier) liga este console e o seu PC onde quer que estejam, sem abrir portas no roteador. Use a mesma rede no PC, com o Big Remote Play ou o Sunshine.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/RemotePage.qml" line="327" />
+        <location filename="../qml/pages/RemotePage.qml" line="329" />
         <source>On your Tailscale network:</source>
         <translation>Na sua rede Tailscale:</translation>
     </message>
     <message>
-        <location filename="../qml/pages/RemotePage.qml" line="330" />
+        <location filename="../qml/pages/RemotePage.qml" line="332" />
         <source>moonlight-stream.org — official downloads for every platform.</source>
         <translation>moonlight-stream.org — downloads oficiais para todas as plataformas.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/RemotePage.qml" line="331" />
+        <location filename="../qml/pages/RemotePage.qml" line="333" />
         <source>Official Big Remote Play releases page: download the Big Remote Play Controller APK there. Check that the page is github.com/ruscher/big-remote-play before installing.</source>
         <translation>Página oficial de versões do Big Remote Play: baixe o APK do Big Remote Play Controller lá. Confira que a página é github.com/ruscher/big-remote-play antes de instalar.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/RemotePage.qml" line="332" />
+        <location filename="../qml/pages/RemotePage.qml" line="334" />
         <source>Use Ethernet on both ends: Wi-Fi adds latency and jitter.</source>
         <translation>Use cabo de rede nos dois lados: o Wi-Fi adiciona latência e oscilação.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/RemotePage.qml" line="332" />
+        <location filename="../qml/pages/RemotePage.qml" line="334" />
         <source>If the picture stutters, choose a lower profile.</source>
         <translation>Se a imagem engasgar, escolha um perfil mais leve.</translation>
     </message>
@@ -2072,7 +2092,7 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
 <context>
     <name>TopBar</name>
     <message>
-        <location filename="../qml/components/TopBar.qml" line="45" />
+        <location filename="../qml/components/TopBar.qml" line="46" />
         <source>Offline</source>
         <translation>Sem rede</translation>
     </message>
@@ -2080,22 +2100,22 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
 <context>
     <name>WelcomeOverlay</name>
     <message>
-        <location filename="../qml/components/WelcomeOverlay.qml" line="108" />
+        <location filename="../qml/components/WelcomeOverlay.qml" line="115" />
         <source>Welcome to Big ForlinxOS</source>
         <translation>Bem-vindo ao Big ForlinxOS</translation>
     </message>
     <message>
-        <location filename="../qml/components/WelcomeOverlay.qml" line="123" />
+        <location filename="../qml/components/WelcomeOverlay.qml" line="130" />
         <source>Press a button on your controller to start</source>
         <translation>Pressione um botão do seu controle para começar</translation>
     </message>
     <message>
-        <location filename="../qml/components/WelcomeOverlay.qml" line="124" />
+        <location filename="../qml/components/WelcomeOverlay.qml" line="131" />
         <source>Press any key to start</source>
         <translation>Pressione qualquer tecla para começar</translation>
     </message>
     <message>
-        <location filename="../qml/components/WelcomeOverlay.qml" line="142" />
+        <location filename="../qml/components/WelcomeOverlay.qml" line="149" />
         <source>No controller connected: plug one in (USB) or use the keyboard</source>
         <translation>Nenhum controle conectado: conecte um (USB) ou use o teclado</translation>
     </message>

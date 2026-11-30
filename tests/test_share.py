@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Share this console: Sunshine config, admin account, PIN prompt (fake Sunshine)."""
 import json
+import os
 import stat
 import subprocess
 import sys
@@ -107,8 +108,14 @@ class ConsoleShareTest(unittest.TestCase):
     def test_start_writes_board_config_and_private_account(self):
         self.turn_on()
         conf = (self.dir / "sunshine.conf").read_text()
-        for line in ("encoder = software", "upnp = disabled", "origin_web_ui_allowed = pc", "hevc_mode = 1"):
+        for line in ("encoder = software", "sw_preset = ultrafast", "upnp = disabled",
+                     "origin_web_ui_allowed = pc", "hevc_mode = 1"):
             self.assertIn(line, conf)
+        helper = self.dir / "stream-display.sh"
+        self.assertTrue(os.access(helper, os.X_OK))
+        if "WAYLAND_DISPLAY" not in os.environ:   # X11: 720p while a device watches
+            prep = json.loads(conf.split("global_prep_cmd = ", 1)[1].splitlines()[0])
+            self.assertEqual(prep[0]["do"], f"{helper} do")
         api = self.dir / "api.json"
         self.assertEqual(stat.S_IMODE(api.stat().st_mode), 0o600)
         user, pw = json.loads(api.read_text()).values()

@@ -57,7 +57,9 @@ def sunshine_conf(conf_dir: Path, wayland: bool) -> str:
         "sunshine_name": socket.gethostname() or "bigforlinx",
         # Kernel 7.3 has no driver for the RK3576 encoder: libx264 on the CPU.
         "encoder": "software",
-        "sw_preset": "superfast",
+        # measured on the board (1280x720, 60 FPS asked): superfast 32 FPS,
+        # ultrafast 50 FPS / 38 ms; the CPU is the encoder here
+        "sw_preset": "ultrafast",
         "sw_tune": "zerolatency",
         "min_threads": "4",
         "hevc_mode": "1",            # H.264 only: software HEVC is too slow here
@@ -74,8 +76,29 @@ def sunshine_conf(conf_dir: Path, wayland: bool) -> str:
         "pkey": str(conf_dir / "credentials/cakey.pem"),
         "cert": str(conf_dir / "credentials/cacert.pem"),
     }
+    if not wayland:
+        # X11 capture copies the whole screen from the GPU each frame: at
+        # 1920x1080 it ran at 21 FPS with 270 ms of delay (1 FPS with a game
+        # on), at 1280x720 at 50 FPS / 38 ms. The TV switches to 720p only
+        # while a device watches and goes back when the stream ends.
+        helper = conf_dir / "stream-display.sh"
+        lines["global_prep_cmd"] = json.dumps([{"do": f"{helper} do", "undo": f"{helper} undo", "elevated": False}])
     return "".join(f"{k} = {v}\n" for k, v in lines.items())
 
+
+STREAM_DISPLAY = """#!/bin/sh
+# Big ForlinxOS: the TV runs at 1280x720 while a device watches (Sunshine
+# encodes on the CPU and copies the screen each frame); back to the
+# preferred mode when the stream ends. Written by the launcher (share.py).
+[ -n "$DISPLAY" ] || exit 0
+out=$(xrandr --query 2>/dev/null | awk '/ connected/ {print $1; exit}')
+[ -n "$out" ] || exit 0
+case $1 in
+do) xrandr --query | grep -q '^   1280x720 ' && xrandr --output "$out" --mode 1280x720 ;;
+undo) xrandr --output "$out" --auto ;;
+esac
+exit 0
+"""
 
 APPS = {"env": {}, "apps": [{"name": "Big ForlinxOS", "image-path": "desktop.png"}]}
 
@@ -113,6 +136,8 @@ def notice(code: str) -> str:
         "pin:none": QCoreApplication.translate("ConsoleShare", "No device is waiting for a PIN"),
         "pin:invalid": QCoreApplication.translate("ConsoleShare", "The PIN has 4 digits"),
         "pin:failed": QCoreApplication.translate("ConsoleShare", "Sunshine did not accept the PIN"),
+        "session:closed": QCoreApplication.translate("ConsoleShare", "Stream ended: any paired device can connect now"),
+        "session:failed": QCoreApplication.translate("ConsoleShare", "Could not end the stream"),
     }.get(code, code)
 
 
@@ -210,6 +235,9 @@ class ConsoleShare(QObject):
         os.chmod(d, 0o700)
         wayland = bool(os.environ.get("WAYLAND_DISPLAY"))
         (d / "sunshine.conf").write_text(sunshine_conf(d, wayland))
+        helper = d / "stream-display.sh"
+        helper.write_text(STREAM_DISPLAY)
+        helper.chmod(0o755)
         apps = d / "apps.json"
         if not apps.exists():
             apps.write_text(json.dumps(APPS, indent=2))
@@ -332,6 +360,18 @@ class ConsoleShare(QObject):
                 return {"pending": [], "toast": ("ok", "pin:ok")}
             code = {200: "pin:wrong", 409: "pin:none"}.get(res.status, "pin:failed")
             return {"toast": ("error", code)}
+        self._start_job(job)
+
+    @Slot()
+    def closeSession(self) -> None:
+        """End the stream Sunshine still holds (a client that vanished without
+        quitting leaves it 'busy' and other devices cannot connect)."""
+        if self._host is None or not self._owned():
+            return
+
+        def job() -> dict:
+            ok = self._host.close_app(self._auth())
+            return {"toast": ("ok", "session:closed") if ok else ("error", "session:failed")}
         self._start_job(job)
 
     @Slot()
