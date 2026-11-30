@@ -255,3 +255,13 @@ Xbox, Switch) ficaram em `Outros sistemas (não rodam na placa)/`, fora da busca
 | PS2 medido: Black a 8,4 FPS no Play! (1 núcleo a 98 %) | [25](25-COMPATIBILITY-MATRIX.md); ARMSX2 a testar (T43) |
 | TV por Wi-Fi: rádio mudo ~260 ms a cada ~500 ms | `ping -D -i 0.01`; recomendação: cabo |
 | Pacote `bigforlinx-home` 0.2.0 e PKGBUILD do MangoHud | build do MangoHud pendente (T44) |
+
+### 30/11/2026 (tarde) — Rede e Wi-Fi, pacotes na CI, Wi-Fi onboard investigado
+
+| Entrega | Evidência |
+|---|---|
+| *Configurações › Rede e Wi-Fi*: redes por perto (sinal, segurança, banda, canal), conexão com senha (sem a senha na linha de comando), WPA2, WPA3, aberta, oculta, corporativa (PEAP/TTLS, não testada sem RADIUS); redes salvas; país do Wi-Fi; por conexão (Wi-Fi ou cabo): conectar sozinho, DHCP ou IP fixo, máscara, gateway, DNS, IPv6, MTU, MAC privado | backend validado na placa contra pontos de acesso reais (`mac80211_hwsim` + `hostapd`): 13/13 + rede oculta; conexão pela tela com o teclado virtual; `tests/test_network.py` |
+| Fila de tarefas de rede (uma ação nunca é descartada durante uma varredura) e `StableListView` (o foco não pula para a 1ª linha quando a lista se atualiza) | bugs encontrados no teste pela tela: um pedido de conexão perdido e um Enter que desligou o Wi-Fi |
+| `wireless-regdb` + `iw` no perfil base | sem eles o rádio fica no domínio mundial e não vê redes de 5 GHz |
+| Pacotes na CI ARM64 (`packages.yml`) | 4 min; MangoHud 0.8.4 instalado na placa e conferido num jogo |
+| Wi-Fi onboard (AW-CM358SM, 88W8987) | SDIO habilitado; módulo não responde: [hardware](hardware/OK3576-C.md), T52 |

@@ -127,6 +127,21 @@
 	};
 
 	/* Power for the M.2 (B-key) cellular modem slot, kept on like the BSP */
+	/*
+	 * On-board AW-CM358SM Wi-Fi 5 + Bluetooth 5.0 module (Marvell/NXP
+	 * 88W8987, mwifiex_sdio): Wi-Fi on SDMMC1 (SDIO), Bluetooth on UART4.
+	 * WIFI_REG_ON is GPIO1_C6, held low (off) until the SDIO host powers
+	 * the card up - the same sequence as the BSP's sdio-pwrseq (the vendor
+	 * tree extracted from the board, backup/original-resolved.dts).
+	 */
+	sdio_pwrseq: sdio-pwrseq {
+		compatible = "mmc-pwrseq-simple";
+		pinctrl-names = "default";
+		pinctrl-0 = <&wifi_reg_on>;
+		post-power-on-delay-ms = <200>;
+		reset-gpios = <&gpio1 RK_PC6 GPIO_ACTIVE_LOW>;
+	};
+
 	vcc3v3_m2: regulator-vcc3v3-m2 {
 		compatible = "regulator-fixed";
 		regulator-name = "vcc3v3_m2";
@@ -824,6 +839,12 @@
 };
 
 &pinctrl {
+	wifi {
+		wifi_reg_on: wifi-reg-on {
+			rockchip,pins = <1 RK_PC6 RK_FUNC_GPIO &pcfg_pull_none>;
+		};
+	};
+
 	gpio-exp {
 		gpio_exp_int: gpio-exp-int {
 			rockchip,pins = <0 RK_PA0 RK_FUNC_GPIO &pcfg_pull_up>;
@@ -891,6 +912,23 @@
 	mmc-hs400-1_8v;
 	mmc-hs400-enhanced-strobe;
 	no-sdio;
+	no-sd;
+	non-removable;
+	status = "okay";
+};
+
+/* SDMMC1: the on-board Wi-Fi (see sdio_pwrseq). No I/O regulator to switch
+ * the signalling voltage, so no UHS modes: 50 MHz high speed is plenty.
+ * As of 2026-11-30 the module does not answer yet (no response even at
+ * 100 kHz): docs/hardware/OK3576-C.md, task T52. Harmless meanwhile. */
+&sdio {
+	bus-width = <4>;
+	cap-sd-highspeed;
+	cap-sdio-irq;
+	keep-power-in-suspend;
+	max-frequency = <50000000>;
+	mmc-pwrseq = <&sdio_pwrseq>;
+	no-mmc;
 	no-sd;
 	non-removable;
 	status = "okay";
