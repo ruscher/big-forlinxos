@@ -16,7 +16,7 @@
 
 pkgname='sunshine'
 pkgver=2026.914.233613
-pkgrel=3.7
+pkgrel=3.8
 pkgdesc="Self-hosted game stream host for Moonlight"
 arch=('x86_64' 'aarch64')
 url=https://app.lizardbyte.dev/Sunshine
@@ -99,6 +99,7 @@ source=(
   'bigforlinx-kms-import-once.patch'
   'bigforlinx-kms-rgba-readback.patch'
   'bigforlinx-adaptive-fec.patch'
+  'bigforlinx-stream-stats.patch'
 )
 sha256sums=(
   'SKIP'
@@ -112,6 +113,7 @@ sha256sums=(
   '2525a8874b4c080b17f178065a2c9691a6a41204ff9bd9e5080696b1252acbd8'
   '14c7001c0f8637a1a5051d29d2317152021bf0a39996e01850923d97c05a1e35'
   '5357c8c1036267ac88f7113816e961f235344dd35f83621c61067d042eb2dcc1'
+  '7ee536e2e565f4a5d36f5d436c7ae68e241a2032d15aa23375db7d0272176066'
 )
 
 # Options Handling
@@ -188,6 +190,11 @@ prepare() {
     # (IDR request, reference invalidation) adds parity for the next frames,
     # fading back to the configured value while the network stays clean.
     patch -Np1 -i "${srcdir}/bigforlinx-adaptive-fec.patch"
+
+    # Big ForlinxOS: live figures (devices watching, frames per second, the
+    # control round trip, FEC) once a second in $XDG_RUNTIME_DIR/bigforlinx/
+    # sunshine-stats.json for the launcher's top bar.
+    patch -Np1 -i "${srcdir}/bigforlinx-stream-stats.patch"
 }
 
 build() {
