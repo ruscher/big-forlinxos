@@ -26,6 +26,8 @@ def pad():
     p = gamepad.GamepadInput.__new__(gamepad.GamepadInput)
     QObject.__init__(p)
     p.game_running = False
+    p.suspended = False
+    p.last_name = ""
     p._held, p._dir_state, p._next_repeat = {}, {}, {}
     p.keys, p.exits = [], []
     p.key.connect(p.keys.append)
@@ -48,6 +50,26 @@ class GamepadTests(unittest.TestCase):
         p._handle(DEV, ev(E.EV_KEY, E.BTN_SOUTH, 0))
         p._handle(DEV, ev(E.EV_KEY, E.BTN_EAST, 1))
         self.assertEqual(p.keys, [Qt.Key.Key_Return, Qt.Key.Key_Escape])
+
+    def test_last_controller_pressed_is_remembered(self):
+        p = pad()
+        p._handle(SimpleNamespace(name="Sunshine (libvirtualhid) X-Box 360 Controller", absinfo=DEV.absinfo),
+                  ev(E.EV_KEY, E.BTN_SOUTH, 1))
+        self.assertEqual(p.last_name, "Sunshine (libvirtualhid) X-Box 360 Controller")
+
+    def test_generic_usb_pad_navigates(self):
+        self.assertTrue(gamepad.is_gamepad({E.BTN_TRIGGER, E.BTN_THUMB, E.BTN_THUMB2}))
+        self.assertFalse(gamepad.is_gamepad({E.BTN_TRIGGER, E.KEY_A, E.KEY_SPACE}))     # a keyboard
+        p = pad()
+        for code in (E.BTN_THUMB2, E.BTN_THUMB, E.BTN_BASE4):
+            p._handle(DEV, ev(E.EV_KEY, code, 1))
+        self.assertEqual(p.keys, [Qt.Key.Key_Return, Qt.Key.Key_Escape, Qt.Key.Key_Menu])
+
+    def test_settings_reading_the_pad_mutes_the_menus(self):
+        p = pad()
+        p.suspended = True
+        p._handle(DEV, ev(E.EV_KEY, E.BTN_SOUTH, 1))
+        self.assertEqual(p.keys, [])
 
     def test_analog_stick_moves_once_until_it_returns(self):
         p = pad()

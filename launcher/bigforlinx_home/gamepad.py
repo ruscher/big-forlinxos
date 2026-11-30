@@ -170,7 +170,7 @@ class GamepadInput(QObject):
     def _handle(self, dev, ev) -> None:
         if ev.type == E.EV_KEY:
             if ev.value == 1:
-                self.last_name = dev.name
+                self.last_name = getattr(dev, "name", "")
                 self._held[ev.code] = time.monotonic()
                 k = BUTTONS.get(ev.code)
                 if k:
