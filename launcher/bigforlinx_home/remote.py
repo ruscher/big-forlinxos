@@ -23,7 +23,7 @@ def moonlight_conf() -> Path | None:
 
 
 def paired_hosts() -> list[dict]:
-    """[{'name', 'address', 'paired', 'mac'}] from Moonlight's settings."""
+    """[{'name', 'address', 'paired', 'mac', 'apps'}] from Moonlight's settings."""
     path = moonlight_conf()
     if not path:
         return []
@@ -36,7 +36,13 @@ def paired_hosts() -> list[dict]:
         return []
     sec = cp["hosts"]
     hosts: dict[str, dict] = {}
+    apps: dict[str, dict[str, dict]] = {}
     for key, value in sec.items():
+        m = re.match(r"(\d+)\\apps\\(\d+)\\(\w+)$", key)    # 1\apps\2\name: the PC's game list
+        if m:
+            idx, app, field = m.groups()
+            apps.setdefault(idx, {}).setdefault(app, {})[field] = value.strip('"')
+            continue
         m = re.match(r"(\d+)\\(.+)", key)
         if not m:
             continue
@@ -54,5 +60,8 @@ def paired_hosts() -> list[dict]:
             "address": address,
             "paired": bool(h.get("srvcert")),
             "mac": h.get("mac", ""),
+            # games the PC shares, as Moonlight last saw them (no network needed)
+            "apps": [a["name"] for _, a in sorted(apps.get(idx, {}).items(), key=lambda kv: int(kv[0]))
+                     if a.get("name") and a.get("hidden", "false").lower() != "true"],
         })
     return out

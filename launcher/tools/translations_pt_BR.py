@@ -299,4 +299,128 @@ PT_BR = {
     'Volume': 'Volume',
     'No audio output': 'Sem saída de áudio',
     'Left / right to adjust': 'Esquerda / direita para ajustar',
+    'Join a ZeroTier network':
+        'Entrar numa rede ZeroTier',
+    'This step changes system settings (it turns a private-network service on or lets this console manage it). Type the administrator password; it is used for this step only and is not stored.':
+        'Este passo muda configurações do sistema (liga um serviço de rede privada ou deixa o console gerenciá-lo). Digite a senha do administrador; ela é usada só neste passo e não fica guardada.',
+    "The network ID has 16 characters (0-9 and a-f). It is on the network's page at my.zerotier.com, or ask the friend who manages it. After joining, the network's administrator may need to approve this console.":
+        'O ID da rede tem 16 caracteres (0-9 e a-f). Ele está na página da rede em my.zerotier.com, ou peça ao amigo que a administra. Depois de entrar, o administrador da rede pode precisar aprovar este console.',
+    'Network ID':
+        'ID da rede',
+    'Join':
+        'Entrar',
+    'A network ID has exactly 16 characters (0-9, a-f)':
+        'O ID da rede tem exatamente 16 caracteres (0-9, a-f)',
+    'A ZeroTier network ID has 16 characters (0-9, a-f)':
+        'O ID de uma rede ZeroTier tem 16 caracteres (0-9, a-f)',
+    'Section':
+        'Seção',
+    'Play from a PC':
+        'Jogar do PC',
+    'Private network':
+        'Rede privada',
+    'Phone':
+        'Celular',
+    'Quality':
+        'Qualidade',
+    'Share this console':
+        'Compartilhar este console',
+    'Not installed':
+        'Não instalado',
+    'Connected':
+        'Conectado',
+    'Waiting for sign-in':
+        'Aguardando login',
+    'Waiting for approval':
+        'Aguardando aprovação',
+    'Connecting…':
+        'Conectando…',
+    'Paused':
+        'Pausado',
+    '%1 — desktop':
+        '%1 — área de trabalho',
+    'Big Remote Play is not installed':
+        'O Big Remote Play não está instalado',
+    'Package: big-remote-play':
+        'Pacote: big-remote-play',
+    'Play from anywhere: sign in with a QR code on your phone':
+        'Jogue de qualquer lugar: entre com um QR Code no celular',
+    'Turn Tailscale off':
+        'Desligar o Tailscale',
+    'The service stops; it no longer starts with the console':
+        'O serviço para e deixa de iniciar com o console',
+    'This console: %1':
+        'Este console: %1',
+    "Join a friend's network with its network ID":
+        'Entre na rede de um amigo com o ID da rede',
+    'Let the console manage ZeroTier':
+        'Deixar o console gerenciar o ZeroTier',
+    'Asks the administrator password once':
+        'Pede a senha do administrador uma vez',
+    'Type the 16-character network ID':
+        'Digite o ID da rede, de 16 caracteres',
+    'Leave':
+        'Sair',
+    "Waiting for the administrator's approval":
+        'Aguardando a aprovação do administrador',
+    'Check again':
+        'Verificar de novo',
+    'Big Remote Play Controller (Android)':
+        'Big Remote Play Controller (Android)',
+    'Touch controls, keyboard and mouse for the games of your PC':
+        'Controles de toque, teclado e mouse para os jogos do seu PC',
+    'Moonlight (Android, iPhone, PC)':
+        'Moonlight (Android, iPhone, PC)',
+    'The official streaming client':
+        'O cliente oficial de streaming',
+    'Not available on this board yet':
+        'Ainda indisponível nesta placa',
+    'See why on the right':
+        'Veja o motivo à direita',
+    'Working…':
+        'Trabalhando…',
+    "Your PC's games on this TV":
+        'Os jogos do seu PC nesta TV',
+    'Sign in on your phone':
+        'Entre pelo celular',
+    'Play from anywhere':
+        'Jogue de qualquer lugar',
+    "Scan with the phone's camera":
+        'Escaneie com a câmera do celular',
+    'Left / right on the profile to change it.':
+        'Esquerda / direita no perfil para trocá-lo.',
+    "Streaming this console's own games to a phone or a friend needs a video encoder. The RK3576 has one, but the Linux kernel used here has no driver for it yet, so the picture would be encoded by the processor: measured on this board, about 79 frames per second at 720p with 4 cores (enough for 720p60 retro games), but 1080p needs all 8 cores, leaving nothing for the game. Sunshine, the server, is also not packaged for this processor yet. Playing your PC's games here works fully.":
+        'Transmitir os jogos deste console para um celular ou um amigo exige um codificador de vídeo. O RK3576 tem um, mas o kernel Linux usado aqui ainda não tem driver para ele, então a imagem seria codificada pelo processador: medido nesta placa, cerca de 79 quadros por segundo em 720p com 4 núcleos (suficiente para jogos retrô a 720p60), mas 1080p precisa dos 8 núcleos e não sobra nada para o jogo. O Sunshine, o servidor, também ainda não tem pacote para este processador. Jogar os jogos do seu PC aqui funciona por completo.',
+    'Why not yet':
+        'Por que ainda não',
+    'Paired computers and the games they share (as Moonlight last saw them) are listed on the left. The video is decoded by the RK3576 video engine (HEVC/H.264), not by the CPU. Hold SELECT + START (or HOME) for 1 s to leave the stream.':
+        'À esquerda estão os computadores pareados e os jogos que eles compartilham (como o Moonlight os viu da última vez). O vídeo é decodificado pelo motor de vídeo do RK3576 (HEVC/H.264), não pelo processador. Segure SELECT + START (ou HOME) por 1 s para sair do streaming.',
+    'Open the camera, scan the code and sign in to Tailscale on the official page. This console notices by itself when you finish. Nothing is typed here.':
+        'Abra a câmera, escaneie o código e entre no Tailscale pela página oficial. Este console percebe sozinho quando você terminar. Nada é digitado aqui.',
+    'A private network (Tailscale or ZeroTier) links this console and your PC wherever they are, without opening router ports. Use the same network on the PC, with Big Remote Play or Sunshine.':
+        'Uma rede privada (Tailscale ou ZeroTier) liga este console e o seu PC onde quer que estejam, sem abrir portas no roteador. Use a mesma rede no PC, com o Big Remote Play ou o Sunshine.',
+    'On your Tailscale network:':
+        'Na sua rede Tailscale:',
+    'moonlight-stream.org — official downloads for every platform.':
+        'moonlight-stream.org — downloads oficiais para todas as plataformas.',
+    'Official Big Remote Play releases page: download the Big Remote Play Controller APK there. Check that the page is github.com/ruscher/big-remote-play before installing.':
+        'Página oficial de versões do Big Remote Play: baixe o APK do Big Remote Play Controller lá. Confira que a página é github.com/ruscher/big-remote-play antes de instalar.',
+    'Tailscale connected: this console is on your private network':
+        'Tailscale conectado: este console está na sua rede privada',
+    'Tailscale did not finish connecting. Scan the code again to sign in.':
+        'O Tailscale não terminou de conectar. Escaneie o código de novo para entrar.',
+    'Could not turn Tailscale on':
+        'Não foi possível ligar o Tailscale',
+    'Could not turn Tailscale off':
+        'Não foi possível desligar o Tailscale',
+    'Joined the ZeroTier network. Its administrator may still need to approve this console.':
+        'Entrou na rede ZeroTier. O administrador dela ainda pode precisar aprovar este console.',
+    'Could not join the ZeroTier network':
+        'Não foi possível entrar na rede ZeroTier',
+    'Could not turn ZeroTier on':
+        'Não foi possível ligar o ZeroTier',
+    'Could not turn ZeroTier off':
+        'Não foi possível desligar o ZeroTier',
+    'The action failed. If the password was wrong, try again.':
+        'A ação falhou. Se a senha estava errada, tente de novo.',
 }

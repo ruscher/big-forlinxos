@@ -30,6 +30,7 @@ from . import __version__, library, remote, systems
 from .firstrun import FirstRun
 from .gamepad import GamepadInput
 from .media import MEDIA_ROOT, MediaMonitor
+from .remoteplay import RemotePlay
 from .runner import Runner
 from .settings import Settings
 from .system import SystemMonitor
@@ -215,11 +216,16 @@ class Home(QObject):
 
     @Slot(str)
     def streamHost(self, address: str) -> None:
+        self.streamApp(address, "Desktop")
+
+    @Slot(str, str)
+    def streamApp(self, address: str, app: str) -> None:
+        """Stream one game the PC shares (Moonlight's app name) with the chosen profile."""
         prof = STREAM_PROFILES.get(self.settings.streamProfile, STREAM_PROFILES["recommended"])
         # moonlight-bf: built against FFmpeg with the V4L2 Request hwaccel, so
         # the stream is decoded by the RK3576 VPU (zero-copy DRM PRIME)
         exe = "moonlight-bf" if shutil.which("moonlight-bf") else "moonlight"
-        argv = [exe, "stream", address, "Desktop",
+        argv = [exe, "stream", address, app or "Desktop",
                 "--resolution", f"{prof['w']}x{prof['h']}", "--fps", str(prof["fps"]),
                 "--bitrate", str(prof["kbps"]), "--display-mode", "fullscreen",
                 "--video-decoder", "hardware", "--video-codec", "HEVC", "--frame-pacing"]
@@ -414,7 +420,7 @@ def read_volume() -> int:
         return -1
     try:
         out = subprocess.run(["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"], timeout=2,
-                             capture_output=True, text=True).stdout
+                             capture_output=True, text=True, check=False).stdout
         return round(float(out.split()[1]) * 100)
     except (OSError, subprocess.TimeoutExpired, IndexError, ValueError):
         return -1
@@ -532,6 +538,10 @@ def main() -> int:
     ctx.setContextProperty("gamepads", pad)
     ctx.setContextProperty("firstRun", first_run)
     ctx.setContextProperty("media", media)
+    # Big Remote Play (private networks, QR codes); inert without its package
+    remote_play = RemotePlay()
+    remote_play.message.connect(home.toast)
+    ctx.setContextProperty("remoteplay", remote_play)
     # the welcome screen waits for a button: screenshot runs skip it unless asked
     ctx.setContextProperty("welcomeAllowed", not os.environ.get("BIGFORLINX_SCREENSHOT")
                            or os.environ.get("BIGFORLINX_WELCOME") == "1")
