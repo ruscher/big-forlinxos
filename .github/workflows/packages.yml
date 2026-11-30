@@ -33,6 +33,8 @@ jobs:
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Arch Linux ARM root (signature checked)
         run: |
@@ -72,7 +74,23 @@ jobs:
         env:
           PKGS: ${{ github.event.inputs.packages }}
         run: |
+          # a push also builds the packages whose PKGBUILD directory it changed
+          # (a new branch has no "before": compared with where it left main)
+          changed=""
+          before="${{ github.event.before }}"
+          if [ -z "$PKGS" ]; then
+            if [ -n "$before" ] && git cat-file -e "$before" 2>/dev/null; then
+              base=$before
+            else
+              base=$(git merge-base origin/main HEAD 2>/dev/null || true)
+            fi
+            [ -n "$base" ] && changed=$(git diff --name-only "$base" "${{ github.sha }}" -- packages/ \
+                                        | cut -d/ -f2 | sort -u | tr '\n' ' ')
+          fi
           pkgs=${PKGS:-$QUICK}
+          for p in $changed; do
+            [ -f "packages/$p/PKGBUILD" ] && case " $pkgs " in *" $p "*) ;; *) pkgs="$pkgs $p" ;; esac
+          done
           echo "packages: $pkgs"
           sudo chroot /alarm /usr/bin/su builder -c \
             "cd ~/src && build/build-packages.sh -o ~/repo $pkgs"
