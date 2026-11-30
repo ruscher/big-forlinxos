@@ -234,12 +234,13 @@ def organize_summary(manifest: dict) -> dict:
     first few: the review lists them all)."""
     entries = []
     for e in manifest.get("entries", []):
-        if e.get("action") != "move":
+        if e.get("action") not in ("move", "pack"):
             continue
         moves = e.get("moves") or [{}]
         entries.append({"id": e["id"], "title": e["title"], "platform": PLATFORM_NAMES.get(e["platform"], e["platform"]),
                         "from": moves[0].get("src", ""), "to": moves[0].get("dst", ""),
                         "selected": bool(e.get("selected")), "confidence": e.get("confidence", ""),
+                        "action": e.get("action", "move"),
                         "size": human_size(int(e.get("size", 0)))})
     counts = manifest.get("counts", {})
     return {"plan": manifest.get("plan", ""), "entries": entries,

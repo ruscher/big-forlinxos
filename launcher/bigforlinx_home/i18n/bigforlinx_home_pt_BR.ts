@@ -65,15 +65,15 @@
         <translation>Não foi possível criar as pastas: %1</translation>
     </message>
     <message>
-        <location filename="../media.py" line="333" />
+        <location filename="../media.py" line="334" />
         <source>The game import tool is not installed.</source>
         <translation>A ferramenta de importação de jogos não está instalada.</translation>
     </message>
     <message>
-        <location filename="../media.py" line="382" />
-        <location filename="../media.py" line="445" />
-        <location filename="../media.py" line="460" />
-        <location filename="../media.py" line="510" />
+        <location filename="../media.py" line="383" />
+        <location filename="../media.py" line="446" />
+        <location filename="../media.py" line="461" />
+        <location filename="../media.py" line="511" />
         <source>The search failed.</source>
         <translation>A busca falhou.</translation>
     </message>
@@ -1289,96 +1289,101 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
     </message>
     <message>
         <location filename="../qml/components/MediaPrompt.qml" line="482" />
+        <source>pack into a .zip (a new file)</source>
+        <translation>compactar em .zip (um arquivo novo)</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaPrompt.qml" line="483" />
         <source>not certain</source>
         <translation>incerto</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="500" />
+        <location filename="../qml/components/MediaPrompt.qml" line="501" />
         <source>A: tick or untick  ·  Down past the list: buttons  ·  B: back</source>
         <translation>A: marcar ou desmarcar  ·  Abaixo no fim da lista: botões  ·  B: voltar</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="510" />
+        <location filename="../qml/components/MediaPrompt.qml" line="511" />
         <source>Putting the games back where they were…</source>
         <translation>Devolvendo os jogos aos lugares de origem…</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="511" />
+        <location filename="../qml/components/MediaPrompt.qml" line="512" />
         <source>%1 of %2 games</source>
         <translation>%1 de %2 jogos</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="512" />
+        <location filename="../qml/components/MediaPrompt.qml" line="513" />
         <source>Organising your games…</source>
         <translation>Organizando seus jogos…</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="530" />
+        <location filename="../qml/components/MediaPrompt.qml" line="531" />
         <source>Keep the device connected. If it is removed, the organisation continues the next time it is connected.</source>
         <translation>Mantenha o dispositivo conectado. Se ele for removido, a organização continua na próxima vez que for conectado.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="542" />
+        <location filename="../qml/components/MediaPrompt.qml" line="543" />
         <source>%1 game(s) are back where they were.</source>
         <translation>%1 jogo(s) voltaram aos lugares de origem.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="544" />
+        <location filename="../qml/components/MediaPrompt.qml" line="545" />
         <source>%1 game(s) organised.</source>
         <translation>%1 jogo(s) organizados.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="552" />
+        <location filename="../qml/components/MediaPrompt.qml" line="553" />
         <source>Your library now has %1 game(s) from this device.</source>
         <translation>Sua biblioteca agora tem %1 jogo(s) deste dispositivo.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="554" />
+        <location filename="../qml/components/MediaPrompt.qml" line="555" />
         <source>%1 left where they were: they changed after the search.</source>
         <translation>%1 ficaram onde estavam: foram alterados depois da busca.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="556" />
+        <location filename="../qml/components/MediaPrompt.qml" line="557" />
         <source>%1 could not be moved; their files were not touched.</source>
         <translation>%1 não puderam ser movidos; os arquivos não foram tocados.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="558" />
+        <location filename="../qml/components/MediaPrompt.qml" line="559" />
         <source>%1 stayed in the console folders: they changed after the organisation.</source>
         <translation>%1 ficaram nas pastas dos consoles: foram alterados depois da organização.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="572" />
+        <location filename="../qml/components/MediaPrompt.qml" line="573" />
         <source>Games copied to the internal memory: %1</source>
         <translation>Jogos copiados para a memória interna: %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="573" />
+        <location filename="../qml/components/MediaPrompt.qml" line="574" />
         <source>Games added to your library: %1</source>
         <translation>Jogos adicionados à sua biblioteca: %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="574" />
+        <location filename="../qml/components/MediaPrompt.qml" line="575" />
         <source>No games were found on this device.</source>
         <translation>Nenhum jogo foi encontrado neste dispositivo.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="586" />
+        <location filename="../qml/components/MediaPrompt.qml" line="587" />
         <source>Found, but they cannot be played here (not added): %1</source>
         <translation>Encontrados, mas não dá para jogar aqui (não adicionados): %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="601" />
+        <location filename="../qml/components/MediaPrompt.qml" line="602" />
         <source>… and %1 more</source>
         <translation>… e mais %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="610" />
+        <location filename="../qml/components/MediaPrompt.qml" line="611" />
         <source>Some games are variants and also need their main set: %1</source>
         <translation>Alguns jogos são variantes e também precisam do conjunto principal: %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="658" />
+        <location filename="../qml/components/MediaPrompt.qml" line="659" />
         <source>A: confirm  ·  B: cancel</source>
         <translation>A: confirmar  ·  B: cancelar</translation>
     </message>

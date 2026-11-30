@@ -204,6 +204,31 @@ class Organiser(unittest.TestCase):
                          "Jogos/Mega Drive/Castle of Illusion.png")
         self.assertNotIn("Castle of Illusion - 48732/readme.txt", moved)
 
+    def test_unpacked_arcade_sets_are_offered_packed(self):
+        dd = self.vol / "ddragon"
+        for clone in ("ddragonu", "ddragon6809"):               # good / preliminary in MAME
+            (dd / clone).mkdir(parents=True)
+            (dd / clone / "21a-1.ic26").write_bytes(b"\x09" * 64)
+        for chip in ("21j-1.26", "21j-2-3.25", "21.bin"):
+            (dd / chip).write_bytes(chip.encode() * 32)
+        manifest, path, _ = self.scan()
+        packs = {e["moves"][0]["src"]: e for e in manifest["entries"] if e["action"] == "pack"}
+        self.assertEqual(set(packs), {"ddragon", "ddragon/ddragonu"})     # not the preliminary one
+        self.assertEqual(packs["ddragon"]["moves"][0]["dst"], "Jogos/MAME/ddragon.zip")
+        self.assertEqual((packs["ddragon"]["selected"], packs["ddragon/ddragonu"]["selected"]), (True, False))
+        organizer.apply(self.vol, path, {e["id"] for e in packs.values()})
+        with zipfile.ZipFile(self.vol / "Jogos" / "MAME" / "ddragon.zip") as z:
+            self.assertEqual(sorted(z.namelist()), ["21.bin", "21j-1.26", "21j-2-3.25"])  # its own chips only
+        self.assertTrue((self.vol / "Jogos" / "MAME" / "ddragonu.zip").is_file())
+        self.assertTrue((dd / "21.bin").is_file())                            # the folder is left alone
+        # the next scan does not offer them again; undo removes only the archives made
+        _, _, _ = self.scan()
+        organizer.undo(self.vol, path)
+        self.assertFalse((self.vol / "Jogos" / "MAME" / "ddragon.zip").exists())
+        self.assertTrue((dd / "21j-1.26").is_file())
+        # "snes" is also a MAME machine: a console folder is never packed
+        self.assertFalse([d for d, _ in organizer.unpacked_sets(self.vol) if d.name.lower() == "snes"])
+
     def test_trash_keeps_a_game_together(self):
         sonic = self.vol / "Sonic Adventure"
         files = sorted(sonic.iterdir())

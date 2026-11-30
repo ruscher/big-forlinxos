@@ -479,6 +479,7 @@ FocusScope {
                             Text {
                                 width: parent.width; elide: Text.ElideRight
                                 text: row.modelData.title + "  ·  " + row.modelData.platform
+                                      + (row.modelData.action === "pack" ? "  ·  " + qsTr("pack into a .zip (a new file)") : "")
                                       + (row.modelData.confidence === "medium" ? "  ·  " + qsTr("not certain") : "")
                                 color: Theme.text; font.pixelSize: Theme.fontBody; font.bold: true
                             }

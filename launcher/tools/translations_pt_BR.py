@@ -5,6 +5,7 @@ Applied to the Qt .ts file by tools/i18n.py. The slogan stays in English on
 purpose (brand line).
 """
 PT_BR = {
+    'pack into a .zip (a new file)': 'compactar em .zip (um arquivo novo)',
     'the storage device with this game is not connected': 'o dispositivo de armazenamento com este jogo não está conectado',
     "the emulator's own data files are missing (not the game's)": 'faltam os arquivos de dados do próprio emulador (não os do jogo)',
     'this emulator needs desktop OpenGL, which this board does not have: try another emulator': 'este emulador precisa de OpenGL de PC, que esta placa não tem: teste outro emulador',

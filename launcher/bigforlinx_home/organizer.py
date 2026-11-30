@@ -40,11 +40,12 @@ import sys
 import tempfile
 import time
 import uuid
+import zipfile
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from urllib.parse import quote, unquote
 
-from . import importer, reasons, systems
+from . import importer, mamedb, reasons, systems
 from .library import GAMES_DIR
 
 STATE_DIR = ".bigforlinx"                     # on the device
@@ -261,6 +262,32 @@ def _owns_folder(folder: Path, files: set[Path], game_heads: set[Path], volume: 
     return True
 
 
+def unpacked_sets(volume: Path) -> list[tuple[Path, mamedb.MameSet]]:
+    """Arcade sets copied out of their .zip (ddragon/ with its ROM chips): MAME
+    only opens archives. A folder named after a set MAME can run (or a BIOS set
+    the games need) whose own files all look like ROM chip dumps."""
+    found = []
+    for dirpath, dirnames, filenames in os.walk(volume):
+        dirnames[:] = [d for d in dirnames if not d.startswith((".", "$"))
+                       and d.lower() not in importer.SKIP_DIRS]
+        d = Path(dirpath)
+        if d == volume or not filenames:
+            continue
+        # MAME also knows consoles by name (snes, genesis...): a console folder
+        # full of cartridges is never an arcade set
+        if importer.FOLDER_TO_PLATFORM.get(importer._norm(d.name)):
+            continue
+        ms = mamedb.lookup(d.name)
+        if ms is None or not (ms.playable or ms.support):
+            continue
+        exts = [Path(f).suffix.lower() for f in filenames if not f.startswith(".")]
+        console_ext = any(e in importer.EXT_OWNERS and e not in (".bin", ".rom") for e in exts)
+        if exts and not console_ext and importer.looks_like_rom_set(exts) \
+                and not any(e in systems.ARCHIVE_EXTENSIONS for e in exts):
+            found.append((d, ms))
+    return found
+
+
 def build_plan(volume: Path, items: list[importer.Item], unknown: list[Path],
                include_medium: bool = False, root: str | None = None) -> dict:
     volume = volume.resolve()
@@ -373,6 +400,22 @@ def build_plan(volume: Path, items: list[importer.Item], unknown: list[Path],
             reserved.update(volume / m.dst for m in entry.moves)
         except OSError as e:
             entry.action, entry.selected, entry.reason = "keep", False, f"error:{e.strerror or e}"
+        entries.append(entry)
+    # unpacked arcade sets: offered packed into Jogos/MAME/<set>.zip (a new
+    # file; the folder itself is left alone)
+    mame_dir = platform_dir(volume, root, "arcade")
+    for n, (folder, ms) in enumerate(unpacked_sets(volume)):
+        zpath = mame_dir / f"{ms.name}.zip"
+        if zpath.exists() or system_tree(folder / "x", volume, systree):
+            continue
+        files = sorted(f for f in folder.iterdir() if f.is_file() and not f.name.startswith("."))
+        # the main set is ticked; its variants (clones) are offered, not ticked:
+        # ten "Double Dragon"s in the library help nobody
+        entry = Entry(f"p{n}", ms.title, "arcade", "high", "pack", selected=not ms.parent or include_medium,
+                      size=sum(f.stat().st_size for f in files),
+                      moves=[Move(str(folder.relative_to(volume)), str(zpath.relative_to(volume)))])
+        reserved.add(zpath)
+        counts["high"] += 1
         entries.append(entry)
     return {"version": PLAN_VERSION, "id": time.strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6],
             "created": time.time(), "volume": identity(volume), "root": root, "status": "proposed",
@@ -526,7 +569,7 @@ def apply(volume: Path, plan_file: Path, only: set[str] | None = None, progress=
         for e in entries:
             if e.state == "planned":
                 e.selected = e.id in only
-    todo = [e for e in entries if e.action == "move" and e.selected and e.state in ("planned", "moving")]
+    todo = [e for e in entries if e.action in ("move", "pack") and e.selected and e.state in ("planned", "moving")]
     dev = volume.stat().st_dev
     stats = {"done": 0, "skipped": 0, "failed": 0, "total": len(todo)}
     manifest["status"] = "running"
@@ -555,6 +598,19 @@ def apply(volume: Path, plan_file: Path, only: set[str] | None = None, progress=
             continue
         e.state = "moving"
         persist()                             # journal: before the first rename
+        if e.action == "pack":
+            try:
+                m = e.moves[0]
+                pack_set(volume / m.src, volume / m.dst)
+                m.size, m.mtime = _stamp(volume / m.dst)   # what undo checks before deleting it
+                m.done = True
+                e.state, e.reason = "done", ""
+                stats["done"] += 1
+            except OSError as err:
+                e.state, e.reason = "failed", f"error:{err.strerror or err}"
+                stats["failed"] += 1
+            persist()
+            continue
         try:
             for m in pending:
                 (volume / m.dst).parent.mkdir(parents=True, exist_ok=True)
@@ -575,6 +631,28 @@ def apply(volume: Path, plan_file: Path, only: set[str] | None = None, progress=
     if progress:
         progress(len(todo), len(todo), None)
     return stats
+
+
+def pack_set(folder: Path, dst: Path) -> None:
+    """The folder's own files into a new .zip (written aside, then renamed: never
+    a half archive, never over an existing one)."""
+    files = sorted(f for f in folder.iterdir() if f.is_file() and not f.name.startswith("."))
+    if not files:
+        raise OSError(errno.ENOENT, "no files", str(folder))
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dst.with_name(f".{dst.name}.part")
+    try:
+        with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
+            for f in files:
+                z.write(f, f.name)
+        with tmp.open("rb") as fh:
+            os.fsync(fh.fileno())
+        with zipfile.ZipFile(tmp) as z:
+            if z.testzip() is not None:
+                raise OSError(errno.EIO, "archive check failed", str(tmp))
+        _rename_noreplace(tmp, dst)
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 def _prune_empty(folder: Path, volume: Path) -> None:
@@ -598,6 +676,21 @@ def undo(volume: Path, plan_file: Path, only: set[str] | None = None) -> dict:
     stats = {"undone": 0, "kept": 0}
     for e in reversed(entries):
         if e.state not in ("done", "failed") or (only is not None and e.id not in only):
+            continue
+        if e.action == "pack":
+            m = e.moves[0]
+            z = volume / m.dst
+            try:
+                same = m.done and _stamp(z) == (m.size, m.mtime)
+            except OSError:
+                same = False
+            if same:
+                z.unlink()                    # only the archive this plan made, unchanged
+                m.done, e.state, e.reason = False, "undone", ""
+                stats["undone"] += 1
+            else:
+                e.reason = "undo:changed"
+                stats["kept"] += 1
             continue
         back = [Move(m.dst, m.src, m.size, m.mtime, False) for m in e.moves if m.done]
         dev = volume.stat().st_dev
