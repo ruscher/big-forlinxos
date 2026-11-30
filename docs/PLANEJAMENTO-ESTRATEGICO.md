@@ -236,6 +236,8 @@ Bugs novos encontrados durante a execução e corrigidos:
 | `flush ruleset` no firewall apagava as tabelas do Tailscale/ZeroTier a cada recarga | `destroy table inet filter` (só a nossa tabela) | tabela de terceiros sobrevive ao `restart`, a nossa fica idêntica |
 | Sons da interface nunca tocavam no modo Jogo (`QtMultimedia` ausente) | `qt6-multimedia` + `qt6-multimedia-ffmpeg` no perfil `gaming` e na placa | `SoundsImpl.qml` carrega sem erro |
 | Aviso `Conflicting properties 'visible' and 'visibility'` a cada abertura | `visible: true` redundante removido | renderização sem avisos |
+| **Kernel 7.3 (dw_hdmi_qp):** fechar o áudio HDMI lê um registrador de bloco desligado ("synchronous external abort"); o PipeWire morre segurando uma trava e a placa trava minutos depois (30/11 01:14, 1 vez em 12 boots) | mitigação: o WirePlumber não suspende mais a saída HDMI (`50-bigforlinx-hdmi-keep-open.conf`), então os sons da interface não abrem/fecham o dispositivo. **Correção real pendente no driver** (T41) | saída fica IDLE (aberta) após o silêncio; 0 aborts |
+| Relógio sem hora válida a cada boot (T06) | `bigforlinx-rtc-sync.timer` grava a hora do NTP no RTC | boot de 30/11: "setting system clock" pelo RTC, sem aviso de hora inválida |
 
 Observado no uso real (log do modo Jogo): Shenmue jogado 261 s e encerrado
 limpo pelo launcher; o Play! encerrado por SIGKILL (B2, esperado).
