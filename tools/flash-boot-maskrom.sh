@@ -21,7 +21,7 @@ python3 "$TOP/tools/send-hotkey.py" 02 1800
 sleep 1
 rkdeveloptool db "$LOADER" >/dev/null
 sleep 3
-for i in 1 2 3 4 5 6 7 8 9 10; do   # the USB loader needs a few seconds to init
+for _ in 1 2 3 4 5 6 7 8 9 10; do   # the USB loader needs a few seconds to init
 	rkdeveloptool ppt 2>/dev/null | grep -q "00008000  boot" && break
 	sleep 2
 done

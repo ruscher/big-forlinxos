@@ -861,10 +861,9 @@ def clean_library(games: Path, drop) -> int:
     for dirpath, dirnames, filenames in os.walk(games, topdown=False):
         for name in filenames + dirnames:
             p = Path(dirpath, name)
-            if p.is_symlink():
-                if drop(p, os.readlink(p)):
-                    p.unlink()
-                    removed += 1
+            if p.is_symlink() and drop(p, os.readlink(p)):
+                p.unlink()
+                removed += 1
         for name in filenames:
             p = Path(dirpath, name)
             if name.lower().endswith(".cue") and not p.is_symlink() and _generated_cue_orphaned(p):
@@ -888,8 +887,8 @@ def sync_links(games: Path, volume: Path, keep: set[str]) -> int:
 def trash(path: Path, top: Path) -> Path:
     """Move into the device's own trash (FreeDesktop spec: TOP/.Trash-UID):
     restorable on any computer; nothing is deleted."""
-    from urllib.parse import quote
     import time
+    from urllib.parse import quote
     tdir = top / f".Trash-{os.getuid()}"
     (tdir / "files").mkdir(parents=True, exist_ok=True, mode=0o700)
     (tdir / "info").mkdir(parents=True, exist_ok=True, mode=0o700)

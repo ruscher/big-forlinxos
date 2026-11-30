@@ -199,6 +199,7 @@ class CoreOptionTests(unittest.TestCase):
     def test_defaults_added_never_overwritten(self):
         import tempfile
         from pathlib import Path
+
         from bigforlinx_home import systems
         with tempfile.TemporaryDirectory() as t:
             cfg = Path(t)
