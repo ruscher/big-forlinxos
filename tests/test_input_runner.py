@@ -28,6 +28,7 @@ def pad():
     p.game_running = False
     p.suspended = False
     p.last_name = ""
+    p.last_path = ""
     p._held, p._dir_state, p._next_repeat = {}, {}, {}
     p.keys, p.exits = [], []
     p.key.connect(p.keys.append)
@@ -53,9 +54,11 @@ class GamepadTests(unittest.TestCase):
 
     def test_last_controller_pressed_is_remembered(self):
         p = pad()
-        p._handle(SimpleNamespace(name="Sunshine (libvirtualhid) X-Box 360 Controller", absinfo=DEV.absinfo),
+        p._handle(SimpleNamespace(name="Sunshine (libvirtualhid) X-Box 360 Controller",
+                                  path="/dev/input/event12", absinfo=DEV.absinfo),
                   ev(E.EV_KEY, E.BTN_SOUTH, 1))
         self.assertEqual(p.last_name, "Sunshine (libvirtualhid) X-Box 360 Controller")
+        self.assertEqual(p.last_path, "/dev/input/event12")
 
     def test_generic_usb_pad_navigates(self):
         self.assertTrue(gamepad.is_gamepad({E.BTN_TRIGGER, E.BTN_THUMB, E.BTN_THUMB2}))

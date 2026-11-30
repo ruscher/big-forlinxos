@@ -118,18 +118,111 @@ def prepare(emulator_id: str) -> None:
         print(f"[emuconfig] {emulator_id}: {e}", flush=True)
 
 
-def retroarch_player1(device_name: str, runtime: Path | None = None) -> Path | None:
-    """A RetroArch config fragment giving player 1 to this controller (its
-    evdev name), for --appendconfig. "Preferred", not "reserved": with that
-    controller gone, player 1 falls back to the next one."""
-    if not device_name or '"' in device_name:
-        return None
+RETROARCH_PLAYERS = 4      # input_max_users in bigforlinx.cfg
+
+
+def _sysfs_ev_key(node: str) -> bool:
+    """The device reports EV_KEY (RetroArch's udev driver skips it otherwise)."""
+    try:
+        caps = (Path("/sys/class/input") / Path(node).name / "device/capabilities/ev").read_text()
+        return bool(int(caps.split()[-1], 16) & (1 << 1))
+    except (OSError, ValueError, IndexError):
+        return False
+
+
+def _sysfs_name(node: str) -> str:
+    try:
+        return (Path("/sys/class/input") / Path(node).name / "device/name").read_text().strip()
+    except OSError:
+        return ""
+
+
+def retroarch_pads() -> list[tuple[str, str]]:
+    """The controllers RetroArch's udev driver takes at startup, in its port
+    order: [(event node, name)]. It walks libudev's ID_INPUT_JOYSTICK list as
+    libudev returns it (sorted by sysfs path, e.g. input63/event4 before
+    input66/event12) and skips the nodes it cannot open or without buttons
+    (input/drivers_joypad/udev_joypad.c, udev_joypad_init)."""
+    import ctypes
+    try:
+        lib = ctypes.CDLL("libudev.so.1")
+    except OSError:
+        return []
+    vp, cp = ctypes.c_void_p, ctypes.c_char_p
+    for fn, args, res in (("udev_new", [], vp), ("udev_unref", [vp], vp),
+                          ("udev_enumerate_new", [vp], vp), ("udev_enumerate_unref", [vp], vp),
+                          ("udev_enumerate_add_match_property", [vp, cp, cp], ctypes.c_int),
+                          ("udev_enumerate_add_match_subsystem", [vp, cp], ctypes.c_int),
+                          ("udev_enumerate_scan_devices", [vp], ctypes.c_int),
+                          ("udev_enumerate_get_list_entry", [vp], vp),
+                          ("udev_list_entry_get_next", [vp], vp),
+                          ("udev_list_entry_get_name", [vp], cp)):
+        getattr(lib, fn).argtypes, getattr(lib, fn).restype = args, res
+    udev = lib.udev_new()
+    if not udev:
+        return []
+    pads = []
+    en = lib.udev_enumerate_new(udev)
+    try:
+        lib.udev_enumerate_add_match_property(en, b"ID_INPUT_JOYSTICK", b"1")
+        lib.udev_enumerate_add_match_subsystem(en, b"input")
+        lib.udev_enumerate_scan_devices(en)
+        entry = lib.udev_enumerate_get_list_entry(en)
+        while entry:
+            syspath = (lib.udev_list_entry_get_name(entry) or b"").decode(errors="replace")
+            entry = lib.udev_list_entry_get_next(entry)
+            leaf = syspath.rsplit("/", 1)[-1]
+            if not leaf.startswith("event"):
+                continue                      # inputNN parents, jsN: not pads to RetroArch
+            node = "/dev/input/" + leaf
+            if os.access(node, os.R_OK | os.W_OK) and _sysfs_ev_key(node):
+                pads.append((node, _sysfs_name(node)))
+    finally:
+        lib.udev_enumerate_unref(en)
+        lib.udev_unref(udev)
+    return pads
+
+
+def retroarch_player1(device_name: str, device_path: str = "",
+                      runtime: Path | None = None,
+                      pads: list[tuple[str, str]] | None = None) -> Path | None:
+    """A RetroArch config fragment giving player 1 to this controller, for
+    --appendconfig. Always written, so a choice RetroArch saved on an earlier
+    exit never lingers.
+
+    - Its name is unique: player 1 "preferred" for that name (not "reserved":
+      with that controller gone, player 1 falls back to the next one), which
+      also follows a controller plugged in after the game started.
+    - Another pad has the same name (Sunshine keeps the virtual pad of a
+      client that left, to resume it, beside the live client's): a name
+      cannot tell them apart, and RetroArch gives it to the first one, the
+      idle one. Player 1 is then pinned to the port of this very device,
+      with no reservation (RetroArch keeps input_joypad_index as given).
+    - Unknown controller: no reservation, ports in order."""
+    if pads is None:
+        pads = retroarch_pads() if device_path else []
+    nodes = [n for n, _ in pads]
+    twins = sum(1 for _, name in pads if name == device_name)
+    ports = list(range(RETROARCH_PLAYERS))
+    reserved = ""
+    if device_path in nodes and twins > 1:
+        k = nodes.index(device_path)
+        ports = [k] + [i for i in range(max(RETROARCH_PLAYERS, k + 1)) if i != k][:RETROARCH_PLAYERS - 1]
+    elif device_name and '"' not in device_name:
+        reserved = device_name
+    lines = [f'input_player1_reserved_device = "{reserved}"',
+             f'input_player1_device_reservation_type = "{1 if reserved else 0}"']
+    for player, port in enumerate(ports, 1):
+        if player > 1:
+            lines.append(f'input_player{player}_device_reservation_type = "0"')
+        lines.append(f'input_player{player}_joypad_index = "{port}"')
     path = (runtime or RUNTIME) / "retroarch-player1.cfg"
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(f'input_player1_reserved_device = "{device_name}"\n'
-                        'input_player1_device_reservation_type = "1"\n')
+        path.write_text("\n".join(lines) + "\n")
     except OSError as e:
         print(f"[emuconfig] player 1: {e}", flush=True)
         return None
+    print(f"[emuconfig] player 1: {device_name or '-'} {device_path or ''} "
+          f"{'reserved by name' if reserved else 'ports ' + str(ports)}", flush=True)
     return path

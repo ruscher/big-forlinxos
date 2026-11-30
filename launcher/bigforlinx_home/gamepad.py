@@ -70,6 +70,7 @@ class GamepadInput(QObject):
         # game becomes player 1 in it: a phone streaming the console, a pad
         # plugged in later...)
         self.last_name = ""
+        self.last_path = ""     # its event node: two streamed pads can share a name
         self._devices: dict[str, evdev.InputDevice] = {}
         self._names: list[str] = []
         self._held: dict[int, float] = {}
@@ -171,6 +172,7 @@ class GamepadInput(QObject):
         if ev.type == E.EV_KEY:
             if ev.value == 1:
                 self.last_name = getattr(dev, "name", "")
+                self.last_path = getattr(dev, "path", "")
                 self._held[ev.code] = time.monotonic()
                 k = BUTTONS.get(ev.code)
                 if k:

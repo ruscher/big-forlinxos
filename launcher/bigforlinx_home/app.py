@@ -254,8 +254,10 @@ class Home(QObject):
         if emus[0].core and "--appendconfig" in argv:
             # player 1 = the controller that started the game (RetroArch gives
             # it to whichever was connected first otherwise: a phone streaming
-            # the console was player 2 behind a pad plugged into the board)
-            extra = emuconfig.retroarch_player1(self.pad.last_name if self.pad else "")
+            # the console was player 2 behind a pad plugged into the board;
+            # and Sunshine keeps a gone client's pad, same name as the live one)
+            extra = emuconfig.retroarch_player1(self.pad.last_name if self.pad else "",
+                                                self.pad.last_path if self.pad else "")
             if extra:
                 i = argv.index("--appendconfig") + 1
                 argv[i] = argv[i] + "|" + str(extra)
