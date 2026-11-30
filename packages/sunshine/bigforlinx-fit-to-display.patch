@@ -1,13 +1,9 @@
-2559:      config.framerateX100 = 0;
-diff --git a/src/video.cpp b/src/video.cpp
-index 843a19a0a..77cafaf9c 100644
---- a/src/video.cpp
-+++ b/src/video.cpp
-@@ -2511,6 +2511,55 @@ namespace video {
-     }
+--- a/src/video.cpp	2026-11-30 06:35:14.116047898 -0300
++++ b/src/video.cpp	2026-11-30 06:35:14.131946701 -0300
+@@ -2512,6 +2512,55 @@
    }
  
-+  /**
+   /**
 +   * @brief Never encode above the captured size (Big ForlinxOS).
 +   *
 +   * Software encoders spend CPU per encoded pixel: a client asking for its own
@@ -56,10 +52,11 @@ index 843a19a0a..77cafaf9c 100644
 +    }
 +  }
 +
-   /**
++  /**
     * @brief Create a port object or message.
     *
-@@ -2638,6 +2687,7 @@ namespace video {
+    * @param display Display object or identifier associated with the operation.
+@@ -2638,6 +2687,7 @@
  
      encode_session.ctx = &ctx;
  
@@ -67,15 +64,28 @@ index 843a19a0a..77cafaf9c 100644
      auto encode_device = make_encode_device(*disp, encoder, ctx.config);
      if (!encode_device) {
        return std::nullopt;
-@@ -2923,6 +2973,7 @@ namespace video {
+@@ -2878,6 +2928,8 @@
+     void *channel_data
+   ) {
+     auto shutdown_event = mail->event<bool>(mail::shutdown);
++    const int requested_width = config.width;
++    const int requested_height = config.height;
+ 
+     auto images = std::make_shared<img_event_t::element_type>();
+     auto lg = util::fail_guard([&]() {
+@@ -2923,6 +2975,11 @@
  
        auto &encoder = *chosen_encoder;
  
++      // the display changes size across a session switch: start from the
++      // client's request each time, not from the last shrunk size
++      config.width = requested_width;
++      config.height = requested_height;
 +      fit_to_display(config, *display);
        auto encode_device = make_encode_device(*display, encoder, config);
        if (!encode_device) {
          return;
-@@ -2969,6 +3020,7 @@ namespace video {
+@@ -2969,6 +3026,7 @@
      void *channel_data
    ) {
      config = resolve_dynamic_range(*chosen_encoder, config);

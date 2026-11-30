@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Big ForlinxOS "Share this console": the board's Sunshine server.
+#
+# A user service, not a child of the launcher: switching between game mode
+# (cage) and desktop mode (Xorg) restarts the TV session, and a stream must
+# survive that. Capture is KMS (the kernel's scanout), the same in both
+# sessions, so Sunshine never needs a display variable. Started and stopped
+# by the launcher (share.py), which writes the config first.
+[Unit]
+Description=Big ForlinxOS console sharing (Sunshine)
+After=pipewire-pulse.service
+Wants=pipewire-pulse.service
+
+[Service]
+ExecStart=/usr/bin/sunshine %h/.config/bigforlinx/sunshine/sunshine.conf
+WorkingDirectory=%h/.config/bigforlinx/sunshine
+UnsetEnvironment=WAYLAND_DISPLAY DISPLAY XAUTHORITY
+Restart=on-failure
+RestartSec=2

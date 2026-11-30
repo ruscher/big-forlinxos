@@ -16,7 +16,7 @@
 
 pkgname='sunshine'
 pkgver=2026.914.233613
-pkgrel=3.3
+pkgrel=3.4
 pkgdesc="Self-hosted game stream host for Moonlight"
 arch=('x86_64' 'aarch64')
 url=https://app.lizardbyte.dev/Sunshine
@@ -104,7 +104,7 @@ sha256sums=(
   '3208f0e7ec1a748e5f5e5a0994f62c5479aea6e94804983876313a0734efb98c'
   '67acec02d0d118b5de9eb441f5fb707b3a1cdd884be00ca24b9a73c995511f74'
   '16657a0edcf998137ce7afb532c451dc90fce5811478a0878639bdd1c207d85e'
-  '369b25b4e209a8cd91dbcfafaa4682ba5c3f3a4ff6b7b10da1b4e0ab38e6939b'
+  '4ce6dea8e870f5b15157a2337b66c42ec8b5c7376cbf31d47b7bcc3c271a6e70'
   'efd2348168734873ac18e64facf0459d3d7ca690be1bb0cd5dffd7a43d14b30a'
 )
 

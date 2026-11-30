@@ -19,30 +19,21 @@ from PySide6.QtCore import QCoreApplication
 APP = QCoreApplication.instance() or QCoreApplication([])
 
 
-class FakeProc:
-    def __init__(self, host):
-        self.host = host
-
-    def poll(self):
-        return None if self.host.up else 0
-
-
 class FakeHost:
+    """Big Remote Play's SunshineHost, used only for its web API (PINs,
+    sessions). Starting and stopping is the user service's job: its start()
+    would make Sunshine a child of the launcher (dies with the TV session) and
+    its stop() falls back to 'pkill -x sunshine'."""
+
     def __init__(self, conf_dir):
-        self.conf_dir, self.up, self.pins = conf_dir, False, []
-        self.pending, self.stops = [], 0
+        self.conf_dir, self.pins, self.pending = conf_dir, [], []
         self.process = None
 
     def start(self):
-        self.up = True
-        self.process = FakeProc(self)
-        return True, None
+        raise AssertionError("Sunshine runs as the bigforlinx-share user service")
 
     def stop(self):
-        self.stops += 1
-        self.up = False
-        self.process = None
-        return True
+        raise AssertionError("stop() may pkill a server the launcher did not start")
 
     def is_running(self):      # like the real one: any sunshine counts - must not be used
         raise AssertionError("is_running() also sees servers the launcher did not start")
@@ -56,6 +47,7 @@ class FakeHost:
 
 
 OTHER_SUNSHINE = []
+UNIT = {"pid": 0}                                  # the fake bigforlinx-share.service
 
 
 DEFAULT_SINK = "alsa_output.platform-hdmi-sound.stereo-fallback"
@@ -71,6 +63,15 @@ def fake_run(argv, **_k):
                {"ifname": "docker0", "addr_info": [{"local": "172.17.0.1"}]},
                {"ifname": "wlan0", "flags": ["BROADCAST"], "addr_info": [{"local": "10.0.0.5"}]}]
         return subprocess.CompletedProcess(argv, 0, json.dumps(out), "")
+    if argv[:2] == ["systemctl", "--user"]:
+        verb = argv[2]
+        if verb == "start":
+            UNIT["pid"] = 31337
+        elif verb == "stop":
+            UNIT["pid"] = 0
+        elif verb == "show":
+            return subprocess.CompletedProcess(argv, 0, f"{UNIT['pid']}\n", "")
+        return subprocess.CompletedProcess(argv, 0, "", "")
     if argv[:2] == ["pactl", "get-default-sink"]:
         return subprocess.CompletedProcess(argv, 0, f"{DEFAULT_SINK}\n", "")
     return subprocess.CompletedProcess(argv, 0, "", "")      # sunshine --creds
@@ -91,6 +92,7 @@ class ConsoleShareTest(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.dir = Path(self.tmp.name) / "sunshine"
         self.calls = []
+        UNIT["pid"] = 0
 
         def run(argv, **k):
             self.calls.append(argv)
@@ -184,10 +186,24 @@ class ConsoleShareTest(unittest.TestCase):
         self.assertTrue(wait(lambda: self.s._host.pins and not self.s.busy))
         self.assertEqual(self.toasts[-1], "error")
 
-    def test_stop_on_exit(self):
+    def test_runs_as_a_user_service(self):
+        self.turn_on()
+        self.assertIn(["systemctl", "--user", "start", share.UNIT], self.calls)
+        self.assertIn("capture = kms\n", (self.dir / "sunshine.conf").read_text())  # cage and Xorg alike
+
+    def test_sharing_outlives_the_launcher(self):
+        # switching game <-> desktop mode closes the launcher: the stream stays
         self.turn_on()
         self.s.stop()
-        self.assertFalse(self.s._host.up)
+        self.assertNotIn(["systemctl", "--user", "stop", share.UNIT], self.calls)
+        self.assertEqual(UNIT["pid"], 31337)
+
+    def test_turning_off_stops_the_service(self):
+        self.turn_on()
+        self.s.setSharing(False)
+        self.assertTrue(wait(lambda: not self.s.running and not self.s.busy))
+        self.assertIn(["systemctl", "--user", "stop", share.UNIT], self.calls)
+        self.assertEqual(UNIT["pid"], 0)
 
     def test_never_touches_a_server_it_did_not_start(self):
         OTHER_SUNSHINE.append("4242")             # e.g. Big Remote Play's Sunshine
@@ -198,11 +214,11 @@ class ConsoleShareTest(unittest.TestCase):
         self.s.setSharing(True)
         self.assertTrue(wait(lambda: not self.s.busy and self.toasts))
         self.assertEqual(self.toasts[-1], "error")
-        self.assertFalse(self.s._host.up)
+        self.assertEqual(UNIT["pid"], 0)
         self.s.setSharing(False)
         self.assertTrue(wait(lambda: not self.s.busy))
         self.s.stop()
-        self.assertEqual(self.s._host.stops, 0)
+        self.assertFalse([c for c in self.calls if c[:1] == ["pkill"] or c[2:3] == ["stop"]])
 
     def test_without_sunshine(self):
         s = share.ConsoleShare(host_class=False, conf_dir=self.dir, run=fake_run)

@@ -549,6 +549,7 @@ def main() -> int:
     share = ConsoleShare()
     share.message.connect(home.toast)
     ctx.setContextProperty("share", share)
+    share.resumeTv()                            # 720p again if a device is watching
     # the welcome screen waits for a button: screenshot runs skip it unless asked
     ctx.setContextProperty("welcomeAllowed", not os.environ.get("BIGFORLINX_SCREENSHOT")
                            or os.environ.get("BIGFORLINX_WELCOME") == "1")
@@ -559,7 +560,7 @@ def main() -> int:
         stats = FrameStats(engine.rootObjects()[0])  # noqa: F841 (kept alive until exit)
     _setup_screenshot(engine, fwd)
     code = app.exec()
-    share.stop()                                # never leave the server running
+    share.stop()                                # the server itself outlives the session
     pad.shutdown()
     # Teardown order: the window (and its bindings) first, while the context
     # objects still exist; then the engine; then the Python objects. Deleting

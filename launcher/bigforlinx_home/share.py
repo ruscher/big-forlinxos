@@ -34,6 +34,8 @@ from PySide6.QtCore import Property, QCoreApplication, QObject, Qt, QTimer, Sign
 from .remoteplay import BRP_DIR
 
 CONF_DIR = Path.home() / ".config/bigforlinx/sunshine"
+# A user service: a stream survives switching between game and desktop mode
+UNIT = "bigforlinx-share.service"
 POLL_MS = 2000
 PIN_RE = re.compile(r"^\d{4}$")
 VIRTUAL_IFACES = ("docker", "br-", "virbr", "veth", "vnet", "lxc", "podman", "cni")
@@ -62,7 +64,7 @@ def tv_sink(run: Callable[..., Any] = subprocess.run) -> str | None:
     return out if out and not out.startswith("sink-sunshine") else None
 
 
-def sunshine_conf(conf_dir: Path, wayland: bool, sink: str | None = None) -> str:
+def sunshine_conf(conf_dir: Path, sink: str | None = None) -> str:
     """The board's sunshine.conf (every path inside conf_dir)."""
     lines = {
         "sunshine_name": socket.gethostname() or "bigforlinx",
@@ -75,9 +77,10 @@ def sunshine_conf(conf_dir: Path, wayland: bool, sink: str | None = None) -> str
         "min_threads": "4",
         "hevc_mode": "1",            # H.264 only: software HEVC is too slow here
         "av1_mode": "1",
-        # game mode (cage): KMS capture, 42 FPS / 46 ms at 720p against
-        # 24 FPS / 146 ms with wlroots screencopy (measured on the board)
-        "capture": "kms" if wayland else "x11",
+        # KMS reads the kernel's scanout: the same in game mode (cage) and
+        # desktop mode (Xorg), so a stream survives a session switch. In cage
+        # 42 FPS / 46 ms at 720p against 24 FPS / 146 ms with wlroots screencopy.
+        "capture": "kms",
         "upnp": "disabled",
         "origin_web_ui_allowed": "pc",
         "address_family": "ipv4",
@@ -103,25 +106,55 @@ def sunshine_conf(conf_dir: Path, wayland: bool, sink: str | None = None) -> str
     return "".join(f"{k} = {v}\n" for k, v in lines.items())
 
 
-STREAM_DISPLAY = """#!/bin/sh
+STREAM_DISPLAY = r"""#!/bin/sh
 # Big ForlinxOS: the TV runs at 1280x720 while a device watches (Sunshine
 # encodes on the CPU and copies the screen each frame); back to the
 # preferred mode when the stream ends. Written by the launcher (share.py).
-# A stale WAYLAND_DISPLAY (the user manager keeps the game-mode one after a
-# switch to the desktop) must not stop the X11 path: try wlroots first, X second.
-if [ -n "$WAYLAND_DISPLAY" ] && command -v wlr-randr >/dev/null \
-	&& out=$(wlr-randr 2>/dev/null | awk '/^[^ ]/ {print $1; exit}') && [ -n "$out" ]; then
-	case $1 in
-	do) wlr-randr | grep -q ' 1280x720 px, 60' && wlr-randr --output "$out" --mode 1280x720@60.000000 ;;
-	undo) wlr-randr --output "$out" --preferred ;;
-	esac
-elif [ -n "$DISPLAY" ] && command -v xrandr >/dev/null \
-	&& out=$(xrandr --query 2>/dev/null | awk '/ connected/ {print $1; exit}') && [ -n "$out" ]; then
-	case $1 in
-	do) xrandr --query | grep -q '^   1280x720 ' && xrandr --output "$out" --mode 1280x720 ;;
-	undo) xrandr --output "$out" --auto ;;
-	esac
-fi
+#   do      a stream starts (Sunshine prep command): mark it, switch to 720p
+#   undo    the stream ends: clear the mark, preferred mode
+#   resume  a TV session starts (game or desktop mode): 720p if marked
+# Sunshine runs as a user service, outside the TV session, so the session is
+# found here: cage (wlroots) or Xorg, whichever is running now.
+run=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+mark=$run/bigforlinx-streaming
+
+tv() { # $1 = do | undo; 1 when no TV session answers
+	unset WAYLAND_DISPLAY DISPLAY
+	if pgrep -u "$(id -u)" -x cage >/dev/null && command -v wlr-randr >/dev/null; then
+		for s in "$run"/wayland-[0-9]; do [ -S "$s" ] && export WAYLAND_DISPLAY=${s##*/} && break; done
+		out=$(XDG_RUNTIME_DIR=$run wlr-randr 2>/dev/null | awk '/^[^ ]/ {print $1; exit}')
+		[ -n "$out" ] || return 1
+		case $1 in
+		do) XDG_RUNTIME_DIR=$run wlr-randr | grep -q ' 1280x720 px, 60' &&
+			XDG_RUNTIME_DIR=$run wlr-randr --output "$out" --mode 1280x720@60.000000 ;;
+		undo) XDG_RUNTIME_DIR=$run wlr-randr --output "$out" --preferred ;;
+		esac
+	elif pid=$(pgrep -x Xorg | head -n1) && [ -n "$pid" ] && command -v xrandr >/dev/null; then
+		auth=$(tr '\0' '\n' < "/proc/$pid/cmdline" | sed -n '/^-auth$/{n;p;q}')
+		[ -r "$auth" ] || auth=$HOME/.Xauthority
+		export DISPLAY=:0 XAUTHORITY=$auth
+		out=$(xrandr --query 2>/dev/null | awk '/ connected/ {print $1; exit}')
+		[ -n "$out" ] || return 1
+		case $1 in
+		do) xrandr --query | grep -q '^   1280x720 ' && xrandr --output "$out" --mode 1280x720 ;;
+		undo) xrandr --output "$out" --auto ;;
+		esac
+	else
+		return 1
+	fi
+	return 0
+}
+
+case $1 in
+do) : > "$mark"; tv do ;;
+undo) rm -f "$mark"; tv undo ;;
+resume) # the new session's compositor may still be starting
+	[ -e "$mark" ] || exit 0
+	for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+		tv do && break
+		sleep 1
+	done ;;
+esac
 exit 0
 """
 
@@ -228,6 +261,8 @@ class ConsoleShare(QObject):
         'pkill -x sunshine' - used blindly, turning sharing off here would
         kill a server someone else runs.
         """
+        if self._unit_pid():
+            return True
         proc = getattr(self._host, "process", None)
         if proc is not None and proc.poll() is None:
             return True
@@ -237,6 +272,27 @@ class ConsoleShare(QObject):
         except (OSError, ValueError):
             return False
         return str(self._conf_dir / "sunshine.conf").encode() in cmd
+
+    def _systemctl(self, *args: str):
+        return self._run(["systemctl", "--user", *args], capture_output=True, text=True,
+                         timeout=20, check=False)
+
+    def _unit_pid(self) -> int:
+        """Main pid of the sharing service, 0 when it is not running."""
+        try:
+            r = self._systemctl("show", "-p", "MainPID", "--value", UNIT)
+            return int((r.stdout or "0").strip() or 0)
+        except (OSError, subprocess.SubprocessError, ValueError):
+            return 0
+
+    def _legacy_pid(self) -> int:
+        """A Sunshine an older launcher started directly (pid file)."""
+        try:
+            pid = int((self._conf_dir / "sunshine.pid").read_text().strip())
+            cmd = Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0")
+        except (OSError, ValueError):
+            return 0
+        return pid if str(self._conf_dir / "sunshine.conf").encode() in cmd else 0
 
     def _foreign(self) -> bool:
         """A 'sunshine' process this launcher did not start."""
@@ -260,8 +316,7 @@ class ConsoleShare(QObject):
         d = self._conf_dir
         (d / "credentials").mkdir(parents=True, exist_ok=True)
         os.chmod(d, 0o700)
-        wayland = bool(os.environ.get("WAYLAND_DISPLAY"))
-        (d / "sunshine.conf").write_text(sunshine_conf(d, wayland, tv_sink(self._run)))
+        (d / "sunshine.conf").write_text(sunshine_conf(d, tv_sink(self._run)))
         helper = d / "stream-display.sh"
         helper.write_text(STREAM_DISPLAY)
         helper.chmod(0o755)
@@ -343,14 +398,21 @@ class ConsoleShare(QObject):
             return {"running": False, "toast": ("error", "share:other")}
         if self._prepare() is None:
             return {"running": False, "toast": ("error", "share:failed")}
-        ok, _err = self._host.start()
-        running = bool(ok) and self._owned()
+        self._systemctl("reset-failed", UNIT)
+        ok = self._systemctl("start", UNIT).returncode == 0
+        running = ok and self._owned()
         return {"running": running, "addresses": local_addresses(self._run),
                 "toast": ("ok", "share:started") if running else ("error", "share:failed")}
 
     def _turn_off(self) -> dict:
-        if self._owned():
-            self._host.stop()
+        if self._unit_pid():
+            self._systemctl("stop", UNIT)
+        pid = self._legacy_pid()
+        if pid:                                   # only ever our own server
+            try:
+                os.kill(pid, 15)
+            except OSError:
+                pass
         return {"running": False, "toast": ("info", "share:stopped")}
 
     def _poll(self) -> None:
@@ -400,7 +462,22 @@ class ConsoleShare(QObject):
         self._start_job(job)
 
     @Slot()
+    def resumeTv(self) -> None:
+        """A TV session started while a device watches (a switch between game
+        and desktop mode): back to 720p. The helper waits for the compositor."""
+        helper = self._conf_dir / "stream-display.sh"
+        if not helper.exists():
+            return
+        try:
+            subprocess.Popen([str(helper), "resume"], stdin=subprocess.DEVNULL,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             start_new_session=True)
+        except OSError:
+            pass
+
+    @Slot()
     def stop(self) -> None:
-        """Called when the launcher quits: never leave the server running."""
-        if self._host is not None and self._owned():
-            self._host.stop()
+        """Called when the launcher quits. Sharing is a user service that
+        outlives the TV session on purpose: switching between game and desktop
+        mode must not drop a stream. Only the poll timer stops here."""
+        self._timer.stop()

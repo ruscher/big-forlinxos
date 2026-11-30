@@ -13,6 +13,9 @@ dbus-update-activation-environment --systemd DISPLAY XAUTHORITY XDG_CURRENT_DESK
 	XDG_SESSION_TYPE GTK_THEME LANG 2>/dev/null
 xdg-user-dirs-update 2>/dev/null
 xsetroot -cursor_name left_ptr
+# a device watching through "Share this console" keeps the TV at 720p
+helper=$HOME/.config/bigforlinx/sunshine/stream-display.sh
+[[ -x $helper ]] && "$helper" resume &
 command -v dunst >/dev/null && dunst &
 [[ -x /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 ]] && /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 &
 command -v nm-applet >/dev/null && nm-applet --indicator &
