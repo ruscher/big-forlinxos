@@ -147,7 +147,8 @@ ApplicationWindow {
         id: mediaPrompt
         anchors.fill: parent
         z: 250
-        suspended: firstRunLoader.active
+        // never under the welcome screen: the A pressed there would answer it unseen
+        suspended: firstRunLoader.active || welcome.shown
         onShownChanged: {
             if (shown) forceActiveFocus()
             else Qt.callLater(() => stack.currentItem ? stack.currentItem.forceActiveFocus() : stack.forceActiveFocus())
@@ -163,7 +164,9 @@ ApplicationWindow {
         z: 450
         onDismissed: {
             win.homeReveal()
-            Qt.callLater(() => stack.currentItem ? stack.currentItem.forceActiveFocus() : stack.forceActiveFocus())
+            // a storage prompt waiting behind the welcome screen gets the controller first
+            Qt.callLater(() => mediaPrompt.shown ? mediaPrompt.forceActiveFocus()
+                                : stack.currentItem ? stack.currentItem.forceActiveFocus() : stack.forceActiveFocus())
         }
     }
 

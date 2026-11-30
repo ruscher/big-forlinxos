@@ -242,6 +242,20 @@ class WholeDriveTests(unittest.TestCase):
             items, unknown = importer.plan([self.root], Path(self.tmp.name) / "lib", strict=True)
         self.assertNotIn("Game.gba", {i.source.name for i in items} | {u.name for u in unknown})
 
+    def test_dos_folders_count_once_and_program_helpers_not_at_all(self):
+        game = self.root / "PRINCE"
+        (game / "SOUND").mkdir(parents=True)
+        for f in ("PRINCE.EXE", "INSTALL.EXE", "SOUND/SETSOUND.EXE"):
+            (game / f).write_bytes(b"MZ" + b"\0" * 200)
+        app = self.root / "JCastawy"
+        (app / "SB16").mkdir(parents=True)
+        (app / "SETUP.EXE").write_bytes(b"MZ" + b"\0" * 58 + b"\x40\0\0\0" + b"PE\0\0" + b"\0" * 100)  # Windows
+        (app / "SB16" / "INSTALL.EXE").write_bytes(b"MZ" + b"\0" * 200)                                  # its driver
+        items, _ = importer.plan([self.root], Path(self.tmp.name) / "lib", strict=True)
+        dos = sorted(str(i.source.relative_to(self.root)) for i in items if i.platform == "dos")
+        self.assertEqual(dos, ["PRINCE/PRINCE.EXE"])
+        self.assertIn(("JCastawy", "windows"), {(i.title, i.note) for i in items})
+
     def test_rom_set_heuristic(self):
         self.assertTrue(importer.looks_like_rom_set([".11c", "", ".bin", ".txt"]))
         self.assertFalse(importer.looks_like_rom_set([".jpg", ".pdf"]))

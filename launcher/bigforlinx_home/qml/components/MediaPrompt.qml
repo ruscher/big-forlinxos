@@ -418,8 +418,14 @@ FocusScope {
                 color: prompt.scan.canCopy ? Theme.textDim : Theme.warn
                 font.pixelSize: Theme.fontSmall
             }
+            Text {                               // per console, compact: the review has the detail
+                visible: prompt.step === "choose" && prompt.canOrganize && (prompt.scan.platforms || []).length > 0
+                width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
+                text: (prompt.scan.platforms || []).map(p => p.name + " " + p.count).join("  ·  ")
+                color: Theme.textDim; font.pixelSize: Theme.fontSmall
+            }
             Flow {                               // what was found, per console
-                visible: prompt.step === "choose" || (prompt.step === "done" && !prompt.result.error)
+                visible: (prompt.step === "choose" && !prompt.canOrganize) || (prompt.step === "done" && !prompt.result.error)
                 width: parent.width
                 spacing: Theme.px(12)
                 Repeater {

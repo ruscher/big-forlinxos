@@ -736,6 +736,8 @@ def plan(sources: list[Path], dest: Path, strict: bool = False) -> tuple[list[It
         if problem:
             it.how, it.note, it.title = "unsupported", problem, _title(p)
         items.append(it)
+    if strict:
+        items = _one_dos_game_per_folder(items, set(programs), sources)
     items.extend(programs.values())
     for it in items:
         if it.how == "bios":
@@ -759,6 +761,40 @@ def plan(sources: list[Path], dest: Path, strict: bool = False) -> tuple[list[It
                     (dest / PLATFORMS["arcade"].folders[0] / f"{parent}{e}").exists() for e in (".zip", ".7z")):
                 it.note = f"needs-parent:{parent}"
     return items, unknown
+
+
+DOS_HELPERS = re.compile(r"^(install|setup|config|diagnose|uninst\w*|mixerset|sbconfig|dosshell|setsound|_\w+)$",
+                         re.IGNORECASE)
+
+
+def _one_dos_game_per_folder(items: list[Item], program_dirs: set[str], sources: list[Path]) -> list[Item]:
+    """A whole-drive search finds every MS-DOS executable: a game's installer,
+    its sound setup, a driver disk. One folder is one game - keep its main
+    program; and inside a Windows/Linux program's folder they are that
+    program's helpers, not games."""
+    roots = [r.resolve() for r in sources]
+
+    def top(p: Path) -> str:
+        for r in roots:
+            if r in p.parents:
+                rel = p.relative_to(r).parts
+                return rel[0] if len(rel) > 1 else ""
+        return ""
+    best: dict[str, Item] = {}
+    out = []
+    for it in items:
+        if it.platform != "dos" or it.how != "content" or not top(it.source):
+            out.append(it)
+            continue
+        folder = top(it.source)
+        if folder in program_dirs:
+            continue                           # part of a Windows/Linux program
+        old = best.get(folder)
+        rank = (bool(DOS_HELPERS.match(it.source.stem)), len(it.source.parts), it.source.name.lower())
+        if old is None or rank < (bool(DOS_HELPERS.match(old.source.stem)), len(old.source.parts),
+                                  old.source.name.lower()):
+            best[folder] = it
+    return out + list(best.values())
 
 
 # --- applying ---------------------------------------------------------------------
