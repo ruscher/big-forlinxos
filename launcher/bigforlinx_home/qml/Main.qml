@@ -155,6 +155,22 @@ ApplicationWindow {
         }
     }
 
+    // Smart Game Repair: a game did not start (shown when the launcher is back)
+    RepairPrompt {
+        id: repairPrompt
+        anchors.fill: parent
+        z: 260
+        onShownChanged: {
+            if (shown) forceActiveFocus()
+            else Qt.callLater(() => mediaPrompt.shown ? mediaPrompt.forceActiveFocus()
+                                   : stack.currentItem ? stack.currentItem.forceActiveFocus() : stack.forceActiveFocus())
+        }
+    }
+    Connections {
+        target: home
+        function onRepairNeeded(info) { repairPrompt.open(info) }
+    }
+
     Toast { id: toast; z: 300 }
 
     // Welcome screen: over everything when the launcher starts

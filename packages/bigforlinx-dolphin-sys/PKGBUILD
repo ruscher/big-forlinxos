@@ -1,0 +1,29 @@
+# Maintainer: Big ForlinxOS <https://github.com/ruscher/big-forlinxos>
+#
+# Dolphin's own data folder (Data/Sys: the Gecko code handler, the free
+# GameCube fonts, per-game settings) for the libretro Dolphin core. Arch Linux
+# ARM's libretro-dolphin ships the core without it, and every GameCube/Wii
+# game then stops on "Core file codehandler.bin missing!". Same commit as the
+# packaged core (libretro-dolphin 20261023.115053.g3aac3f052f73). Not a BIOS:
+# these files are part of Dolphin's source (GPL-2.0-or-later; the fonts are
+# Droid Sans, Apache-2.0). The launcher links them into RetroArch's system
+# folder (~/Jogos/bios/dolphin-emu/Sys) before starting the core.
+pkgname=bigforlinx-dolphin-sys
+_commit=3aac3f052f733f8df2f1616843a4d2e14002ed11
+pkgver=20261023
+pkgrel=1
+pkgdesc='Dolphin data files (Sys) for the libretro Dolphin core on Big ForlinxOS'
+arch=('any')
+url='https://github.com/libretro/dolphin'
+license=('GPL-2.0-or-later' 'Apache-2.0')
+source=("dolphin-$_commit.tar.gz::https://github.com/libretro/dolphin/archive/$_commit.tar.gz")
+sha256sums=('66fa818d81f28d37b99815d27d6e68456958e6712c52bf6bbcf1c95de0b05d50')
+
+package() {
+	cd "dolphin-$_commit"
+	install -d "$pkgdir/usr/share/libretro/dolphin-emu"
+	cp -r --no-preserve=ownership Data/Sys "$pkgdir/usr/share/libretro/dolphin-emu/Sys"
+	find "$pkgdir/usr/share/libretro/dolphin-emu" -type d -exec chmod 755 {} + -o -type f -exec chmod 644 {} +
+	install -Dm644 COPYING "$pkgdir/usr/share/licenses/$pkgname/COPYING"
+	install -Dm644 Data/Sys/GC/font-licenses.txt "$pkgdir/usr/share/licenses/$pkgname/font-licenses.txt"
+}

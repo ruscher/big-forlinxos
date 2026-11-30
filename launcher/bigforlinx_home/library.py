@@ -37,6 +37,11 @@ class Game:
     play_count: int = 0
     emulator: str = ""          # user override (emulator id); empty = default
     sha1: str = ""              # filled lazily for duplicate detection
+    problem: str = ""           # Smart Game Repair: why it did not start last time ("" = fine/untested)
+    problem_emulator: str = ""  # the emulator that failed...
+    problem_stamp: float = 0.0  # ...and its file's time: an updated emulator gets a new chance
+    hidden: bool = False        # the player hid it from the library (still on disk)
+    worked: bool = False        # it has run properly at least once
 
     @property
     def key(self) -> str:
@@ -125,36 +130,41 @@ class Library:
         # games that vanished (their device was removed): keep favourites and
         # play time aside, so they come back when the device is imported again
         for key, g in self.games.items():
-            if key not in found and (g.favorite or g.play_count or g.emulator):
+            if key not in found and (g.favorite or g.play_count or g.emulator or g.hidden or g.problem):
                 self.history[key] = g
         for key, g in found.items():
             old_g = self.history.pop(key, None)
             if old_g is not None and g is not old_g:
                 g.favorite, g.last_played = old_g.favorite, old_g.last_played
                 g.play_seconds, g.play_count, g.emulator = old_g.play_seconds, old_g.play_count, old_g.emulator
+                g.hidden, g.problem, g.worked = old_g.hidden, old_g.problem, old_g.worked
+                g.problem_emulator, g.problem_stamp = old_g.problem_emulator, old_g.problem_stamp
         self.games = found
         self.save()
         return len(found)
 
     # -- queries ---------------------------------------------------------
+    def visible(self) -> list[Game]:
+        return [g for g in self.games.values() if not g.hidden]
+
     def by_platform(self) -> dict[str, list[Game]]:
         out: dict[str, list[Game]] = {}
-        for g in self.games.values():
+        for g in self.visible():
             out.setdefault(g.platform, []).append(g)
         for lst in out.values():
             lst.sort(key=lambda g: g.title.lower())
         return out
 
     def recent(self, limit: int = 12) -> list[Game]:
-        played = [g for g in self.games.values() if g.last_played > 0]
+        played = [g for g in self.visible() if g.last_played > 0]
         return sorted(played, key=lambda g: g.last_played, reverse=True)[:limit]
 
     def favorites(self) -> list[Game]:
-        return sorted((g for g in self.games.values() if g.favorite), key=lambda g: g.title.lower())
+        return sorted((g for g in self.visible() if g.favorite), key=lambda g: g.title.lower())
 
     def search(self, text: str) -> list[Game]:
         t = text.lower().strip()
-        return sorted((g for g in self.games.values() if t in g.title.lower()), key=lambda g: g.title.lower())
+        return sorted((g for g in self.visible() if t in g.title.lower()), key=lambda g: g.title.lower())
 
     def duplicates(self) -> list[list[Game]]:
         """Groups of identical files (same size, then same SHA-1)."""
@@ -179,6 +189,27 @@ class Library:
         g.favorite = not g.favorite
         self.save()
         return g.favorite
+
+    def record_problem(self, path: str, reason: str, emulator: str = "", stamp: float = 0.0) -> None:
+        g = self.games.get(path)
+        if g:
+            g.problem, g.problem_emulator, g.problem_stamp = reason, emulator, stamp
+            self.save()
+
+    def record_worked(self, path: str) -> None:
+        g = self.games.get(path)
+        if g and (g.problem or not g.worked):
+            g.problem, g.problem_emulator, g.problem_stamp, g.worked = "", "", 0.0, True
+            self.save()
+
+    def set_hidden(self, path: str, hidden: bool) -> None:
+        g = self.games.get(path)
+        if g:
+            g.hidden = hidden
+            self.save()
+
+    def hidden_games(self) -> list[Game]:
+        return sorted((g for g in self.games.values() if g.hidden), key=lambda g: g.title.lower())
 
     def record_session(self, path: str, started: float, ended: float | None = None) -> None:
         g = self.games.get(path)

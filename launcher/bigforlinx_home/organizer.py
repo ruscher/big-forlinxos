@@ -671,6 +671,27 @@ def trash_game(volume: Path, files: list[Path], meta: dict) -> str:
     return group
 
 
+def trash_home(files: list[Path], meta: dict) -> str:
+    """The internal memory's trash ($XDG_DATA_HOME/Trash, absolute Path as the
+    spec asks for the home trash), with the same per-game group keys."""
+    tdir = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "Trash"
+    (tdir / "files").mkdir(parents=True, exist_ok=True, mode=0o700)
+    (tdir / "info").mkdir(parents=True, exist_ok=True, mode=0o700)
+    group = uuid.uuid4().hex[:12]
+    when = time.strftime("%Y-%m-%dT%H:%M:%S")
+    extra = "".join(f"X-BigForlinx-{k}={quote(str(v), safe='')}\n" for k, v in meta.items())
+    for f in files:
+        f = f.resolve()
+        name, n = f.name, 1
+        while (tdir / "files" / name).exists() or (tdir / "info" / f"{name}.trashinfo").exists():
+            n += 1
+            name = f"{f.stem}.{n}{f.suffix}"
+        with (tdir / "info" / f"{name}.trashinfo").open("x", encoding="utf-8") as fh:
+            fh.write(f"[Trash Info]\nPath={quote(str(f))}\nDeletionDate={when}\nX-BigForlinx-Group={group}\n{extra}")
+        shutil.move(str(f), str(tdir / "files" / name))
+    return group
+
+
 def _read_info(p: Path) -> dict:
     out = {}
     for line in p.read_text(encoding="utf-8", errors="replace").splitlines():

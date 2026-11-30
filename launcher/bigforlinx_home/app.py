@@ -26,7 +26,7 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QGuiApplication, QKeyEvent
 from PySide6.QtQml import QQmlApplicationEngine
 
-from . import __version__, library, remote, systems
+from . import __version__, library, organizer, reasons, remote, repair, systems
 from .firstrun import FirstRun
 from .gamepad import GamepadInput
 from .media import MEDIA_ROOT, MediaMonitor
@@ -68,6 +68,7 @@ class Home(QObject):
     toast = Signal(str, str)        # kind (info|ok|warn|error), message
     gameRunningChanged = Signal()
     volumeChanged = Signal()
+    repairNeeded = Signal("QVariantMap")   # a game did not start: why, and what can be done
 
     def __init__(self, engine: QQmlApplicationEngine, settings: Settings, runner: Runner,
                  pad: GamepadInput, parent=None):
@@ -77,6 +78,7 @@ class Home(QObject):
         self.lib = library.Library()
         self._hosts: list[dict] = []
         self._game_started = 0.0
+        self._game_emulator = ""               # the emulator the running game was started with
         runner.finished.connect(self._on_app_finished)
         runner.failed.connect(self._on_app_failed)
         runner.runningChanged.connect(self._on_running_changed)
@@ -93,6 +95,13 @@ class Home(QObject):
         dirs = [str(library.GAMES_DIR), str(media)] + [str(library.GAMES_DIR / p.folders[0]) for p in systems.PLATFORMS]
         self._watcher.addPaths([d for d in dirs if Path(d).is_dir()])
         self._watcher.directoryChanged.connect(lambda _: self._rescan_later.start())
+        if os.environ.get("BIGFORLINX_REPAIR_PREVIEW") == "1":     # UI tests / screenshots
+            QTimer.singleShot(400, lambda: self.repairNeeded.emit({
+                "path": "/preview/Epic Mickey.rvz", "title": "Disney Epic Mickey", "platform": "GameCube / Wii",
+                "reason": "core-files", "text": reasons.repair_text("core-files"),
+                "detail": "Core file codehandler.bin missing!", "setup": True, "emulator": "Dolphin",
+                "actions": ["fix", "retry", "details", "keep", "hide"],
+                "log": "[INFO] Loading content\n[libretro ERROR] Core file codehandler.bin missing!"}))
 
     # -- info ----------------------------------------------------------------
     @Property(str, constant=True)
@@ -129,7 +138,10 @@ class Home(QObject):
                 "playSeconds": int(g.play_seconds), "lastPlayed": g.last_played,
                 "playCount": g.play_count, "size": g.size,
                 "emulator": emus[0].name if emus else "",
-                "art": library.cover_art(Path(g.path))}
+                "art": library.cover_art(Path(g.path)),
+                # Smart Game Repair: "" fine; otherwise why it did not start last time
+                "problem": g.problem, "problemText": reasons.repair_text(g.problem) if g.problem else "",
+                "untested": not g.worked}
 
     @Property("QVariantList", notify=libraryChanged)
     def platforms(self):
@@ -161,7 +173,7 @@ class Home(QObject):
 
     @Property(int, notify=libraryChanged)
     def gameCount(self) -> int:
-        return len(self.lib.games)
+        return len(self.lib.visible())
 
     @Slot(str, result="QVariantList")
     def search(self, text: str):
@@ -186,6 +198,11 @@ class Home(QObject):
         if not g:
             return
         plat = systems.BY_ID[g.platform]
+        if not os.path.exists(path):
+            # a game on a device that is not connected (the link points nowhere)
+            self.toast.emit("warn", QCoreApplication.translate("Home", "%1 is on a storage device that is not connected")
+                            .replace("%1", g.title))
+            return
         emus = plat.available_emulators()
         if g.emulator:
             emus = [e for e in emus if e.id == g.emulator] or emus
@@ -199,6 +216,7 @@ class Home(QObject):
             self.toast.emit("error", QCoreApplication.translate("Home", "Emulator files are missing"))
             return
         self._game_started = time.time()
+        self._game_emulator = emus[0].id
         self.runner.run(argv, g.title, context=g.path, env=_game_env())
 
     # -- remote play ----------------------------------------------------------
@@ -341,19 +359,132 @@ class Home(QObject):
     def _on_app_finished(self, label: str, code: int, secs: float) -> None:
         ctx = self.runner.context
         if ctx and ctx in self.lib.games and self._game_started:
-            self.lib.record_session(ctx, self._game_started)
             self._game_started = 0.0
+            if self._diagnose(ctx, code, secs):
+                return                         # the repair prompt tells what happened
+            self.lib.record_session(ctx, time.time() - secs)
             self.libraryChanged.emit()
+            self.refreshHosts()
+            return
         if code not in (0, 15, -15) and secs < 5:
             self.toast.emit("error", QCoreApplication.translate("Home", "%1 closed unexpectedly (code %2)")
                             .replace("%1", label).replace("%2", str(code)))
         self.refreshHosts()
+
+    # -- Smart Game Repair -------------------------------------------------------
+    def _diagnose(self, path: str, code: int, secs: float) -> bool:
+        """True when the game did not start (the repair prompt was asked)."""
+        g = self.lib.games[path]
+        plat = systems.BY_ID[g.platform]
+        d = repair.diagnose(path, g.platform, code, secs, self.runner.user_quit, self.runner.log_tail(),
+                            len(plat.available_emulators()))
+        if d is None:
+            if secs >= 20:
+                self.lib.record_worked(path)
+            return False
+        emu = next((e for e in plat.emulators if e.id == self._game_emulator), None)
+        self.lib.record_problem(path, d.reason, self._game_emulator, _emulator_stamp(emu))
+        self.libraryChanged.emit()
+        self.repairNeeded.emit({"path": path, "title": g.title, "platform": plat.name, "reason": d.reason,
+                                "text": reasons.repair_text(d.reason), "detail": d.detail, "setup": d.setup,
+                                "actions": d.actions, "log": "\n".join(self.runner.log_tail()[-40:]),
+                                "emulator": emu.name if emu else ""})
+        return True
+
+    @Slot(str, str)
+    def repairAction(self, path: str, action: str) -> None:
+        g = self.lib.games.get(path)
+        if g is None:
+            return
+        plat = systems.BY_ID[g.platform]
+        if action == "retry":
+            self.launchGame(path)
+        elif action == "fix":
+            missing = []
+            for emu in plat.available_emulators():
+                if emu.core:
+                    missing += repair.prepare_core_files(emu.core)
+            if missing:
+                self.toast.emit("warn", QCoreApplication.translate("Home", "Install: %1").replace("%1", ", ".join(sorted(set(missing)))))
+                return
+            self.launchGame(path)
+        elif action == "other":
+            nxt = repair.other_emulator(g.platform, g.problem_emulator or self._game_emulator)
+            if nxt is None:
+                return
+            g.emulator = nxt.id
+            self.lib.save()
+            self.toast.emit("info", QCoreApplication.translate("Home", "Trying %1").replace("%1", nxt.name))
+            self.launchGame(path)
+        elif action == "hide":
+            self.lib.set_hidden(path, True)
+            self.toast.emit("ok", QCoreApplication.translate("Home", "Hidden from the library: %1").replace("%1", g.title))
+            self.libraryChanged.emit()
+        elif action in ("trash", "delete"):
+            ok, err = remove_game(Path(path), g, permanent=action == "delete")
+            if ok:
+                self.toast.emit("ok", (QCoreApplication.translate("Home", "Moved to the trash: %1") if action == "trash"
+                                       else QCoreApplication.translate("Home", "Deleted: %1")).replace("%1", g.title))
+                self.rescan()
+            else:
+                self.toast.emit("error", err)
+
+    @Slot(str)
+    def unhideGame(self, path: str) -> None:
+        self.lib.set_hidden(path, False)
+        self.libraryChanged.emit()
 
     def _on_app_failed(self, label: str, reason: str) -> None:
         msg = {"busy": QCoreApplication.translate("Home", "Another application is already running"),
                "missing": QCoreApplication.translate("Home", "Program not installed"),
                "failed-to-start": QCoreApplication.translate("Home", "Could not start the program")}.get(reason, reason)
         self.toast.emit("error", msg)
+
+
+def _emulator_stamp(emu: systems.Emulator | None) -> float:
+    """When the emulator's file last changed: an update invalidates old diagnoses."""
+    try:
+        if emu and emu.core:
+            core = systems.core_path(emu.core)
+            return core.stat().st_mtime if core else 0.0
+        if emu and emu.command:
+            exe = shutil.which(emu.command[0])
+            return Path(exe).stat().st_mtime if exe else 0.0
+    except OSError:
+        pass
+    return 0.0
+
+
+def remove_game(path: Path, g: library.Game, permanent: bool = False) -> tuple[bool, str]:
+    """A game the player gave up on: to the trash of the drive it is on (a
+    storage device's own .Trash-UID; the internal memory's trash otherwise),
+    or deleted for good. Every file of a multi-file game goes together; the
+    library's link goes too."""
+    files = [f for f in repair.game_files(path) if f.exists()]
+    if not files:
+        return False, QCoreApplication.translate("Home", "The game's files were not found")
+    real = files[0]
+    volume = None
+    try:
+        rel = real.relative_to(MEDIA_ROOT)
+        volume = MEDIA_ROOT / rel.parts[0]
+    except ValueError:
+        pass
+    try:
+        if permanent:
+            for f in files:
+                f.unlink()
+        else:
+            meta = {"Title": g.title, "Platform": g.platform, "Reason": g.problem}
+            if volume is not None:
+                organizer.trash_game(volume, files, meta)
+            else:
+                organizer.trash_home(files, meta)
+        if path.is_symlink() or path.exists():
+            path.unlink(missing_ok=True)       # the library's link (or nothing left)
+    except (OSError, ValueError) as e:
+        return False, str(e)
+    return True, ""
 
 
 MEDIA_EXT = {
