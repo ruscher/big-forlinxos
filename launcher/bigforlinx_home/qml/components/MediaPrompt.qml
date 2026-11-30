@@ -3,8 +3,13 @@
 //   ask          -> "look for games on it?"  (search / create console folders / not now)
 //   folders      -> one folder per console created on the device (+ README)
 //   scan         -> looking (read-only)
-//   choose       -> N games, X GB: copy into the internal memory, or play from the
-//                   device (links: the games leave the library with the device)
+//   choose       -> N games, X GB: organise them into the device's console folders
+//                   (recommended), review that plan, play from the device as they are,
+//                   or copy into the internal memory
+//   review       -> every game of the plan, from -> to; A ticks / unticks
+//   organizing   -> n of N, the current game (real progress)
+//   organized    -> done; Undo puts everything back; the library is already updated
+//   undoing / undone
 //   work         -> filing / copying (progress)
 //   done         -> result per console; what cannot be played and why
 //   confirmTrash -> damaged games: move them to the device's own trash?
@@ -27,16 +32,34 @@ FocusScope {
     property int percent: -1
     property string mode: "link"
     property bool suspended: false
+    property var organize: ({})       // the plan: {plan, entries, toMove, offered, organised, problems, ...}
+    property var picks: ({})          // review: entry id -> ticked
+    property int reviewIndex: 0
+    property bool reviewOnButtons: false
+    property int orgDone: 0
+    property int orgTotal: 0
+    property string orgTitle: ""
+    property var organized: ({})
     readonly property bool shown: current !== null && !suspended
     readonly property bool canCreateFolders: current !== null && current.writable === true
                                              && (current.missingFolders || 0) > 0
+    readonly property bool canOrganize: current !== null && current.writable === true
+                                        && (organize.offered || 0) > 0
+    readonly property var reviewEntries: organize.entries || []
+    readonly property int pickedCount: reviewEntries.filter(e => picks[e.id]).length
     visible: shown
 
     readonly property var actions: {
         switch (step) {
-        case "ask": return canCreateFolders ? ["search", "folders", "skip"] : ["search", "skip"]
+        case "ask":
+            if (((current && current.interrupted) || []).length > 0) return ["resume", "search", "skip"]
+            return canCreateFolders ? ["search", "folders", "skip"] : ["search", "skip"]
         case "folders": return folders.error ? ["ok"] : ["search", "ok"]
-        case "choose": return ["copy", "link", "cancel"]
+        case "choose": return canOrganize ? ["organize", "review", "link", "copy", "cancel"]
+                                          : ["copy", "link", "cancel"]
+        case "review": return ["organizeSel", "back"]
+        case "organized": return !organized.error && (organized.done || 0) > 0 ? ["ok", "undo"] : ["ok"]
+        case "undone": return ["ok"]
         case "done": return !result.error && (result.damaged || 0) > 0 && current && current.writable
                             ? ["ok", "trash"] : ["ok"]
         case "confirmTrash": return ["trashYes", "trashNo"]
@@ -56,14 +79,24 @@ FocusScope {
         case "trash": return qsTr("Remove damaged files")
         case "trashYes": return qsTr("Move to the device's trash")
         case "trashNo": return qsTr("Keep them")
+        case "organize": return qsTr("Organise automatically")
+        case "review": return qsTr("Review the games found")
+        case "organizeSel": return qsTr("Organise %1 game(s)").arg(pickedCount)
+        case "back": return qsTr("Back")
+        case "undo": return qsTr("Undo the organisation")
+        case "resume": return qsTr("Finish the interrupted organisation")
         }
         return a
     }
     // copy is unavailable without enough free space
-    function enabledButton(i) { return !(actions[i] === "copy" && !scan.canCopy) }
+    function enabledButton(i) {
+        return !(actions[i] === "copy" && !scan.canCopy) && !(actions[i] === "organizeSel" && pickedCount === 0)
+               && !(actions[i] === "organize" && (organize.toMove || 0) === 0)
+    }
     // B / Esc: the last choice of a question, OK on a result
     function backAction() {
         const a = actions
+        if (a.includes("back")) return a.indexOf("back")
         return a.includes("ok") ? a.indexOf("ok") : a.length - 1
     }
 
@@ -73,15 +106,32 @@ FocusScope {
     }
     function drop(path) {
         queue = queue.filter(v => v.path !== path)
-        if (current && current.path === path && ["ask", "choose", "folders", "confirmTrash"].includes(step)) next()
+        if (current && current.path === path && ["ask", "choose", "review", "folders", "confirmTrash",
+                                                  "organized", "undone"].includes(step)) next()
     }
     function next() {
         current = queue.length ? queue[0] : null
         queue = queue.slice(1)
         step = "ask"; choice = 0; percent = -1
+        organize = ({}); organized = ({}); picks = ({}); orgDone = 0; orgTotal = 0; orgTitle = ""
         if (current) sounds.move()
     }
     function startScan() { step = "scan"; choice = 0; media.scanVolume(current.path) }
+    function startOrganize(plan, ids) {
+        step = "organizing"; choice = 0; orgDone = 0; orgTotal = ids.length; orgTitle = ""
+        media.organizeVolume(current.path, plan, ids)
+    }
+    function openReview() {
+        const p = {}
+        for (const e of reviewEntries) p[e.id] = e.selected
+        picks = p; reviewIndex = 0; reviewOnButtons = false; choice = 0; step = "review"
+    }
+    function togglePick(i) {
+        const e = reviewEntries[i]
+        if (!e) return
+        const p = Object.assign({}, picks); p[e.id] = !p[e.id]; picks = p
+        sounds.select()
+    }
     function press(i) {
         if (i < 0 || i >= actions.length) return
         if (!enabledButton(i)) { sounds.back(); return }
@@ -89,6 +139,13 @@ FocusScope {
         switch (actions[i]) {
         case "search": startScan(); break
         case "folders": media.createFolders(current.path); break
+        case "resume": startOrganize(current.interrupted[0], []); break
+        case "organize":
+            startOrganize(organize.plan, reviewEntries.filter(e => e.selected).map(e => e.id)); break
+        case "review": openReview(); break
+        case "organizeSel": startOrganize(organize.plan, reviewEntries.filter(e => picks[e.id]).map(e => e.id)); break
+        case "back": step = "choose"; choice = 1; break
+        case "undo": step = "undoing"; media.undoOrganize(current.path, organized.plan); break
         case "skip": case "cancel": case "ok": case "trashNo":
             if (step === "confirmTrash") { step = "done"; choice = 0 } else next()
             break
@@ -122,11 +179,29 @@ FocusScope {
         function onScanFinished(res) {
             if (!prompt.current || res.path !== prompt.current.path) return
             prompt.scan = res
+            prompt.organize = res.organize || ({})
             if (res.error || !res.total) { prompt.result = res; prompt.step = "done"; prompt.choice = 0; return }
             prompt.step = "choose"
-            prompt.choice = res.canCopy ? 0 : 1
+            // organising is the recommended answer; never a destructive one first
+            prompt.choice = prompt.canOrganize && (prompt.organize.toMove || 0) > 0 ? 0
+                          : prompt.canOrganize ? 2 : (res.canCopy ? 0 : 1)
         }
         function onImportProgress(path, pct) { if (prompt.current && path === prompt.current.path) prompt.percent = pct }
+        function onOrganizeProgress(path, done, total, title) {
+            if (!prompt.current || path !== prompt.current.path) return
+            prompt.orgDone = done; prompt.orgTotal = total; prompt.orgTitle = title
+        }
+        function onOrganizeFinished(res) {
+            if (!prompt.current || res.path !== prompt.current.path) return
+            prompt.organized = res; prompt.step = "organized"; prompt.choice = 0
+            prompt.current = Object.assign({}, prompt.current, {interrupted: []})
+        }
+        function onUndoFinished(res) {
+            if (!prompt.current || res.path !== prompt.current.path) return
+            prompt.organized = Object.assign({}, prompt.organized, {undone: res.undone, kept: res.kept,
+                                                                     undoError: res.error})
+            prompt.step = "undone"; prompt.choice = 0
+        }
         function onLibraryPruned(n) {
             toast.show("info", qsTr("Storage device removed: %1 game(s) left the library").arg(n))
         }
@@ -142,9 +217,28 @@ FocusScope {
     }
 
     Keys.onPressed: (e) => {
+        if (step === "review" && !reviewOnButtons) {
+            // the list: Up/Down walk it, A ticks; Down past the end reaches the buttons
+            const n = reviewEntries.length
+            if (e.key === Qt.Key_Up) { reviewIndex = Math.max(0, reviewIndex - 1); sounds.move() }
+            else if (e.key === Qt.Key_Down) {
+                if (reviewIndex >= n - 1) { reviewOnButtons = true; choice = 0 } else reviewIndex++
+                sounds.move()
+            }
+            else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) togglePick(reviewIndex)
+            else if (e.key === Qt.Key_Escape || e.key === Qt.Key_Backspace) press(backAction())
+            e.accepted = true
+            return
+        }
+        if (step === "review" && e.key === Qt.Key_Up) { reviewOnButtons = false; sounds.move(); e.accepted = true; return }
         if (actions.length > 0) {
-            if ([Qt.Key_Left, Qt.Key_Up].includes(e.key)) move(-1)
-            else if ([Qt.Key_Right, Qt.Key_Down].includes(e.key)) move(1)
+            const cols = actions.length > 3 ? 2 : actions.length
+            // in the two-column grid Up/Down change row; in a single row they act like Left/Right
+            const rowStep = cols > 1 && actions.length > 3 ? 2 : 1
+            if (e.key === Qt.Key_Left) move(-1)
+            else if (e.key === Qt.Key_Right) move(1)
+            else if (e.key === Qt.Key_Up) { if (rowStep === 1 || choice - rowStep >= 0) move(-rowStep) }
+            else if (e.key === Qt.Key_Down) { if (rowStep === 1 || choice + rowStep < actions.length) move(rowStep) }
             else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) press(choice)
             else if (e.key === Qt.Key_Escape || e.key === Qt.Key_Backspace) press(backAction())
         }
@@ -174,6 +268,10 @@ FocusScope {
                     spacing: Theme.px(4)
                     Text {
                         text: prompt.step === "done" || prompt.step === "trashed" ? qsTr("Done")
+                              : prompt.step === "organized" || prompt.step === "undone" ? qsTr("Done")
+                              : prompt.step === "organizing" || prompt.step === "undoing" ? qsTr("Organising your games")
+                              : prompt.step === "review" ? qsTr("Review the games found")
+                              : prompt.step === "choose" && prompt.canOrganize ? qsTr("We found your games!")
                               : prompt.step === "choose" ? qsTr("Games found")
                               : prompt.step === "folders" ? qsTr("Console folders")
                               : prompt.step === "confirmTrash" || prompt.step === "trashing" ? qsTr("Damaged files")
@@ -191,7 +289,9 @@ FocusScope {
             Text {
                 visible: prompt.step === "ask"
                 width: parent.width; wrapMode: Text.WordWrap
-                text: qsTr("Look for games on this device? Nothing is changed until you choose what to do with them.")
+                text: ((prompt.current && prompt.current.interrupted) || []).length > 0
+                      ? qsTr("An organisation of this device was interrupted (it was removed, or the power went off). Your files are safe; finish it now?")
+                      : qsTr("Look for games anywhere on this device? Big ForlinxOS can identify them and organise them into each console's folder. No file is changed without your permission.")
                 color: Theme.text; font.pixelSize: Theme.fontBody
             }
             Text {
@@ -266,15 +366,52 @@ FocusScope {
             }
 
             // ---- choose ----
+            Row {                                // the four numbers that matter
+                visible: prompt.step === "choose" && prompt.canOrganize
+                spacing: Theme.px(18)
+                Repeater {
+                    model: [
+                        {n: prompt.scan.total || 0, label: qsTr("identified")},
+                        {n: prompt.organize.toMove || 0, label: qsTr("to organise")},
+                        {n: prompt.organize.organised || 0, label: qsTr("already organised")},
+                        {n: prompt.organize.problems || 0, label: qsTr("with problems")}
+                    ]
+                    Rectangle {
+                        id: stat
+                        required property var modelData
+                        width: Theme.px(240); height: Theme.px(128); radius: Theme.radiusSmall
+                        color: Theme.surface2
+                        Column {
+                            anchors.centerIn: parent
+                            spacing: Theme.px(2)
+                            Text { anchors.horizontalCenter: parent.horizontalCenter
+                                   text: stat.modelData.n; color: Theme.text
+                                   font.pixelSize: Theme.fontTitle; font.bold: true }
+                            Text { anchors.horizontalCenter: parent.horizontalCenter
+                                   text: stat.modelData.label; color: Theme.textDim
+                                   font.pixelSize: Theme.fontSmall }
+                        }
+                    }
+                }
+            }
             Text {
-                visible: prompt.step === "choose"
+                visible: prompt.step === "choose" && prompt.canOrganize
+                width: parent.width; wrapMode: Text.WordWrap
+                text: (prompt.organize.toMove || 0) > 0
+                      ? qsTr("Organise them into each console's folder in %1 on this device? Nothing is deleted, and you can undo it. Games whose identification is not certain stay where they are unless you tick them in the review.")
+                        .arg(prompt.organize.root || "Jogos")
+                      : qsTr("Your games are already organised. Games whose identification is not certain can be ticked in the review.")
+                color: Theme.text; font.pixelSize: Theme.fontBody
+            }
+            Text {
+                visible: prompt.step === "choose" && !prompt.canOrganize
                 width: parent.width; wrapMode: Text.WordWrap
                 text: qsTr("%1 game(s), %2. Copy them into the internal memory (they stay when the device is removed), or play them from the device (they leave the library when it is removed)?")
                       .arg(prompt.scan.total || 0).arg(prompt.scan.sizeText || "")
                 color: Theme.text; font.pixelSize: Theme.fontBody
             }
             Text {
-                visible: prompt.step === "choose"
+                visible: prompt.step === "choose" && !prompt.canOrganize
                 width: parent.width; wrapMode: Text.WordWrap
                 text: prompt.scan.canCopy ? qsTr("Free in the internal memory: %1").arg(prompt.scan.freeText || "")
                       : qsTr("Not enough free space to copy (%1 free). They can be played from the device.").arg(prompt.scan.freeText || "")
@@ -301,6 +438,125 @@ FocusScope {
                 }
             }
 
+            // ---- review ----
+            ListView {
+                id: reviewList
+                visible: prompt.step === "review"
+                width: parent.width
+                height: visible ? Math.min(Theme.px(560), contentHeight) : 0
+                clip: true
+                model: prompt.reviewEntries
+                currentIndex: prompt.reviewIndex
+                highlightMoveDuration: Theme.fast
+                spacing: Theme.px(6)
+                delegate: Rectangle {
+                    id: row
+                    required property var modelData
+                    required property int index
+                    readonly property bool on: !prompt.reviewOnButtons && prompt.reviewIndex === index
+                    readonly property bool ticked: prompt.picks[modelData.id] === true
+                    width: reviewList.width; height: Theme.px(92); radius: Theme.radiusSmall
+                    color: on ? Theme.surface2 : "transparent"
+                    border.color: on ? Theme.accent : "transparent"; border.width: Theme.px(3)
+                    Row {
+                        anchors { fill: parent; leftMargin: Theme.px(18); rightMargin: Theme.px(18) }
+                        spacing: Theme.px(18)
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: row.ticked ? "☑" : "☐"
+                            color: row.ticked ? Theme.accent : Theme.textDim
+                            font.pixelSize: Theme.fontTitle
+                        }
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - Theme.px(80)
+                            Text {
+                                width: parent.width; elide: Text.ElideRight
+                                text: row.modelData.title + "  ·  " + row.modelData.platform
+                                      + (row.modelData.confidence === "medium" ? "  ·  " + qsTr("not certain") : "")
+                                color: Theme.text; font.pixelSize: Theme.fontBody; font.bold: true
+                            }
+                            Text {
+                                width: parent.width; elide: Text.ElideMiddle
+                                text: row.modelData.from + "  →  " + row.modelData.to
+                                color: Theme.textDim; font.pixelSize: Theme.fontSmall
+                            }
+                        }
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: { prompt.reviewOnButtons = false; prompt.reviewIndex = row.index; prompt.togglePick(row.index) }
+                    }
+                }
+            }
+            Text {
+                visible: prompt.step === "review"
+                text: qsTr("A: tick or untick  ·  Down past the list: buttons  ·  B: back")
+                color: Theme.textDim; font.pixelSize: Theme.fontSmall
+            }
+
+            // ---- organizing ----
+            Column {
+                visible: prompt.step === "organizing" || prompt.step === "undoing"
+                width: parent.width
+                spacing: Theme.px(14)
+                Text {
+                    text: prompt.step === "undoing" ? qsTr("Putting the games back where they were…")
+                          : prompt.orgTotal > 0 ? qsTr("%1 of %2 games").arg(Math.min(prompt.orgDone + 1, prompt.orgTotal)).arg(prompt.orgTotal)
+                          : qsTr("Organising your games…")
+                    color: Theme.text; font.pixelSize: Theme.fontLarge; font.bold: true
+                }
+                Rectangle {
+                    visible: prompt.step === "organizing" && prompt.orgTotal > 0
+                    width: parent.width; height: Theme.px(14); radius: height / 2; color: Theme.surface2
+                    Rectangle {
+                        width: parent.width * Math.min(1, prompt.orgDone / Math.max(1, prompt.orgTotal)); height: parent.height
+                        radius: parent.radius; color: Theme.accent
+                        Behavior on width { NumberAnimation { duration: Theme.fast } }
+                    }
+                }
+                Text {
+                    visible: prompt.step === "organizing" && prompt.orgTitle !== ""
+                    width: parent.width; elide: Text.ElideRight
+                    text: prompt.orgTitle; color: Theme.textDim; font.pixelSize: Theme.fontBody
+                }
+                Text {
+                    text: qsTr("Keep the device connected. If it is removed, the organisation continues the next time it is connected.")
+                    width: parent.width; wrapMode: Text.WordWrap
+                    color: Theme.textDim; font.pixelSize: Theme.fontSmall
+                }
+            }
+
+            // ---- organized / undone ----
+            Text {
+                visible: prompt.step === "organized" || prompt.step === "undone"
+                width: parent.width; wrapMode: Text.WordWrap
+                text: prompt.step === "undone"
+                      ? (prompt.organized.undoError ? "⚠  " + prompt.organized.undoError
+                         : qsTr("%1 game(s) are back where they were.").arg(prompt.organized.undone || 0))
+                      : prompt.organized.error ? "⚠  " + prompt.organized.error
+                      : qsTr("%1 game(s) organised.").arg(prompt.organized.done || 0)
+                color: prompt.organized.error || prompt.organized.undoError ? Theme.danger : Theme.text
+                font.pixelSize: Theme.fontLarge; font.bold: true
+            }
+            Text {
+                readonly property var lib: prompt.organized.library || ({})
+                readonly property var lines: [
+                    (lib.total || 0) > 0 && prompt.step === "organized"
+                        ? qsTr("Your library now has %1 game(s) from this device.").arg(lib.total) : "",
+                    (prompt.organized.skipped || 0) > 0
+                        ? qsTr("%1 left where they were: they changed after the search.").arg(prompt.organized.skipped) : "",
+                    (prompt.organized.failed || 0) > 0
+                        ? qsTr("%1 could not be moved; their files were not touched.").arg(prompt.organized.failed) : "",
+                    prompt.step === "undone" && (prompt.organized.kept || 0) > 0
+                        ? qsTr("%1 stayed in the console folders: they changed after the organisation.").arg(prompt.organized.kept) : ""
+                ].filter(t => t !== "")
+                visible: (prompt.step === "organized" || prompt.step === "undone") && lines.length > 0
+                width: parent.width; wrapMode: Text.WordWrap
+                text: lines.join("\n")
+                color: Theme.textDim; font.pixelSize: Theme.fontBody
+            }
+
             // ---- done ----
             Text {
                 visible: prompt.step === "done"
@@ -324,8 +580,9 @@ FocusScope {
                     text: qsTr("Found, but they cannot be played here (not added): %1").arg(parent.list.length)
                     color: Theme.warn; font.pixelSize: Theme.fontBody; font.bold: true
                 }
+                readonly property int shown: prompt.step === "choose" ? 3 : 5
                 Repeater {
-                    model: parent.list.slice(0, 5)
+                    model: parent.list.slice(0, parent.shown)
                     Text {
                         required property var modelData
                         width: parent.width; elide: Text.ElideRight
@@ -334,8 +591,8 @@ FocusScope {
                     }
                 }
                 Text {
-                    visible: parent.list.length > 5
-                    text: qsTr("… and %1 more").arg(parent.list.length - 5)
+                    visible: parent.list.length > parent.shown
+                    text: qsTr("… and %1 more").arg(parent.list.length - parent.shown)
                     color: Theme.textDim; font.pixelSize: Theme.fontSmall
                 }
             }
@@ -349,22 +606,25 @@ FocusScope {
             }
 
             // ---- buttons ----
-            Row {
+            Grid {
                 id: buttonRow
                 visible: prompt.actions.length > 0
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: Theme.px(20)
+                // more than three answers: two columns, read left to right, top to bottom
+                columns: prompt.actions.length > 3 ? 2 : prompt.actions.length
                 // equal widths that always fit inside the card
-                readonly property real slot: Math.min(Theme.px(420),
-                    (body.width - spacing * (prompt.actions.length - 1)) / Math.max(1, prompt.actions.length))
+                readonly property real slot: Math.min(Theme.px(prompt.actions.length > 3 ? 620 : 420),
+                    (body.width - spacing * (columns - 1)) / Math.max(1, columns))
                 Repeater {
                     model: prompt.actions
                     Rectangle {
                         required property string modelData
                         required property int index
                         readonly property bool on: prompt.choice === index
+                                                   && (prompt.step !== "review" || prompt.reviewOnButtons)
                         readonly property bool usable: prompt.enabledButton(index)
-                        width: buttonRow.slot; height: Theme.px(84)
+                        width: buttonRow.slot; height: prompt.actions.length > 3 ? Theme.px(72) : Theme.px(84)
                         radius: Theme.radiusSmall
                         color: on ? Theme.accent : Theme.surface2
                         border.color: on ? Theme.accent : Theme.border

@@ -28,13 +28,14 @@ from PySide6.QtCore import (
     Slot,
 )
 
-from . import importer, reasons, systems
+from . import importer, organizer, reasons, systems
 from .library import GAMES_DIR
 from .organizer import DEFAULT_ROOT, game_root
 
 # BIGFORLINX_MEDIA_ROOT: tests point it at a sandbox (never the host mounts)
 MEDIA_ROOT = Path(os.environ.get("BIGFORLINX_MEDIA_ROOT") or Path("/run/media") / getpass.getuser())
 IMPORTER = "bigforlinx-import-games"
+ORGANIZER = "bigforlinx-game-library"
 # Which mounts were already offered to the user, shared by the game-mode
 # launcher and the desktop prompt: a session switch restarts the launcher, and
 # the same drive must not be asked about again (tmpfs: forgotten at boot).
@@ -63,7 +64,9 @@ class Volume:
     def as_map(self) -> dict:
         root, missing = folder_layout(self.path)
         return {"path": self.path, "name": self.name, "size": human_size(self.size), "device": self.device,
-                "writable": os.access(self.path, os.W_OK), "folderRoot": root, "missingFolders": len(missing)}
+                "writable": os.access(self.path, os.W_OK), "folderRoot": root, "missingFolders": len(missing),
+                # an organisation cut short (device pulled out, power cut): finish it
+                "interrupted": [str(p) for p in organizer.interrupted(Path(self.path))]}
 
 
 def human_size(n: int, decimal_point: str | None = None) -> str:
@@ -217,6 +220,35 @@ def summarize(report: dict) -> dict:
             "bytes": total_bytes, "sizeText": human_size(total_bytes)}
 
 
+def _json(out: str) -> dict:
+    start = out.find("{")
+    try:
+        data = json.loads(out[start:out.rfind("}") + 1]) if start >= 0 else {}
+    except ValueError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def organize_summary(manifest: dict) -> dict:
+    """What the interface shows of an organisation plan (every game, not the
+    first few: the review lists them all)."""
+    entries = []
+    for e in manifest.get("entries", []):
+        if e.get("action") != "move":
+            continue
+        moves = e.get("moves") or [{}]
+        entries.append({"id": e["id"], "title": e["title"], "platform": PLATFORM_NAMES.get(e["platform"], e["platform"]),
+                        "from": moves[0].get("src", ""), "to": moves[0].get("dst", ""),
+                        "selected": bool(e.get("selected")), "confidence": e.get("confidence", ""),
+                        "size": human_size(int(e.get("size", 0)))})
+    counts = manifest.get("counts", {})
+    return {"plan": manifest.get("plan", ""), "entries": entries,
+            "toMove": sum(e["selected"] for e in entries), "offered": len(entries),
+            "organised": int(counts.get("organised", 0)), "duplicates": int(counts.get("duplicate", 0)),
+            "problems": int(counts.get("incompatible", 0)) + int(counts.get("damaged", 0)),
+            "unknown": int(counts.get("unknown", 0)), "root": manifest.get("root", DEFAULT_ROOT)}
+
+
 def free_bytes(path: Path = GAMES_DIR) -> int:
     try:
         st = os.statvfs(path if path.exists() else path.parent)
@@ -244,6 +276,9 @@ class MediaMonitor(QObject):
     libraryPruned = Signal(int)
     foldersCreated = Signal("QVariantMap")    # path, created, root, error
     trashFinished = Signal("QVariantMap")     # path, trashed, error
+    organizeProgress = Signal(str, int, int, str)   # path, done, total, current game
+    organizeFinished = Signal("QVariantMap")  # path, done, skipped, failed, plan, error (+ library summary)
+    undoFinished = Signal("QVariantMap")      # path, undone, kept, error
     busyChanged = Signal()
 
     def __init__(self, parent: QObject | None = None, startup_delay_ms: int = 2500) -> None:
@@ -291,18 +326,18 @@ class MediaMonitor(QObject):
                 if claim_offer(vol.offer_key):
                     self.volumeAdded.emit(vol.as_map())
 
-    def _run(self, path: str, args: list[str], on_done) -> bool:
+    def _run(self, path: str, args: list[str], on_done, tool: str = IMPORTER) -> bool:
         if self._proc is not None:
             return False
-        if shutil.which(IMPORTER) is None:
+        if shutil.which(tool) is None:
             on_done(path, -1, "", tr("The game import tool is not installed."))
             return False
         proc = QProcess(self)
-        program, args = IMPORTER, list(args)
+        program, args = tool, list(args)
         # a search reads the whole drive: lowest CPU and disk priority, so a
         # game (or the menu) keeps its share while it runs
         if shutil.which("ionice"):
-            program, args = "ionice", ["-c", "2", "-n", "7", "nice", "-n", "10", IMPORTER, *args]
+            program, args = "ionice", ["-c", "2", "-n", "7", "nice", "-n", "10", tool, *args]
         proc.setProgram(program)
         proc.setArguments(args)
         proc.readyReadStandardError.connect(lambda p=proc, v=path: self._stderr(p, v))
@@ -315,8 +350,16 @@ class MediaMonitor(QObject):
     def _stderr(self, proc: QProcess, path: str) -> None:
         for line in bytes(proc.readAllStandardError()).decode("utf-8", "replace").splitlines():
             if line.startswith("PROGRESS "):
-                _, done, total = line.split()
-                self.importProgress.emit(path, min(100, int(done) * 100 // max(1, int(total))))
+                # "PROGRESS done total" (copies) or "PROGRESS i total<TAB>title<TAB>platform" (organising)
+                head, *extra = line.split("\t")
+                try:
+                    _, done, total = head.split()
+                    done_n, total_n = int(done), int(total)
+                except ValueError:
+                    continue
+                self.importProgress.emit(path, min(100, done_n * 100 // max(1, total_n)))
+                if extra:
+                    self.organizeProgress.emit(path, done_n, total_n, extra[0])
             elif line.strip():
                 self._stderr_text = line.strip()
 
@@ -347,7 +390,20 @@ class MediaMonitor(QObject):
                 "path": path, "name": "SanDisk Cruzer Blade (DAC2-06CE)", "total": 2, "bytes": 1_200_000_000,
                 "sizeText": "1.2 GB", "free": 5_400_000_000, "freeText": "5.4 GB", "canCopy": True,
                 "platforms": [{"name": "MAME (Arcade)", "count": 2}], "unknown": 0, "missingParents": [],
-                "damaged": 1, "unsupported": [
+                "damaged": 1, "organize": {
+                    "plan": "/preview/.bigforlinx/operations/preview.json", "toMove": 2, "offered": 3,
+                    "organised": 4, "duplicates": 0, "problems": 2, "unknown": 7, "root": DEFAULT_ROOT,
+                    "entries": [
+                        {"id": "e1", "title": "Sonic the Hedgehog", "platform": "Mega Drive / Genesis",
+                         "from": "Downloads/Sonic.md", "to": "Jogos/Mega Drive/Sonic.md", "selected": True,
+                         "confidence": "high", "size": "512 KB"},
+                        {"id": "e2", "title": "Tekken 3", "platform": "PlayStation",
+                         "from": "Backup/Tekken 3", "to": "Jogos/PlayStation/Tekken 3", "selected": True,
+                         "confidence": "high", "size": "480 MB"},
+                        {"id": "d0", "title": "Prince of Persia", "platform": "MS-DOS",
+                         "from": "PRINCE", "to": "Jogos/MS-DOS/PRINCE", "selected": False,
+                         "confidence": "medium", "size": "1.2 MB"}]},
+                "unsupported": [
                     {"title": "F-Zero AX Monster Ride", "reason": reasons.reason_text("corrupt"), "damaged": True},
                     {"title": "World Poker Tour v14.00", "reason": reasons.reason_text("mechanical"), "damaged": False}]}))
             return
@@ -361,7 +417,54 @@ class MediaMonitor(QObject):
         res.update({"free": free, "freeText": human_size(free),
                     # keep a margin: never fill the system storage to the brim
                     "canCopy": res.get("total", 0) > 0 and res.get("bytes", 0) + 512 * 1024 ** 2 < free})
+        if res.get("total") and os.access(path, os.W_OK) and shutil.which(ORGANIZER):
+            # step 1b: the plan for organising them on the device itself
+            self._run(path, ["scan", path], lambda p, c, o, e, r=res: self._planned(p, c, o, e, r), ORGANIZER)
+            return
         self.scanFinished.emit(res)
+
+    def _planned(self, path: str, code: int, out: str, err: str, res: dict) -> None:
+        res["organize"] = organize_summary(_json(out)) if code == 0 else {}
+        self.scanFinished.emit(res)
+
+    @Slot(str, str, "QStringList")
+    def organizeVolume(self, path: str, plan: str, ids: list) -> None:
+        """Move the approved games into the device's console folders (exactly
+        the plan the user saw), then add them to the library from there."""
+        if path == "/preview":
+            QTimer.singleShot(300, lambda: self.organizeFinished.emit({"path": path, "done": len(ids), "skipped": 0,
+                                                                       "failed": 0, "plan": plan, "error": ""}))
+            return
+        # no ids: an interrupted plan resumes with the selection it was approved with
+        args = ["--progress", "apply", path, plan, *(["--only", ",".join(ids)] if ids else [])]
+        self._run(path, args, lambda p, c, o, e, pl=plan: self._organized(p, c, o, e, pl), ORGANIZER)
+
+    def _organized(self, path: str, code: int, out: str, err: str, plan: str) -> None:
+        stats = _json(out)
+        res = {"path": path, "plan": plan, "done": int(stats.get("done", 0)), "skipped": int(stats.get("skipped", 0)),
+               "failed": int(stats.get("failed", 0)), "error": "" if code == 0 else (err or tr("The search failed."))}
+        # the moved games are linked into the library from their new place
+        if not self._link_after(path, lambda link: self.organizeFinished.emit({**res, "library": link})):
+            self.organizeFinished.emit(res)
+
+    @Slot(str, str)
+    def undoOrganize(self, path: str, plan: str) -> None:
+        if path == "/preview":
+            QTimer.singleShot(300, lambda: self.undoFinished.emit({"path": path, "undone": 1, "kept": 0, "error": ""}))
+            return
+        self._run(path, ["undo", path, plan], lambda p, c, o, e: self._undone(p, c, o, e), ORGANIZER)
+
+    def _undone(self, path: str, code: int, out: str, err: str) -> None:
+        stats = _json(out)
+        res = {"path": path, "undone": int(stats.get("undone", 0)), "kept": int(stats.get("kept", 0)),
+               "error": "" if code == 0 else (err or tr("The search failed."))}
+        if not self._link_after(path, lambda _link: self.undoFinished.emit(res)):
+            self.undoFinished.emit(res)
+
+    def _link_after(self, path: str, then) -> bool:
+        roots, strict = search_roots(path)
+        args = ["--mode", "link", "--json", "--volume", path, *(["--strict"] if strict else []), *roots]
+        return self._run(path, args, lambda p, c, o, e: then(self._result(p, c, o, e)))
 
     @Slot(str, str)
     def importVolume(self, path: str, mode: str = "link") -> None:

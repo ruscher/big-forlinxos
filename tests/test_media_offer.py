@@ -63,5 +63,47 @@ class OfferOnce(unittest.TestCase):
         self.assertIn(media.IMPORTER, args)
 
 
+class OrganiseFlow(unittest.TestCase):
+    def test_summary_lists_every_game_of_the_plan(self):
+        entries = [{"id": f"e{i}", "title": f"Game {i}", "platform": "snes", "action": "move", "selected": i % 2 == 0,
+                    "confidence": "high", "size": 1024, "moves": [{"src": f"D/G{i}.sfc", "dst": f"Jogos/SNES/G{i}.sfc"}]}
+                   for i in range(40)]
+        entries.append({"id": "k", "title": "Kept", "platform": "snes", "action": "keep", "moves": []})
+        s = media.organize_summary({"plan": "/v/.bigforlinx/operations/x.json", "entries": entries,
+                                    "counts": {"organised": 3, "incompatible": 1, "damaged": 2, "unknown": 9}})
+        self.assertEqual(len(s["entries"]), 40)                  # not just the first few
+        self.assertEqual((s["toMove"], s["organised"], s["problems"], s["unknown"]), (20, 3, 3, 9))
+        self.assertEqual(s["entries"][0]["platform"], "Super Nintendo")
+        self.assertEqual((s["entries"][1]["from"], s["entries"][1]["to"]), ("D/G1.sfc", "Jogos/SNES/G1.sfc"))
+
+    def test_progress_lines_with_and_without_a_title(self):
+        m = media.MediaMonitor(startup_delay_ms=10 ** 9)
+        m._poll.stop()
+        pct, org = [], []
+        m.importProgress.connect(lambda p, n: pct.append(n))
+        m.organizeProgress.connect(lambda p, d, t, title: org.append((d, t, title)))
+
+        class Proc:
+            def __init__(self, text):
+                self.text = text
+
+            def readAllStandardError(self):
+                return self.text.encode()
+        m._stderr_text = ""
+        m._stderr(Proc("PROGRESS 50 200\nPROGRESS 3 10\tTekken 3\tpsx\nPROGRESS bad\n"), "/v")
+        self.assertEqual(pct, [25, 30])
+        self.assertEqual(org, [(3, 10, "Tekken 3")])
+
+    def test_resume_uses_the_plans_own_selection(self):
+        m = media.MediaMonitor(startup_delay_ms=10 ** 9)
+        m._poll.stop()
+        runs = []
+        with mock.patch.object(m, "_run", lambda path, args, done, tool=None: runs.append(args)):
+            m.organizeVolume("/v", "/v/.bigforlinx/operations/x.json", [])
+            m.organizeVolume("/v", "/v/.bigforlinx/operations/x.json", ["e1", "e4"])
+        self.assertNotIn("--only", runs[0])
+        self.assertEqual(runs[1][-2:], ["--only", "e1,e4"])
+
+
 if __name__ == "__main__":
     unittest.main()
