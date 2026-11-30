@@ -94,6 +94,7 @@ FocusScope {
                         subtitle: page.subtitle(modelData.id)
                         tint: modelData.tint
                         tint2: modelData.tint2
+                        art: "../art/" + modelData.id + ".jpg"
                         width: Math.floor((content.width - 5 * Theme.gap) / 6)
                         height: Theme.px(360)
                         KeyNavigation.left: index > 0 ? tiles.itemAt(index - 1) : null

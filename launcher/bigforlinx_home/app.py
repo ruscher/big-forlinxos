@@ -26,7 +26,17 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QGuiApplication, QKeyEvent
 from PySide6.QtQml import QQmlApplicationEngine
 
-from . import __version__, covers, library, organizer, reasons, remote, repair, systems
+from . import (
+    __version__,
+    covers,
+    emuconfig,
+    library,
+    organizer,
+    reasons,
+    remote,
+    repair,
+    systems,
+)
 from .datetime_settings import DateTimeSettings
 from .firstrun import FirstRun
 from .gamepad import GamepadInput
@@ -238,6 +248,7 @@ class Home(QObject):
         except FileNotFoundError:
             self.toast.emit("error", QCoreApplication.translate("Home", "Emulator files are missing"))
             return
+        emuconfig.prepare(emus[0].id)          # e.g. leaving the game returns here
         env = _game_env()
         if self.settings.get("mangohud") and shutil.which("mangohud"):
             # the overlay for OpenGL/Vulkan games: FPS, frame time, CPU/GPU load

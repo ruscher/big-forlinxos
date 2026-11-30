@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Effects
 import QtQuick.Window
 import "."
 import "components"
@@ -42,36 +43,69 @@ ApplicationWindow {
     onVisibilityChanged: (v) => system.setActive(v !== Window.Hidden)
 
     // ---- background ---------------------------------------------------------
-    Image {
+    Item {
+        id: bgLayer
         anchors.fill: parent
-        source: "wallpaper.jpg"
-        sourceSize: Qt.size(win.width, win.height)
-        fillMode: Image.PreserveAspectCrop
-        visible: Theme.name === "dark" || Theme.name === "gamer"
-        opacity: Theme.name === "gamer" ? 0.55 : 1
-        asynchronous: true
-        cache: true
-    }
-    // the honeycomb is high-contrast: shade the top (greeting, title) and the
-    // bottom (hints) so small text stays readable; the middle stays vivid
-    Rectangle {
-        anchors.fill: parent
-        visible: Theme.name === "dark" || Theme.name === "gamer"
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.62) }
-            GradientStop { position: 0.32; color: Qt.rgba(0, 0, 0, 0.30) }
-            GradientStop { position: 0.72; color: Qt.rgba(0, 0, 0, 0.30) }
-            GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.66) }
+        Image {
+            anchors.fill: parent
+            source: "wallpaper.jpg"
+            sourceSize: Qt.size(win.width, win.height)
+            fillMode: Image.PreserveAspectCrop
+            visible: Theme.name === "dark" || Theme.name === "gamer"
+            opacity: Theme.name === "gamer" ? 0.55 : 1
+            asynchronous: true
+            cache: true
+        }
+        // the honeycomb is high-contrast: shade the top (greeting, title) and the
+        // bottom (hints) so small text stays readable; the middle stays vivid
+        Rectangle {
+            anchors.fill: parent
+            visible: Theme.name === "dark" || Theme.name === "gamer"
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.62) }
+                GradientStop { position: 0.32; color: Qt.rgba(0, 0, 0, 0.30) }
+                GradientStop { position: 0.72; color: Qt.rgba(0, 0, 0, 0.30) }
+                GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.66) }
+            }
+        }
+        Rectangle {
+            anchors.fill: parent
+            visible: Theme.name !== "dark" && Theme.name !== "gamer"
+            gradient: Gradient {
+                GradientStop { position: 0; color: Theme.bg2 }
+                GradientStop { position: 1; color: Theme.bg }
+            }
         }
     }
-    Rectangle {
-        anchors.fill: parent
-        visible: Theme.name !== "dark" && Theme.name !== "gamer"
-        gradient: Gradient {
-            GradientStop { position: 0; color: Theme.bg2 }
-            GradientStop { position: 1; color: Theme.bg }
-        }
+    // Frosted copy of the background for the glass cards (Tile.qml): drawn at
+    // a quarter of the size and blurred. The background is static, so this is
+    // rendered again only when it changes (theme, window size).
+    ShaderEffectSource {
+        id: bgSmall
+        sourceItem: bgLayer
+        textureSize: Qt.size(Math.max(1, Math.round(win.width / 4)), Math.max(1, Math.round(win.height / 4)))
+        visible: false
     }
+    MultiEffect {
+        id: frostFx
+        width: Math.max(1, Math.round(win.width / 4))
+        height: Math.max(1, Math.round(win.height / 4))
+        source: bgSmall
+        autoPaddingEnabled: false
+        blurEnabled: true
+        blur: 1.0
+        blurMax: 10
+        brightness: 0.04
+    }
+    ShaderEffectSource {
+        id: frostTex
+        sourceItem: frostFx
+        hideSource: true
+        visible: false
+    }
+    readonly property var frost: frostTex
+    // last pointer position seen by a card (hover focus needs real movement)
+    property var lastPointer: null
 
     // Dynamic backdrop for pages that provide one (backdropKey/Tint/Art/Label):
     // fades over the static wallpaper, behind the top bar too

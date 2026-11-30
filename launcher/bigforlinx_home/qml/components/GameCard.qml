@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Game entry: platform-colored card with the title (no cover art is shipped;
-// the card is generated so the library looks good without scraping).
+// Game entry: the game's cover (its own or downloaded, covers.py) under the
+// title; without a cover, a card generated from the platform color.
 import QtQuick
 import ".."
 
@@ -27,6 +27,30 @@ FocusScope {
         gradient: Gradient {
             GradientStop { position: 0; color: Qt.lighter(card.game.color || "#334", 1.25) }
             GradientStop { position: 1; color: Qt.darker(card.game.color || "#334", 2.2) }
+        }
+        clip: true
+        Image {
+            id: cover
+            anchors.fill: parent
+            anchors.margins: parent.border.width
+            source: card.game.art || ""
+            visible: status === Image.Ready
+            fillMode: Image.PreserveAspectCrop
+            verticalAlignment: Image.AlignTop
+            sourceSize.width: Math.round(card.width * 1.25)
+            asynchronous: true
+            cache: true
+        }
+        // the title stays readable over any cover
+        Rectangle {
+            anchors.fill: cover
+            visible: cover.visible
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.45) }
+                GradientStop { position: 0.35; color: "transparent" }
+                GradientStop { position: 0.55; color: Qt.rgba(0, 0, 0, 0.25) }
+                GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.88) }
+            }
         }
         Text {
             anchors { left: parent.left; top: parent.top; margins: Theme.px(16) }
