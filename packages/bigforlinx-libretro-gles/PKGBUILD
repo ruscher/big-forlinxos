@@ -1,0 +1,60 @@
+# Maintainer: Big ForlinxOS <https://github.com/ruscher/big-forlinxos>
+#
+# Flycast (Dreamcast / Naomi) and Play! (PlayStation 2) libretro cores built
+# for OpenGL ES 3. Arch Linux ARM's RetroArch is compiled against OpenGL ES,
+# and it refuses cores that ask for desktop OpenGL: Arch Linux ARM's
+# libretro-flycast and libretro-play do, so no Dreamcast or PS2 game started
+# ("Requesting OpenGL context, but RetroArch is compiled against OpenGLES").
+# Vulkan is no way out either: panvk refuses the RK3576's Mali-G52 (Bifrost v7).
+# Same upstream commits as Arch Linux ARM's packages, only the API differs.
+pkgname=bigforlinx-libretro-gles
+pkgver=20261129
+pkgrel=1
+_flycast=e88b0ced2243de137bcccac0072f0c1dd00d41bd   # = libretro-flycast 20261024.003748.ge88b0ced2243
+_play=505dac73149fece41b04dd961078ce3011a8bed5      # = libretro-play 20261022.144909.g505dac73149f
+pkgdesc='Flycast (Dreamcast) and Play! (PS2) libretro cores for OpenGL ES (Big ForlinxOS)'
+arch=('aarch64')
+url='https://github.com/flyinghead/flycast'
+license=('GPL-2.0-only' 'BSD-2-Clause')
+# from readelf -d: flycast -> libgomp libstdc++ libgcc; play -> GLESv2 bz2 sqlite z icu ssl curl
+depends=('glibc' 'libgomp' 'libstdc++' 'libgcc' 'libglvnd' 'bzip2' 'sqlite' 'zlib' 'icu' 'openssl' 'curl'
+         'libretro-core-info')
+makedepends=('git' 'cmake' 'ninja')
+provides=('libretro-flycast' 'libretro-play')
+conflicts=('libretro-flycast' 'libretro-play')
+options=('!lto' '!debug')
+source=("flycast::git+https://github.com/flyinghead/flycast.git#commit=$_flycast"
+        "play::git+https://github.com/jpd002/Play-.git#commit=$_play")
+sha256sums=('SKIP'
+            'SKIP')
+
+prepare() {
+	# only the submodules these builds use (the rest is for other platforms,
+	# the standalone programs or Vulkan); their commits are pinned upstream
+	cd "$srcdir/flycast"
+	git submodule update --init --depth 1 core/deps/libchdr core/deps/tinygettext core/deps/asio
+	git -C core/deps/tinygettext submodule update --init --depth 1
+	cd "$srcdir/play"
+	git submodule update --init --recursive --depth 1
+}
+
+build() {
+	# ninja runs nproc+2 jobs by default: too many for 2 GiB of RAM with these
+	# C++ sources; follow makepkg's MAKEFLAGS (-jN) when it sets one
+	local jobs=()
+	[[ $MAKEFLAGS =~ -j[[:space:]]*([0-9]+) ]] && jobs=(-j "${BASH_REMATCH[1]}")
+	cmake -S "$srcdir/flycast" -B "$srcdir/build-flycast" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+		-DLIBRETRO=ON -DUSE_GLES=ON -DUSE_VULKAN=OFF
+	ninja -C "$srcdir/build-flycast" "${jobs[@]}"
+	cmake -S "$srcdir/play" -B "$srcdir/build-play" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+		-DBUILD_LIBRETRO_CORE=ON -DBUILD_PLAY=OFF -DBUILD_TESTS=OFF -DUSE_GLES=ON
+	ninja -C "$srcdir/build-play" "${jobs[@]}"
+}
+
+package() {
+	install -Dm755 "$srcdir/build-flycast/flycast_libretro.so" "$pkgdir/usr/lib/libretro/flycast_libretro.so"
+	install -Dm755 "$(find "$srcdir/build-play" -name play_libretro.so -print -quit)" \
+		"$pkgdir/usr/lib/libretro/play_libretro.so"
+	install -Dm644 "$srcdir/flycast/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/flycast/LICENSE"
+	install -Dm644 "$srcdir/play/License.txt" "$pkgdir/usr/share/licenses/$pkgname/play/License.txt"
+}

@@ -216,3 +216,26 @@ Novos recursos:
    userdata.
 4. Boot mainline em modo trial → rede, GPU, VPU → benchmarks antes/depois.
 5. Sessão Gaming no hardware: cage + launcher + controles reais.
+
+## 29/11/2026 — SSD de jogos do usuário: análise e correções
+
+Teste com os jogos reais de um SSD (exFAT, USB 3), cada jogo aberto na placa
+pelo mesmo comando do launcher, com captura de tela conferida.
+
+| Problema | Causa | Correção |
+|---|---|---|
+| A lista de jogos não acompanhava o console selecionado | `Connections` atribuía `currentGames`, quebrando o binding na primeira mudança da biblioteca (varredura, favorito, volta de um jogo) | binding que relê `home.gameCount` (reproduzido em Xvfb: favoritar e navegar) |
+| Dreamcast e PS2 não iniciavam | o RetroArch do ALARM é GLES; o Flycast e o Play! do ALARM pedem OpenGL de desktop (o Play! derrubava o RetroArch com SIGSEGV) | pacote `bigforlinx-libretro-gles` (mesmos commits, `USE_GLES=ON`) |
+| Jogos de DS que pedem toque não andavam com controle | o melonDS usa o mouse por padrão | o launcher acrescenta `melonds_touch_mode = "Joystick"` (analógico direito + R3) sem sobrescrever a escolha do usuário |
+| `.7z` de Dreamcast viravam "jogos de MAME" | `.7z` só tinha o MAME como dono | arquivo compactado na pasta de um console de disco: motivo `packed` |
+| Disco de PS2 em CD (cue/bin) identificado como PS1 | supunha-se que todo PS2 é DVD | lê o `SYSTEM.CNF` (`BOOT2`) também em imagens raw; `.cue` aceito no PS2 |
+| ISO incompleto (56 de 506 MB) entrava na biblioteca e travava no "LOADING" | só se conferia o tamanho múltiplo de 2048 | compara com o tamanho declarado no ISO9660 (motivo `truncated`) |
+| PS3 e Xbox: centenas de "não identificados" | sem detecção | ISO de PS3 (`PS3VOLUME`/`PS3_GAME`), pastas com `default.xbe`/`default.xex`/`PS3_GAME`, ISOs XDVDFS: um aviso por jogo, com o título real (certificado XBE, `PARAM.SFO`) |
+| Reorganizar as pastas do SSD tirava os jogos da biblioteca | o link antigo, já quebrado, contava como "nome já usado" e depois era apagado | link quebrado é substituído |
+| `Streets of Rage 2 (USA).md` sumia | `.md` estava na lista de "nunca é jogo" (Markdown) | aceito na pasta do console ou com o cabeçalho `SEGA` |
+| 26 frases sem tradução | trabalho anterior sem pt-BR | traduzidas; `tools/i18n.py --check` passa |
+
+Resultado no SSD: 14 jogos na biblioteca, organizados em `Jogos/<console>/`.
+Shenmue foi convertido de 3 × `.7z` (cue/bin) para 3 CHDs verificados
+(3,6 → 1,2 GB) com `.m3u`. Sistemas sem emulador viável nesta placa (PS3,
+Xbox, Switch) ficaram em `Outros sistemas (não rodam na placa)/`, fora da busca.

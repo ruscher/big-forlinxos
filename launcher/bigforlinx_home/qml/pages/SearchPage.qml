@@ -10,7 +10,8 @@ FocusScope {
     property string pageTitle: qsTr("Search")
     property var hints: [{btn: "A", text: qsTr("Type / Play")}, {btn: "X", text: qsTr("Delete")}, {btn: "B", text: qsTr("Back")}]
     property string query: ""
-    property var results: home.search(query)
+    // home.gameCount: re-evaluated on every library change (favourites, rescans)
+    readonly property var results: { home.gameCount; return home.search(query) }
     focus: true
     Component.onCompleted: keys.forceActiveFocus()
 

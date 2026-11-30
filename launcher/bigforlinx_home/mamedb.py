@@ -10,15 +10,8 @@ from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
-from PySide6.QtCore import QCoreApplication
-
 DB_FILE = Path(__file__).resolve().parent / "data" / "mame.json.gz"
 BIOS, MECHANICAL, NOT_RUNNABLE, DEVICE = 1, 2, 4, 8
-
-
-def tr(text: str) -> str:
-    # pyside6-lupdate files module-level tr("...") calls under the empty context
-    return QCoreApplication.translate("", text)
 
 
 @dataclass(frozen=True)
@@ -53,17 +46,9 @@ class MameSet:
 
 
 def reason_text(code: str) -> str:
-    """Translated reason for a code from MameSet.why_not (literal strings, so
-    the translation tools find them)."""
-    if code == "mechanical":
-        return tr("pinball or mechanical machine: MAME does not emulate it as a game")
-    if code == "not-runnable":
-        return tr("not a runnable machine in MAME")
-    if code == "preliminary":
-        return tr("MAME's emulation of this system is preliminary (not playable)")
-    if code == "corrupt":
-        return tr("damaged file or incomplete copy: copy it again")
-    return code
+    """Translated reason for a code from MameSet.why_not."""
+    from .reasons import reason_text as text
+    return text(code)
 
 
 @cache

@@ -29,7 +29,7 @@ from PySide6.QtQml import QQmlApplicationEngine
 from . import __version__, library, remote, systems
 from .firstrun import FirstRun
 from .gamepad import GamepadInput
-from .media import MediaMonitor
+from .media import MEDIA_ROOT, MediaMonitor
 from .runner import Runner
 from .settings import Settings
 from .system import SystemMonitor
@@ -113,13 +113,20 @@ class Home(QObject):
         print(f"[library] {n} games in {library.GAMES_DIR}", flush=True)
         self.libraryChanged.emit()
 
-    def _game_dict(self, g: library.Game) -> dict:
+    def _game_dict(self, g: library.Game, emu_cache: dict | None = None) -> dict:
         plat = systems.BY_ID.get(g.platform)
+        cache = emu_cache if emu_cache is not None else {}
+        if g.platform not in cache:            # one lookup per platform, not per game
+            cache[g.platform] = plat.available_emulators() if plat else []
+        emus = cache[g.platform]
         return {"path": g.path, "title": g.title, "platform": g.platform,
                 "platformName": plat.name if plat else g.platform,
+                "maker": plat.maker if plat else "",
                 "color": plat.color if plat else "#444", "favorite": g.favorite,
                 "playSeconds": int(g.play_seconds), "lastPlayed": g.last_played,
-                "playCount": g.play_count, "size": g.size}
+                "playCount": g.play_count, "size": g.size,
+                "emulator": emus[0].name if emus else "",
+                "art": library.cover_art(Path(g.path))}
 
     @Property("QVariantList", notify=libraryChanged)
     def platforms(self):
@@ -136,15 +143,18 @@ class Home(QObject):
 
     @Slot(str, result="QVariantList")
     def games(self, platform: str):
-        return [self._game_dict(g) for g in self.lib.by_platform().get(platform, [])]
+        cache: dict = {}
+        return [self._game_dict(g, cache) for g in self.lib.by_platform().get(platform, [])]
 
     @Property("QVariantList", notify=libraryChanged)
     def recent(self):
-        return [self._game_dict(g) for g in self.lib.recent()]
+        cache: dict = {}
+        return [self._game_dict(g, cache) for g in self.lib.recent()]
 
     @Property("QVariantList", notify=libraryChanged)
     def favorites(self):
-        return [self._game_dict(g) for g in self.lib.favorites()]
+        cache: dict = {}
+        return [self._game_dict(g, cache) for g in self.lib.favorites()]
 
     @Property(int, notify=libraryChanged)
     def gameCount(self) -> int:
@@ -152,7 +162,8 @@ class Home(QObject):
 
     @Slot(str, result="QVariantList")
     def search(self, text: str):
-        return [self._game_dict(g) for g in self.lib.search(text)] if text.strip() else []
+        cache: dict = {}
+        return [self._game_dict(g, cache) for g in self.lib.search(text)] if text.strip() else []
 
     @Slot(str)
     def toggleFavorite(self, path: str) -> None:
@@ -221,12 +232,14 @@ class Home(QObject):
         if not exts:
             return []
         out = []
-        for d in _xdg_dirs(kind):
-            if not d.is_dir():
-                continue
-            for p in d.rglob("*"):
-                if p.is_file() and p.suffix.lower() in exts and not p.name.startswith("."):
-                    st = p.stat()
+        budget = [MEDIA_SCAN_LIMIT]               # entries visited, shared by every folder
+        for d, recursive in _media_dirs(kind):
+            for p in _walk_files(d, recursive, budget):
+                if p.suffix.lower() in exts:
+                    try:
+                        st = p.stat()
+                    except OSError:
+                        continue
                     out.append({"path": str(p), "title": p.stem, "folder": p.parent.name,
                                 "size": st.st_size, "mtime": st.st_mtime})
         out.sort(key=lambda x: x["mtime"], reverse=True)
@@ -313,29 +326,59 @@ MEDIA_EXT = {
 }
 
 
-def _xdg_dirs(kind: str) -> list[Path]:
-    """XDG user folders for a media kind (handles localized names)."""
+# The page lists files synchronously when it opens: a walk over a whole 2 TB
+# disk froze the interface for minutes. Removable drives are searched only in
+# their media folders (and their top level), and every walk has a budget.
+MEDIA_SCAN_LIMIT = 20000
+MEDIA_FOLDER_NAMES = {"video": ("Vídeos", "Videos", "Video", "Filmes", "Movies", "Séries", "Series"),
+                      "music": ("Músicas", "Music", "Musica", "Música")}
+
+
+def _media_dirs(kind: str) -> list[tuple[Path, bool]]:
+    """(folder, recursive) to search: the user's XDG folders (localized names
+    too), and on each removable drive its media folders plus its top level."""
     key = {"video": "VIDEOS", "music": "MUSIC"}[kind]
-    found: list[Path] = []
+    found: list[tuple[Path, bool]] = []
     cfg = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "user-dirs.dirs"
     try:
         for line in cfg.read_text().splitlines():
             if line.startswith(f"XDG_{key}_DIR="):
-                found.append(Path(line.split("=", 1)[1].strip('"').replace("$HOME", str(Path.home()))))
+                d = Path(line.split("=", 1)[1].strip('"').replace("$HOME", str(Path.home())))
+                if d != Path.home():                # XDG points unset folders at $HOME
+                    found.append((d, True))
     except OSError:
         pass
-    names = {"video": ("Vídeos", "Videos"), "music": ("Músicas", "Music")}[kind]
-    found += [Path.home() / n for n in names]
-    # removable media mounted by udisks
-    media = Path("/run/media") / os.environ.get("USER", "")
-    if media.is_dir():
-        found += [p for p in media.iterdir() if p.is_dir()]
+    found += [(Path.home() / n, True) for n in MEDIA_FOLDER_NAMES[kind]]
+    try:                                        # BIGFORLINX_MEDIA_ROOT in tests
+        drives = [p for p in MEDIA_ROOT.iterdir() if p.is_dir()]
+    except OSError:
+        drives = []
+    wanted = {n.lower() for n in MEDIA_FOLDER_NAMES[kind]}
+    for drive in drives:
+        found.append((drive, False))
+        try:
+            found += [(e, True) for e in drive.iterdir() if e.is_dir() and e.name.lower() in wanted]
+        except OSError:
+            continue
     seen, out = set(), []
-    for p in found:
-        if p not in seen:
-            seen.add(p)
-            out.append(p)
+    for d, rec in found:
+        if d not in seen:
+            seen.add(d)
+            out.append((d, rec))
     return out
+
+
+def _walk_files(top: Path, recursive: bool, budget: list[int]):
+    """Files under top (hidden entries and symlinked folders skipped), until
+    the shared budget of visited entries runs out."""
+    for dirpath, dirnames, filenames in os.walk(top, onerror=lambda e: None):
+        dirnames[:] = [d for d in dirnames if not d.startswith(".")] if recursive else []
+        for f in filenames:
+            budget[0] -= 1
+            if budget[0] < 0:
+                return
+            if not f.startswith("."):
+                yield Path(dirpath, f)
 
 
 def _game_env() -> dict[str, str]:
@@ -421,6 +464,9 @@ def main() -> int:
     ctx.setContextProperty("gamepads", pad)
     ctx.setContextProperty("firstRun", first_run)
     ctx.setContextProperty("media", media)
+    # the welcome screen waits for a button: screenshot runs skip it unless asked
+    ctx.setContextProperty("welcomeAllowed", not os.environ.get("BIGFORLINX_SCREENSHOT")
+                           or os.environ.get("BIGFORLINX_WELCOME") == "1")
     engine.load(QUrl.fromLocalFile(str(HERE / "qml" / "Main.qml")))
     if not engine.rootObjects():
         return 1

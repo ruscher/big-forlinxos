@@ -191,6 +191,25 @@ class Library:
         self.save()
 
 
+ART_EXTS = (".png", ".jpg", ".jpeg", ".webp")
+
+
+def cover_art(rom: Path) -> str:
+    """The user's own cover for a game, as a file URL ("" when there is none):
+    an image named like the game next to it (Game.png beside Game.sfc), or in
+    a covers/ folder there. Nothing is downloaded; no art is shipped."""
+    stems = [rom.stem]
+    if rom.parent.name == rom.stem:            # multi-file game folder: Game/Game.m3u
+        stems.append(rom.parent.name)
+    for folder in (rom.parent, rom.parent / "covers"):
+        for stem in stems:
+            for ext in ART_EXTS:
+                p = folder / (stem + ext)
+                if p.is_file():
+                    return p.resolve().as_uri()
+    return ""
+
+
 def file_hash(path: Path, algo: str = "md5") -> str:
     h = hashlib.new(algo)
     with path.open("rb") as fh:
@@ -218,5 +237,6 @@ def check_bios(base: Path = GAMES_DIR) -> list[BiosStatus]:
                 out.append(BiosStatus(plat.id, name, md5, "missing"))
                 continue
             got = file_hash(p)
-            out.append(BiosStatus(plat.id, name, md5, "ok" if got == md5 else "mismatch", got))
+            # md5 "": several valid versions exist (e.g. Atari ST TOS)
+            out.append(BiosStatus(plat.id, name, md5, "ok" if got == md5 or not md5 else "mismatch", got))
     return out

@@ -1,0 +1,88 @@
+# Maintainer: Big ForlinxOS <https://github.com/ruscher/big-forlinxos>
+#
+# libretro cores that Arch Linux ARM does not package, for the systems the
+# launcher would otherwise not run: Atari Lynx, 7800, 5200/800 and Jaguar,
+# Neo Geo Pocket, WonderSwan, Virtual Boy, ColecoVision, Intellivision,
+# Odyssey 2, Pokemon Mini, ZX Spectrum, Amstrad CPC, plus DOSBox Pure (DOS
+# games with controller mapping), Stella (Atari 2600), VICE (C64) and PUAE
+# (Amiga) as cores. Inside RetroArch they get the controller profiles
+# (bigforlinx-joypad-autoconfig) and the same exit combo as every other
+# system. Each source is pinned to a commit and checked by SHA-256.
+# No BIOS or game is included.
+pkgname=bigforlinx-libretro-cores
+pkgver=20261129
+pkgrel=1
+pkgdesc='Extra libretro cores for Big ForlinxOS (Lynx, NGP, WonderSwan, Virtual Boy, Jaguar, 7800, DOS, ...)'
+arch=('aarch64')
+url='https://github.com/libretro'
+license=('GPL-2.0-or-later' 'GPL-3.0-or-later' 'LicenseRef-libretro-cores')
+depends=('glibc' 'gcc-libs' 'zlib' 'libretro-core-info')
+makedepends=('make')
+options=('!lto' '!debug')
+
+# name  repository  commit  directory with the libretro Makefile  make arguments
+_cores=(
+	"beetle-lynx-libretro|libretro/beetle-lynx-libretro|fcdefcfb3c11d6d2e71be076a5d3df2e88ab73ed|.|"
+	"beetle-ngp-libretro|libretro/beetle-ngp-libretro|a50d5ac288a81f2104ddf43195a4efdd15c72227|.|"
+	"beetle-wswan-libretro|libretro/beetle-wswan-libretro|4b01295838ea89e3f1355bbe4cb5cf98aa6108cd|.|"
+	"beetle-vb-libretro|libretro/beetle-vb-libretro|d5ae54c8e23b573a3b34e888b2d48a588027e92c|.|"
+	"prosystem-libretro|libretro/prosystem-libretro|8a88014287c7a01cd568067e5a557d0a2b2a051f|.|"
+	"stella2023|libretro/stella2023|ba52c43b9eda950eb0c0eec69cda9b17dee8c39b|src/os/libretro|"
+	"dosbox-pure|libretro/dosbox-pure|e39497e7c2a32c67c26e6598dd14f6d58c384bfd|.|"
+	"fuse-libretro|libretro/fuse-libretro|e997e2bc32c888348f862f69f2c53babfedf7791|.|-f Makefile.libretro"
+	"vice-libretro|libretro/vice-libretro|9dba3735d988a857a596cabcc0281ad20bcc90e4|.|EMUTYPE=x64sc"
+	"libretro-uae|libretro/libretro-uae|d366f77c60e5a5f059f129cc3773d3048306083b|.|"
+	"virtualjaguar-libretro|libretro/virtualjaguar-libretro|4e27ea44da58978d7f02a68a4d6bf36553cc25a2|.|"
+	"PokeMini|libretro/PokeMini|132111b76343559860532a1ccc094f93f1ed5650|.|-f Makefile.libretro"
+	"Gearcoleco|drhelius/Gearcoleco|cc4bea36410d185f97a706f78caf0a96b2d59095|platforms/libretro|"
+	"FreeIntv|libretro/FreeIntv|23fdc03330c31dc7c866ef216a74baf25e4095e5|.|"
+	"libretro-o2em|libretro/libretro-o2em|679d6fec04963f6e70a7ec217e3d0ebb1fe472fc|.|"
+	"libretro-atari800|libretro/libretro-atari800|87ed799f7c7f4366f4253169a1cddc7efb9ab80d|.|"
+	"libretro-cap32|libretro/libretro-cap32|06ad0da5d003ab8f2359300ebce4cf31d4c55b6e|.|"
+)
+source=()
+for _c in "${_cores[@]}"; do
+	IFS='|' read -r _n _r _h _d _a <<<"$_c"
+	source+=("$_n-$_h.tar.gz::https://github.com/$_r/archive/$_h.tar.gz")
+done
+unset _c _n _r _h _d _a
+sha256sums=('3dd45a6f6585c444a415cb097996c572467754748e7163eca466d89b31bd8b37'
+            'ffeabf2a357548f3a55423d542c31bb1e08571d81d7104f8213df3bfa2eb9c9f'
+            'bce15c0e2505e15b7b55fa1d51b4a12219d07a67be62bbca5c26678d0d89c659'
+            'ccbed557d3f316c9123f81d1ca5357c5f12100bad6aea3326caefca2a1c08189'
+            '23401c8b104ef24db111bbc4b13e37f224ffe16febfb89c704c70cdb269603bc'
+            '1f3425b0ddab23dad3c46d08780cc01cb919c47cc04b3b1318e798e0c22c03c5'
+            '2ab3a532739450563a93e5cb833cfdff72c2aedb9aa8fe543694d1fd1dfc188c'
+            '3b8af49fda13ed29ac6b9b03038a2761e397cc06a004dc499be64d5d3917d4a0'
+            'eb7109c41e944b1ec3b6726d611a5081330ee3594d3c899370db177352e79978'
+            '65fc607cce8e0e9614b089674e63c90651f62e91dfdb88c2df1e9bd09d511e60'
+            '4df597b8b23bf6b615f085081a9abbe4ba873b06437269e2fcfa5d19ec98b434'
+            '53d1266404a823d1cf11b66b0d837c34604fa1623576275e52ec796b663ca2cf'
+            '9a27bc3c9182a3fe48aeb0651787d0c02cbfb1543e94970ac7c374dcec7e19b1'
+            '190b5463baf3c19099e293f145a8daba50ddd3b17b59d26eeb27a671ef25a3e1'
+            'd69453c179d1a4b63d3f937060bb255c3f02db904e7b2d22ae79042bce3997f1'
+            '9a26c60cd47f24584240194f1b528417c91ffa4adb7e747cc9e03742d9e02c51'
+            '15ebb0e6c5efefd224f11bc33cd8ef584fef7c1757102e8df735edbe611f562d')
+
+build() {
+	local c n r h d a
+	for c in "${_cores[@]}"; do
+		IFS='|' read -r n r h d a <<<"$c"
+		echo "==> $n"
+		# shellcheck disable=SC2086  # $a holds separate make arguments
+		make -C "$srcdir/$n-$h/$d" platform=unix $a
+	done
+}
+
+package() {
+	local c n r h d a so lic
+	install -d "$pkgdir/usr/lib/libretro"
+	for c in "${_cores[@]}"; do
+		IFS='|' read -r n r h d a <<<"$c"
+		so=$(find "$srcdir/$n-$h/$d" -maxdepth 1 -name '*_libretro.so' -print -quit)
+		[[ -n $so ]] || { echo "no core built for $n" >&2; return 1; }
+		install -m755 "$so" "$pkgdir/usr/lib/libretro/"
+		lic=$(find "$srcdir/$n-$h" -maxdepth 2 -iregex '.*/\(copying\|license\|licence\)\(\.txt\|\.md\)?' -print -quit)
+		[[ -n $lic ]] && install -Dm644 "$lic" "$pkgdir/usr/share/licenses/$pkgname/$n/${lic##*/}"
+	done
+}

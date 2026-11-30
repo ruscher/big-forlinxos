@@ -27,7 +27,7 @@ from PySide6.QtCore import (
     Slot,
 )
 
-from . import mamedb, systems
+from . import importer, reasons, systems
 from .library import GAMES_DIR
 
 # BIGFORLINX_MEDIA_ROOT: tests point it at a sandbox (never the host mounts)
@@ -49,7 +49,9 @@ class Volume:
     device: str
 
     def as_map(self) -> dict:
-        return {"path": self.path, "name": self.name, "size": human_size(self.size), "device": self.device}
+        root, missing = folder_layout(self.path)
+        return {"path": self.path, "name": self.name, "size": human_size(self.size), "device": self.device,
+                "writable": os.access(self.path, os.W_OK), "folderRoot": root, "missingFolders": len(missing)}
 
 
 def human_size(n: int, decimal_point: str | None = None) -> str:
@@ -110,6 +112,64 @@ def volumes(root: Path = MEDIA_ROOT) -> list[Volume]:
     return found
 
 
+GAME_ROOTS = ("jogos", "games", "roms")
+DEFAULT_ROOT = "Jogos"
+
+
+def _game_root(path: str) -> str | None:
+    try:
+        top = [e for e in os.scandir(path) if e.is_dir(follow_symlinks=False)]
+    except OSError:
+        return None
+    named = sorted(e.name for e in top if e.name.lower() in GAME_ROOTS)
+    return named[0] if named else None
+
+
+def folder_layout(path: str) -> tuple[str, list[systems.Platform]]:
+    """(the games folder on the device, or "Jogos" when there is none; the
+    consoles that have no folder of their own in it yet)."""
+    root = _game_root(path)
+    have: set[str] = set()
+    if root:
+        try:
+            for e in os.scandir(Path(path, root)):
+                if e.is_dir(follow_symlinks=False):
+                    pid = importer.FOLDER_TO_PLATFORM.get(importer._norm(e.name))
+                    if pid:
+                        have.add(pid)
+        except OSError:
+            pass
+    return root or DEFAULT_ROOT, [p for p in systems.PLATFORMS if p.id not in have]
+
+
+def create_folders(path: str) -> tuple[int, str]:
+    """One folder per console in the device's games folder (created when
+    missing), and a LEIA-ME.txt listing what goes in each. Nothing else on
+    the device changes. Returns (folders created, error message)."""
+    root_name, missing = folder_layout(path)
+    root = Path(path, root_name)
+    made = 0
+    try:
+        root.mkdir(exist_ok=True)
+        for plat in missing:
+            (root / plat.device_folder).mkdir(exist_ok=True)
+            made += 1
+        lines = [tr("Big ForlinxOS: put each game in its console's folder, then plug the device "
+                    "into the board and choose “Look for games”."), "",
+                 tr("Games in a folder that is not a console's are searched for too, but a console "
+                    "folder is always right: its games are found even when their files carry no "
+                    "signature."), ""]
+        for plat in systems.PLATFORMS:
+            exts = " ".join(sorted(set(plat.extensions) | ({".zip"} if plat.id in systems.ARCHIVE_PLATFORMS else set())))
+            bios = ", ".join(n for n, _ in plat.bios)
+            lines.append(f"{plat.device_folder}/  —  {plat.name}: {exts}"
+                         + (f"   (BIOS: {bios})" if bios else ""))
+        (root / tr("README.txt")).write_text("\r\n".join(lines) + "\r\n", encoding="utf-8")
+    except OSError as e:
+        return made, tr("Could not create the folders: %1").replace("%1", e.strerror or str(e))
+    return made, ""
+
+
 def search_roots(path: str) -> tuple[list[str], bool]:
     """Games/ or ROMs/ at the top of the volume when present (organised by the
     user: every heuristic allowed); otherwise the whole volume, strict."""
@@ -127,13 +187,18 @@ def summarize(report: dict) -> dict:
         counts[g["platform"]] = counts.get(g["platform"], 0) + 1
     per = sorted(({"name": PLATFORM_NAMES.get(k, k), "count": v} for k, v in counts.items()),
                  key=lambda x: (-x["count"], x["name"]))
-    unsupported = [{"title": u.get("title") or Path(u["source"]).stem, "reason": mamedb.reason_text(u["reason"])}
+    unsupported = [{"title": u.get("title") or Path(u["source"]).stem,
+                    "reason": reasons.reason_text(u["reason"], PLATFORM_NAMES),
+                    "damaged": reasons.is_damaged(u["reason"])}
                    for u in report.get("unsupported", [])]
+    # broken files first: they are the ones the user can act on
+    unsupported.sort(key=lambda u: not u["damaged"])
     missing = sorted({g["note"].split(":", 1)[1] for g in report.get("games", [])
                       if g.get("note", "").startswith("needs-parent:")})
     total_bytes = int(report.get("bytes", 0))
     return {"total": sum(counts.values()), "platforms": per, "unknown": len(report.get("unknown", [])),
-            "unsupported": unsupported, "missingParents": missing,
+            "unsupported": unsupported, "damaged": sum(u["damaged"] for u in unsupported),
+            "missingParents": missing,
             "bytes": total_bytes, "sizeText": human_size(total_bytes)}
 
 
@@ -148,27 +213,8 @@ def free_bytes(path: Path = GAMES_DIR) -> int:
 def prune_links(games: Path = GAMES_DIR, media_root: Path = MEDIA_ROOT) -> int:
     """Delete library links into a storage device that is no longer there.
     Copied games (real files) are never touched. Returns how many went."""
-    removed = 0
-    if not games.is_dir():
-        return 0
     prefix = str(media_root) + "/"
-    for dirpath, dirnames, filenames in os.walk(games, topdown=False):
-        for name in filenames + dirnames:
-            p = Path(dirpath, name)
-            if not p.is_symlink():
-                continue
-            target = os.readlink(p)
-            if target.startswith(prefix) and not os.path.exists(p):
-                p.unlink()
-                removed += 1
-        # a multi-file game's own folder (cue+bin...) left empty
-        d = Path(dirpath)
-        if d.parent != games and d != games:
-            try:
-                d.rmdir()
-            except OSError:
-                pass
-    return removed
+    return importer.clean_library(games, lambda p, t: t.startswith(prefix) and not os.path.exists(p))
 
 
 class MediaMonitor(QObject):
@@ -181,6 +227,8 @@ class MediaMonitor(QObject):
     importProgress = Signal(str, int)         # path, percent (copies)
     importFinished = Signal("QVariantMap")
     libraryPruned = Signal(int)
+    foldersCreated = Signal("QVariantMap")    # path, created, root, error
+    trashFinished = Signal("QVariantMap")     # path, trashed, error
     busyChanged = Signal()
 
     def __init__(self, parent: QObject | None = None, startup_delay_ms: int = 2500) -> None:
@@ -201,7 +249,8 @@ class MediaMonitor(QObject):
         QTimer.singleShot(startup_delay_ms, self.refresh)
         if os.environ.get("BIGFORLINX_MEDIA_PREVIEW") == "1":   # UI tests / screenshots
             QTimer.singleShot(300, lambda: self.volumeAdded.emit(
-                {"path": "/preview", "name": "SanDisk Cruzer Blade (DAC2-06CE)", "size": "16 GB", "device": ""}))
+                {"path": "/preview", "name": "SanDisk Cruzer Blade (DAC2-06CE)", "size": "16 GB", "device": "",
+                 "writable": True, "folderRoot": DEFAULT_ROOT, "missingFolders": len(systems.PLATFORMS)}))
 
     @Property(bool, notify=busyChanged)
     def busy(self) -> bool:
@@ -277,11 +326,12 @@ class MediaMonitor(QObject):
                 "path": path, "name": "SanDisk Cruzer Blade (DAC2-06CE)", "total": 2, "bytes": 1_200_000_000,
                 "sizeText": "1.2 GB", "free": 5_400_000_000, "freeText": "5.4 GB", "canCopy": True,
                 "platforms": [{"name": "MAME (Arcade)", "count": 2}], "unknown": 0, "missingParents": [],
-                "unsupported": [{"title": "World Poker Tour v14.00",
-                                 "reason": mamedb.reason_text("mechanical")}]}))
+                "damaged": 1, "unsupported": [
+                    {"title": "F-Zero AX Monster Ride", "reason": reasons.reason_text("corrupt"), "damaged": True},
+                    {"title": "World Poker Tour v14.00", "reason": reasons.reason_text("mechanical"), "damaged": False}]}))
             return
         roots, strict = search_roots(path)
-        self._run(path, ["--dry-run", "--json", *(["--strict"] if strict else []), *roots],
+        self._run(path, ["--dry-run", "--json", "--volume", path, *(["--strict"] if strict else []), *roots],
                   lambda p, c, o, e: self._scanned(p, c, o, e))
 
     def _scanned(self, path: str, code: int, out: str, err: str) -> None:
@@ -299,10 +349,39 @@ class MediaMonitor(QObject):
         if mode not in ("link", "copy"):
             return
         roots, strict = search_roots(path)
-        args = ["--mode", mode, "--json", "--progress", *(["--strict"] if strict else []), *roots]
+        args = ["--mode", mode, "--json", "--progress", "--volume", path, *(["--strict"] if strict else []), *roots]
         self._run(path, args, lambda p, c, o, e, m=mode: self._imported(p, c, o, e, m))
 
     def _imported(self, path: str, code: int, out: str, err: str, mode: str) -> None:
         res = self._result(path, code, out, err)
         res["mode"] = mode
         self.importFinished.emit(res)
+
+    @Slot(str)
+    def createFolders(self, path: str) -> None:
+        """One folder per console on the device (asked by the user)."""
+        root, _ = folder_layout(path)
+        if path == "/preview":                  # UI tests: never write anywhere
+            made, err = len(systems.PLATFORMS), ""
+        else:
+            made, err = create_folders(path)
+        if path in self._known or path == "/preview":
+            self.foldersCreated.emit({"path": path, "created": made, "root": root, "error": err})
+
+    @Slot(str)
+    def trashDamaged(self, path: str) -> None:
+        """Move the damaged games found on the device to its own trash."""
+        if path == "/preview":
+            QTimer.singleShot(200, lambda: self.trashFinished.emit({"path": path, "trashed": 1, "error": ""}))
+            return
+        roots, strict = search_roots(path)
+        self._run(path, ["--trash-damaged", "--json", "--volume", path, *(["--strict"] if strict else []), *roots],
+                  lambda p, c, o, e: self._trashed(p, c, o, e))
+
+    def _trashed(self, path: str, code: int, out: str, err: str) -> None:
+        try:
+            report = json.loads(out[out.find("{"):out.rfind("}") + 1])
+        except ValueError:
+            report = {}
+        error = "; ".join(report.get("errors", [])[:3]) if report else (err or tr("The search failed."))
+        self.trashFinished.emit({"path": path, "trashed": int(report.get("trashed", 0)), "error": error})

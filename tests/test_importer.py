@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """bigforlinx-import-games: identification and filing, on synthetic files that
 carry the real console signatures (no game data is used or shipped)."""
+import os
 import shutil
 import struct
 import sys
@@ -12,7 +13,7 @@ from pathlib import Path
 TOP = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOP / "launcher"))
 
-from bigforlinx_home import importer, library, media
+from bigforlinx_home import importer, library, media, reasons, systems
 
 
 def pvd(system_id: str, root_lba: int = 0, root_size: int = 0) -> bytes:
@@ -75,7 +76,7 @@ class ImporterTests(unittest.TestCase):
         (s / "misc" / "Shooter.iso").write_bytes(
             cooked_iso("PLAYSTATION", {"SYSTEM.CNF": b"BOOT2 = cdrom0:\\SLUS_000.00;1\r\n"}))
         (s / "misc" / "Portable.iso").write_bytes(cooked_iso("PSP GAME"))
-        gc = bytearray(0x40); struct.pack_into(">I", gc, 0x1C, 0xC2339F3D)
+        gc = bytearray(2048); struct.pack_into(">I", gc, 0x1C, 0xC2339F3D)      # whole 2048-byte sectors
         (s / "misc" / "Cube.iso").write_bytes(bytes(gc))
         pbp = bytearray(0x80); pbp[0:4] = b"\x00PBP"; struct.pack_into("<I", pbp, 0x24, 0x60)
         pbp[0x60:0x68] = b"PSISOIMG"
@@ -130,7 +131,7 @@ class ImporterTests(unittest.TestCase):
             "Epic.m3u": ("psx", "content"),
         }
         self.assertEqual(got, expect)
-        self.assertEqual(sorted(u.name for u in unknown), ["fighter.zip", "readme.txt"])
+        self.assertEqual(sorted(u.name for u in unknown), ["fighter.zip"])   # readme.txt: never a game
         items, _ = importer.plan([self.src], self.dest)
         by = {i.source.name: i for i in items}
         self.assertEqual(by["robocop.zip"].title, "Robocop (World, revision 4)")
@@ -291,6 +292,301 @@ class RemovalAndCopyTests(unittest.TestCase):
         lib2.scan()
         self.assertTrue(lib2.games[key].favorite)
         self.assertEqual(lib2.games[key].play_count, 3)
+
+
+def snes_rom(blank_header: bool = False) -> bytes:
+    """256 KiB LoROM image with a valid internal header (or a blanked one)."""
+    rom = bytearray(256 * 1024)
+    if not blank_header:
+        rom[0x7FC0:0x7FD5] = b"TEST CART".ljust(21)
+        rom[0x7FD5] = 0x20                                   # LoROM
+        struct.pack_into("<HH", rom, 0x7FDC, 0x1234 ^ 0xFFFF, 0x1234)
+    rom[0:4] = b"\x5c\x0c\x80\x80"
+    return bytes(rom)
+
+
+def pe_exe() -> bytes:
+    exe = bytearray(0x200); exe[0:2] = b"MZ"; struct.pack_into("<I", exe, 0x3C, 0x80); exe[0x80:0x84] = b"PE\0\0"
+    return bytes(exe)
+
+
+def elf(machine: int) -> bytes:
+    h = bytearray(64); h[0:4] = b"\x7fELF"; h[4] = 2; h[5] = 1
+    struct.pack_into("<HH", h, 16, 3, machine)
+    return bytes(h)
+
+
+class DeviceTests(unittest.TestCase):
+    """What the user found on a real pendrive: an emulator bundle, programs for
+    other systems, a Redump Dreamcast disc, damaged copies, console folders."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        t = Path(self.tmp.name)
+        self.vol, self.lib = t / "media" / "PENDRIVE", t / "lib"
+        v = self.vol
+        rr = v / "Rock Racer"; rr.mkdir(parents=True)
+        (rr / "ROCK.BIN").write_bytes(snes_rom(blank_header=True))
+        (rr / "zsnesw.cfg").write_text("x"); (rr / "Rock Racer.exe").write_bytes(pe_exe())
+        (v / "bomber").mkdir(); (v / "bomber" / "Bomber.exe").write_bytes(pe_exe())
+        for arch, m in (("x64", 0x3E), ("arm64", 0xB7)):
+            (v / "Beast Remake" / arch).mkdir(parents=True)
+            (v / "Beast Remake" / arch / "Beast Remake").write_bytes(elf(m))
+            (v / "Beast Remake" / arch / "libcef.so").write_bytes(elf(m))
+        (v / "Nintendo").mkdir(); (v / "Nintendo" / "Kart [v0].nsp").write_bytes(b"PFS0")
+        dc = v / "Dreamcast" / "Saga (Disc 1)"; dc.mkdir(parents=True)
+        track = bytearray(2352 * 20); track[0:12] = b"\x00" + b"\xff" * 10 + b"\x00"
+        track[16:31] = b"SEGA SEGAKATANA"
+        (dc / "Saga (Disc 1) (Track 1).bin").write_bytes(bytes(track))
+        (dc / "Saga (Disc 1) (Track 2).bin").write_bytes(b"\0" * 2352 * 4)
+        (dc / "Saga (Disc 1).cue").write_text(
+            'FILE "Saga (Disc 1) (Track 1).bin" BINARY\n  TRACK 01 MODE1/2352\n    INDEX 01 00:00:00\n'
+            'FILE "Saga (Disc 1) (Track 2).bin" BINARY\n  TRACK 02 AUDIO\n    INDEX 01 00:00:00\n')
+        ps = v / "PlayStation"; ps.mkdir()
+        (ps / "Half.cue").write_text('FILE "Half (Track 1).bin" BINARY\n  TRACK 01 MODE2/2352\n'
+                                     'FILE "Half (Track 2).bin" BINARY\n  TRACK 02 AUDIO\n')
+        (ps / "Half (Track 1).bin").write_bytes(raw_ps1_bin())          # track 2 never copied
+        (ps / "Cut.cue").write_text('FILE "Cut.bin" BINARY\n  TRACK 01 MODE2/2352\n')
+        (ps / "Cut.bin").write_bytes(raw_ps1_bin()[:-100])               # copy interrupted
+        (ps / "Lone Racer.bin").write_bytes(raw_ps1_bin())               # no .cue at all
+        (v / "SNES").mkdir()
+        (v / "SNES" / "Cart.bin").write_bytes(snes_rom())                # SNES ROM named .bin
+        (v / "SNES" / "movie.iso").write_bytes(b"\0" * 4096)            # not a SNES format
+        (v / "SNES" / "cover.jpg").write_bytes(b"x")                     # ignored
+        (v / "Mega Drive").mkdir()
+        (v / "Mega Drive" / "Rage 2 (USA).md").write_bytes(b"\0" * 4096)   # .md in its console's folder
+        md = bytearray(0x400); md[0x100:0x104] = b"SEGA"
+        (v / "Brawler (USA).md").write_bytes(bytes(md))                  # .md with a cartridge header
+        (v / "NOTES.md").write_text("# my notes")                        # Markdown: never a game
+        (v / "Form1.vb").write_text("Public Class Form1")                # weak extensions on a
+        (v / "server.crt").write_text("-----BEGIN CERTIFICATE-----")    # whole-drive search
+        (v / "start.bat").write_text("@echo off")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def plan(self, strict=True):
+        items, unknown = importer.plan([self.vol], self.lib, strict=strict)
+        return {i.source.name: i for i in items}, {u.name for u in unknown}
+
+    def test_found_and_why_not(self):
+        by, unknown = self.plan()
+        rock = by["ROCK.BIN"]
+        self.assertEqual((rock.platform, rock.how, rock.title), ("snes", "bundle", "Rock Racer"))
+        self.assertEqual(rock.dest.name, "Rock Racer.sfc")                # the library shows .sfc
+        self.assertNotIn("Rock Racer.exe", by)                             # the bundled emulator
+        self.assertEqual((by["Bomber.exe"].note, by["Bomber.exe"].title), ("windows", "bomber"))
+        progs = [i for i in by.values() if i.note.startswith("linux")]
+        self.assertEqual([(i.note, i.title) for i in progs], [("linux-arm", "Beast Remake")])  # one per program
+        self.assertEqual(by["Kart [v0].nsp"].note, "system:Nintendo Switch")
+        saga = by["Saga (Disc 1).cue"]
+        self.assertEqual((saga.platform, saga.how), ("dreamcast", "folder"))
+        self.assertEqual(by["Half.cue"].note, "missing-files:Half (Track 2).bin")
+        self.assertEqual(by["Cut.cue"].note, "truncated")
+        lone = by["Lone Racer.bin"]
+        self.assertEqual((lone.platform, lone.dest.name), ("psx", "Lone Racer.cue"))
+        self.assertIn("MODE2/2352", lone.cue)
+        self.assertEqual((by["Cart.bin"].platform, by["Cart.bin"].dest.name), ("snes", "Cart.sfc"))
+        self.assertEqual(by["movie.iso"].note, "wrong-format:snes:.iso")
+        self.assertNotIn("cover.jpg", by)
+        self.assertEqual((by["Rage 2 (USA).md"].platform, by["Rage 2 (USA).md"].how), ("megadrive", "folder"))
+        self.assertEqual(by["Brawler (USA).md"].platform, "megadrive")
+        self.assertNotIn("NOTES.md", by)
+        self.assertNotIn("NOTES.md", unknown)
+        for weak in ("Form1.vb", "server.crt", "start.bat"):
+            self.assertNotIn(weak, by)
+            self.assertIn(weak, unknown)
+        self.assertTrue(all(reasons.is_damaged(by[n].note) for n in ("Half.cue", "Cut.cue")))
+        self.assertFalse(reasons.is_damaged(by["Bomber.exe"].note))
+
+    def test_import_library_and_removal(self):
+        state = Path(self.tmp.name) / "s.json"
+        self.assertEqual(importer.main(["--volume", str(self.vol), "--dest", str(self.lib), "--json",
+                                        "--strict", str(self.vol)]), 0)
+        lib = library.Library(base=self.lib, state_file=state)
+        lib.scan()
+        titles = {(g.platform, g.title) for g in lib.games.values()}
+        for t in (("snes", "Rock Racer"), ("dreamcast", "Saga"), ("psx", "Lone Racer"), ("snes", "Cart"),
+                  ("megadrive", "Rage 2"), ("megadrive", "Brawler")):
+            self.assertIn(t, titles)
+        self.assertEqual(len(titles), 6)                                   # nothing broken was filed
+        cue = self.lib / "psx" / "Lone Racer" / "Lone Racer.cue"
+        self.assertTrue(cue.is_file() and not cue.is_symlink())
+        # the device is removed: links, the written .cue and the game folders go
+        shutil.rmtree(self.vol)
+        media.prune_links(self.lib, self.vol.parent)
+        self.assertFalse(cue.exists())
+        self.assertFalse((self.lib / "psx" / "Lone Racer").exists())
+        lib.scan()
+        self.assertEqual(lib.games, {})
+
+    def test_reimport_follows_the_device(self):
+        args = ["--volume", str(self.vol), "--dest", str(self.lib), "--json", str(self.vol)]
+        importer.main(args)
+        link = self.lib / "snes" / "Cart.sfc"
+        self.assertTrue(link.is_symlink())
+        (self.vol / "SNES" / "Cart.bin").unlink()                          # deleted on a computer
+        importer.main(args)
+        self.assertFalse(link.is_symlink())
+        # linked first, copied later: the link becomes a real copy
+        rock = self.lib / "snes" / "Rock Racer.sfc"
+        self.assertTrue(rock.is_symlink())
+        importer.main(["--mode", "copy", *args])
+        self.assertTrue(rock.is_file() and not rock.is_symlink())
+
+    def test_reorganised_device_keeps_every_game(self):
+        # the user moved the games into Jogos/<console>/ on a computer: the
+        # old links are broken, the new import must replace them, not skip
+        args = ["--volume", str(self.vol), "--dest", str(self.lib), "--json", str(self.vol)]
+        importer.main(args)
+        link = self.lib / "snes" / "Cart.sfc"
+        self.assertTrue(link.is_symlink())
+        new = self.vol / "Jogos" / "SNES"
+        new.mkdir(parents=True)
+        (self.vol / "SNES" / "Cart.bin").rename(new / "Cart.bin")
+        self.assertFalse(link.exists())                                    # broken now
+        importer.main(args)
+        self.assertTrue(link.is_symlink() and link.exists())
+        self.assertEqual(link.resolve(), (new / "Cart.bin").resolve())
+        # a real file with the same name is still never replaced
+        (self.lib / "snes" / "Cart.sfc").unlink()
+        (self.lib / "snes" / "Cart.sfc").write_bytes(b"mine")
+        importer.main(args)
+        self.assertEqual((self.lib / "snes" / "Cart.sfc").read_bytes(), b"mine")
+
+    def test_trash_damaged(self):
+        self.assertEqual(importer.main(["--trash-damaged", "--volume", str(self.vol), "--json", str(self.vol)]), 0)
+        trash = self.vol / f".Trash-{os.getuid()}"
+        moved = sorted(p.name for p in (trash / "files").iterdir())
+        self.assertEqual(moved, ["Cut.bin", "Cut.cue", "Half (Track 1).bin", "Half.cue"])
+        info = (trash / "info" / "Cut.cue.trashinfo").read_text()
+        self.assertIn("Path=PlayStation/Cut.cue", info)
+        self.assertTrue((self.vol / "PlayStation" / "Lone Racer.bin").is_file())   # good games stay
+        self.assertTrue((self.vol / "bomber" / "Bomber.exe").is_file())           # not damaged: stays
+        with self.assertRaises(SystemExit):                                         # needs --volume
+            importer.main(["--trash-damaged", str(self.vol)])
+
+    def test_console_folders(self):
+        root, missing = media.folder_layout(str(self.vol))
+        self.assertEqual(root, "Jogos")
+        self.assertEqual(len(missing), len(systems.PLATFORMS))
+        made, err = media.create_folders(str(self.vol))
+        self.assertEqual((made, err), (len(systems.PLATFORMS), ""))
+        self.assertEqual(media.folder_layout(str(self.vol))[1], [])
+        readme = next((self.vol / "Jogos").glob("*.txt")).read_text()
+        self.assertIn("Dreamcast/", readme)
+        # every folder created is recognised again, and only as its console
+        for plat in systems.PLATFORMS:
+            self.assertTrue((self.vol / "Jogos" / plat.device_folder).is_dir(), plat.id)
+            self.assertEqual(importer.FOLDER_TO_PLATFORM[importer._norm(plat.device_folder)], plat.id)
+            self.assertFalse(set(plat.device_folder) & set('\\/:*?"<>|'), plat.id)  # valid on FAT/NTFS
+        self.assertEqual(media.search_roots(str(self.vol)), ([str(self.vol / "Jogos")], False))
+        # a game in its console's folder is found by the folder (forced)
+        (self.vol / "Jogos" / "Atari 2600" / "River.bin").write_bytes(b"\0" * 4096 * 2)
+        items, _ = importer.plan([self.vol / "Jogos"], self.lib)
+        self.assertIn(("River.bin", "atari2600", "folder"), {(i.source.name, i.platform, i.how) for i in items})
+
+
+def xbe(title: str) -> bytes:
+    """Xbox executable: XBEH magic, base address, certificate with the title."""
+    base, cert = 0x10000, 0x10200
+    d = bytearray(0x400)
+    d[0:4] = b"XBEH"
+    struct.pack_into("<I", d, 0x104, base)
+    struct.pack_into("<I", d, 0x118, cert)
+    t = title.encode("utf-16-le")
+    d[cert - base + 0x0C:cert - base + 0x0C + len(t)] = t
+    return bytes(d)
+
+
+def param_sfo(title: str) -> bytes:
+    keys = b"TITLE\0\0\0"
+    value = title.encode() + b"\0"
+    head = struct.pack("<4sIIII", b"\x00PSF", 0x101, 20 + 16, 20 + 16 + len(keys), 1)
+    entry = struct.pack("<HHIII", 0, 0x0204, len(value), len(value), 0)
+    return head + entry + keys + value
+
+
+class OtherSystemsTests(unittest.TestCase):
+    """What the user's game SSD had: PS3 and Xbox games, a Switch game with its
+    update, a Dreamcast game in .7z files and a PS2 cheat disc on CD."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        t = Path(self.tmp.name)
+        self.vol, self.lib = t / "GAMES", t / "lib"
+        v = self.vol
+        xb = v / "XBOX360" / "Game.JTAG.Freeboot" / "BlackRus"
+        (xb / "data").mkdir(parents=True)
+        (xb / "default.xbe").write_bytes(xbe("XMenu"))                 # a repack's language menu
+        (xb / "eng.xbe").write_bytes(xbe("Black"))
+        (xb / "rus.xbe").write_bytes(xbe("Black"))
+        (xb / "GlobData.bin").write_bytes(b"\0" * 4096)
+        (xb / "data" / "Andy.aku").write_bytes(b"x")
+        (v / "Last of Us").mkdir()
+        (v / "Last of Us" / "Last of Us, The (USA).iso").write_bytes(cooked_iso("PS3VOLUME"))
+        (v / "Last of Us" / "README.TXT").write_text("x")
+        (v / "Raider").mkdir()
+        (v / "Raider" / "Raider (USA).iso").write_bytes(cooked_iso("", {"PS3_DISC.SFB": b"x"}))
+        ps3 = v / "Folder Game" / "PS3_GAME"; (ps3 / "USRDIR").mkdir(parents=True)
+        (ps3 / "PARAM.SFO").write_bytes(param_sfo("Big Adventure"))
+        (ps3 / "USRDIR" / "EBOOT.BIN").write_bytes(b"\0" * 4096)
+        sw = v / "Nintendo Switch" / "Kart [NSP]"; sw.mkdir(parents=True)
+        (sw / "Kart [0100ED100BA3A000][v0].nsp").write_bytes(b"PFS0")
+        (sw / "Kart [0100ED100BA3A800][v196608].nsp").write_bytes(b"PFS0")
+        (v / "Sega Dreamcast").mkdir()
+        for disc in (1, 2):
+            (v / "Sega Dreamcast" / f"Saga (Disc {disc}).7z").write_bytes(b"7z\xbc\xaf\x27\x1c" + b"\0" * 64)
+        ar = v / "Cheats"; ar.mkdir()
+        img = bytearray(raw_ps1_bin()) + bytearray(2352 * 4)
+        cnf = b"BOOT2 = cdrom0:\\SLUS_200.90;1\nVMODE = NTSC\n"
+        root = dir_record("SYSTEM.CNF;1", 21, len(cnf))
+        img[20 * 2352 + 24:20 * 2352 + 24 + len(root)] = root
+        img[21 * 2352 + 24:21 * 2352 + 24 + len(cnf)] = cnf
+        img[16 * 2352 + 24:16 * 2352 + 24 + 2048] = pvd("PLAYSTATION", 20, 2048)
+        (ar / "Action Codes.bin").write_bytes(bytes(img))
+        (ar / "Action Codes.cue").write_text('FILE "Action Codes.bin" BINARY\n  TRACK 01 MODE2/2352\n')
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_each_game_is_reported_once_with_its_system(self):
+        items, unknown = importer.plan([self.vol], self.lib)
+        self.assertEqual(unknown, [])                       # no loose files of those games
+        got = sorted((i.title, i.note) for i in items if i.how == "unsupported")
+        self.assertEqual(got, [("Big Adventure", "system:PlayStation 3"),
+                               ("Black", "system:Xbox"),
+                               ("Kart", "system:Nintendo Switch"),          # base + update: one line
+                               ("Last of Us, The", "system:PlayStation 3"),
+                               ("Raider", "system:PlayStation 3"),
+                               ("Saga", "packed:dreamcast")])               # never arcade; one line for both discs
+        self.assertEqual(reasons.reason_text("packed:dreamcast", {"dreamcast": "Dreamcast"}),
+                         "compressed Dreamcast disc: extract it (or convert it to .chd) and copy it again")
+
+    def test_iso_shorter_than_it_declares_is_truncated(self):
+        # Burnout Legends on the SSD: 56 MB of a 506 MB image, whole sectors
+        img = bytearray(cooked_iso("PSP GAME"))
+        struct.pack_into("<I", img, 16 * 2048 + 80, 1000)          # volume space size: 1000 sectors
+        struct.pack_into("<H", img, 16 * 2048 + 128, 2048)
+        (self.vol / "Racer (USA).iso").write_bytes(bytes(img))
+        complete = bytearray(img)
+        struct.pack_into("<I", complete, 16 * 2048 + 80, len(img) // 2048)
+        (self.vol / "Whole (USA).iso").write_bytes(bytes(complete))
+        items, _ = importer.plan([self.vol / "Racer (USA).iso", self.vol / "Whole (USA).iso"], self.lib)
+        by = {i.source.name: (i.platform, i.how, i.note) for i in items}
+        self.assertEqual(by["Racer (USA).iso"], ("psp", "unsupported", "truncated"))
+        self.assertEqual(by["Whole (USA).iso"], ("psp", "content", ""))
+        self.assertTrue(reasons.is_damaged("truncated"))
+
+    def test_ps2_cd_is_not_ps1(self):
+        items, _ = importer.plan([self.vol / "Cheats"], self.lib)
+        self.assertEqual([(i.source.name, i.platform, i.how) for i in items],
+                         [("Action Codes.cue", "ps2", "content")])
+        self.assertEqual(items[0].dest, self.lib / "ps2" / "Action Codes.cue")
+        importer.apply(items, "link")
+        lib = library.Library(base=self.lib, state_file=Path(self.tmp.name) / "s.json")
+        lib.scan()
+        self.assertEqual({(g.platform, g.title) for g in lib.games.values()}, {("ps2", "Action Codes")})
 
 
 if __name__ == "__main__":

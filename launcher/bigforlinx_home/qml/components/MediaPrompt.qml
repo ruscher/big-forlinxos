@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A storage device was connected. Nothing happens unless the user says so:
-//   ask    -> "look for games on it?"                       (search / not now)
-//   scan   -> looking (read-only)
-//   choose -> N games, X GB: copy into the internal memory, or play from the
-//             device (links: the games leave the library with the device)
-//   work   -> filing / copying (progress)
-//   done   -> result per console, unplayable sets, missing parent sets
+//   ask          -> "look for games on it?"  (search / create console folders / not now)
+//   folders      -> one folder per console created on the device (+ README)
+//   scan         -> looking (read-only)
+//   choose       -> N games, X GB: copy into the internal memory, or play from the
+//                   device (links: the games leave the library with the device)
+//   work         -> filing / copying (progress)
+//   done         -> result per console; what cannot be played and why
+//   confirmTrash -> damaged games: move them to the device's own trash?
+//   trashing / trashed
 // Controller: Left/Right (and Up/Down) choose, A confirms, B = no / cancel.
 import QtQuick
 import ".."
@@ -13,22 +16,56 @@ import ".."
 FocusScope {
     id: prompt
     property var queue: []
-    property var current: null        // {path, name, size}
+    property var current: null        // {path, name, size, writable, folderRoot, missingFolders}
     property string step: "ask"
     property var scan: ({})
     property var result: ({})
+    property var folders: ({})
+    property int trashed: 0
+    property string trashError: ""
     property int choice: 0
     property int percent: -1
     property string mode: "link"
     property bool suspended: false
     readonly property bool shown: current !== null && !suspended
+    readonly property bool canCreateFolders: current !== null && current.writable === true
+                                             && (current.missingFolders || 0) > 0
     visible: shown
 
-    readonly property var buttons: step === "ask" ? [qsTr("Look for games"), qsTr("Not now")]
-        : step === "choose" ? [qsTr("Copy to internal memory"), qsTr("Play from the device"), qsTr("Cancel")]
-        : step === "done" ? [qsTr("OK")] : []
+    readonly property var actions: {
+        switch (step) {
+        case "ask": return canCreateFolders ? ["search", "folders", "skip"] : ["search", "skip"]
+        case "folders": return folders.error ? ["ok"] : ["search", "ok"]
+        case "choose": return ["copy", "link", "cancel"]
+        case "done": return !result.error && (result.damaged || 0) > 0 && current && current.writable
+                            ? ["ok", "trash"] : ["ok"]
+        case "confirmTrash": return ["trashYes", "trashNo"]
+        case "trashed": return ["ok"]
+        }
+        return []
+    }
+    function label(a) {
+        switch (a) {
+        case "search": return qsTr("Look for games")
+        case "folders": return qsTr("Create console folders")
+        case "skip": return qsTr("Not now")
+        case "copy": return qsTr("Copy to internal memory")
+        case "link": return qsTr("Play from the device")
+        case "cancel": return qsTr("Cancel")
+        case "ok": return qsTr("OK")
+        case "trash": return qsTr("Remove damaged files")
+        case "trashYes": return qsTr("Move to the device's trash")
+        case "trashNo": return qsTr("Keep them")
+        }
+        return a
+    }
     // copy is unavailable without enough free space
-    function enabledButton(i) { return !(step === "choose" && i === 0 && !scan.canCopy) }
+    function enabledButton(i) { return !(actions[i] === "copy" && !scan.canCopy) }
+    // B / Esc: the last choice of a question, OK on a result
+    function backAction() {
+        const a = actions
+        return a.includes("ok") ? a.indexOf("ok") : a.length - 1
+    }
 
     function enqueue(vol) {
         queue = queue.concat([vol])
@@ -36,7 +73,7 @@ FocusScope {
     }
     function drop(path) {
         queue = queue.filter(v => v.path !== path)
-        if (current && current.path === path && (step === "ask" || step === "choose")) next()
+        if (current && current.path === path && ["ask", "choose", "folders", "confirmTrash"].includes(step)) next()
     }
     function next() {
         current = queue.length ? queue[0] : null
@@ -44,20 +81,28 @@ FocusScope {
         step = "ask"; choice = 0; percent = -1
         if (current) sounds.move()
     }
+    function startScan() { step = "scan"; choice = 0; media.scanVolume(current.path) }
     function press(i) {
+        if (i < 0 || i >= actions.length) return
         if (!enabledButton(i)) { sounds.back(); return }
         sounds.select()
-        if (step === "ask") {
-            if (i === 0) { step = "scan"; media.scanVolume(current.path) } else next()
-        } else if (step === "choose") {
-            if (i === 2) { next(); return }
-            mode = i === 0 ? "copy" : "link"
+        switch (actions[i]) {
+        case "search": startScan(); break
+        case "folders": media.createFolders(current.path); break
+        case "skip": case "cancel": case "ok": case "trashNo":
+            if (step === "confirmTrash") { step = "done"; choice = 0 } else next()
+            break
+        case "copy": case "link":
+            mode = actions[i]
             step = "work"; percent = -1
             media.importVolume(current.path, mode)
-        } else if (step === "done") next()
+            break
+        case "trash": step = "confirmTrash"; choice = 1; break     // "keep" preselected
+        case "trashYes": step = "trashing"; media.trashDamaged(current.path); break
+        }
     }
     function move(d) {
-        const n = buttons.length
+        const n = actions.length
         if (n < 2) return
         let c = choice
         for (let k = 0; k < n; k++) { c = (c + d + n) % n; if (enabledButton(c)) break }
@@ -68,6 +113,12 @@ FocusScope {
         target: media
         function onVolumeAdded(vol) { prompt.enqueue(vol) }
         function onVolumeRemoved(path) { prompt.drop(path) }
+        function onFoldersCreated(res) {
+            if (!prompt.current || res.path !== prompt.current.path) return
+            prompt.folders = res
+            if (!res.error) prompt.current = Object.assign({}, prompt.current, {missingFolders: 0})
+            prompt.step = "folders"; prompt.choice = res.error ? 0 : 1
+        }
         function onScanFinished(res) {
             if (!prompt.current || res.path !== prompt.current.path) return
             prompt.scan = res
@@ -83,15 +134,19 @@ FocusScope {
             if (!prompt.current || res.path !== prompt.current.path) return
             prompt.result = res; prompt.step = "done"; prompt.choice = 0
         }
+        function onTrashFinished(res) {
+            if (!prompt.current || res.path !== prompt.current.path) return
+            prompt.trashed = res.trashed; prompt.trashError = res.error
+            prompt.step = "trashed"; prompt.choice = 0
+        }
     }
 
     Keys.onPressed: (e) => {
-        if (step === "ask" || step === "choose" || step === "done") {
+        if (actions.length > 0) {
             if ([Qt.Key_Left, Qt.Key_Up].includes(e.key)) move(-1)
             else if ([Qt.Key_Right, Qt.Key_Down].includes(e.key)) move(1)
             else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) press(choice)
-            else if (e.key === Qt.Key_Escape || e.key === Qt.Key_Backspace)
-                press(step === "ask" ? 1 : step === "choose" ? 2 : 0)
+            else if (e.key === Qt.Key_Escape || e.key === Qt.Key_Backspace) press(backAction())
         }
         e.accepted = true               // modal: nothing behind it reacts
     }
@@ -118,7 +173,10 @@ FocusScope {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: Theme.px(4)
                     Text {
-                        text: prompt.step === "done" ? qsTr("Done") : prompt.step === "choose" ? qsTr("Games found")
+                        text: prompt.step === "done" || prompt.step === "trashed" ? qsTr("Done")
+                              : prompt.step === "choose" ? qsTr("Games found")
+                              : prompt.step === "folders" ? qsTr("Console folders")
+                              : prompt.step === "confirmTrash" || prompt.step === "trashing" ? qsTr("Damaged files")
                               : qsTr("Storage device connected")
                         color: Theme.text; font.pixelSize: Theme.fontTitle; font.bold: true
                     }
@@ -136,10 +194,35 @@ FocusScope {
                 text: qsTr("Look for games on this device? Nothing is changed until you choose what to do with them.")
                 color: Theme.text; font.pixelSize: Theme.fontBody
             }
+            Text {
+                visible: prompt.step === "ask" && prompt.canCreateFolders
+                width: parent.width; wrapMode: Text.WordWrap
+                text: qsTr("Tip: create one folder per console in %1 on this device (a README lists the formats of each). A game in its console's folder is always found.")
+                      .arg(prompt.current ? prompt.current.folderRoot : "")
+                color: Theme.textDim; font.pixelSize: Theme.fontSmall
+            }
+
+            // ---- folders / damaged files ----
+            Text {
+                visible: ["folders", "confirmTrash", "trashed"].includes(prompt.step)
+                width: parent.width; wrapMode: Text.WordWrap
+                text: prompt.step === "folders"
+                      ? (prompt.folders.error ? "⚠  " + prompt.folders.error
+                         : qsTr("%1 folder(s) created in %2 on the device. Put each game in its console's folder (on a computer, for example) and look for games again.")
+                           .arg(prompt.folders.created).arg(prompt.folders.root))
+                      : prompt.step === "confirmTrash"
+                      ? qsTr("Move %1 damaged game(s) to the device's trash? As they are, they cannot run. On a computer they can still be restored; empty the trash there to free the space.")
+                        .arg(prompt.result.damaged || 0)
+                      : (prompt.trashError ? "⚠  " + prompt.trashError
+                         : qsTr("Moved to the device's trash: %1 file(s).").arg(prompt.trashed))
+                color: (prompt.step === "folders" && prompt.folders.error) || (prompt.step === "trashed" && prompt.trashError)
+                       ? Theme.danger : Theme.text
+                font.pixelSize: Theme.fontBody
+            }
 
             // ---- scan / work ----
             Column {
-                visible: prompt.step === "scan" || prompt.step === "work"
+                visible: prompt.step === "scan" || prompt.step === "work" || prompt.step === "trashing"
                 width: parent.width
                 spacing: Theme.px(16)
                 Row {
@@ -150,13 +233,14 @@ FocusScope {
                         Rectangle { width: Theme.px(12); height: width; radius: width / 2; color: Theme.surface
                                     anchors { top: parent.top; horizontalCenter: parent.horizontalCenter } }
                         RotationAnimation on rotation {
-                            running: prompt.visible && (prompt.step === "scan" || prompt.step === "work")
+                            running: prompt.visible && ["scan", "work", "trashing"].includes(prompt.step)
                             from: 0; to: 360; duration: 900; loops: Animation.Infinite
                         }
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: prompt.step === "scan" ? qsTr("Looking for games… this can take a while on large drives.")
+                              : prompt.step === "trashing" ? qsTr("Moving to the device's trash…")
                               : prompt.mode === "copy"
                                 ? (prompt.percent >= 0 ? qsTr("Copying games to the internal memory… %1%").arg(prompt.percent)
                                                        : qsTr("Copying games to the internal memory…"))
@@ -231,12 +315,13 @@ FocusScope {
             }
             Column {                             // recognised but not playable
                 readonly property var list: (prompt.step === "choose" ? prompt.scan.unsupported
-                                             : prompt.step === "done" ? prompt.result.unsupported : []) || []
+                                             : prompt.step === "done" || prompt.step === "confirmTrash"
+                                               ? prompt.result.unsupported : []) || []
                 visible: list.length > 0
                 width: parent.width
                 spacing: Theme.px(6)
                 Text {
-                    text: qsTr("Recognised, but MAME cannot run them (not added): %1").arg(parent.list.length)
+                    text: qsTr("Found, but they cannot be played here (not added): %1").arg(parent.list.length)
                     color: Theme.warn; font.pixelSize: Theme.fontBody; font.bold: true
                 }
                 Repeater {
@@ -244,8 +329,8 @@ FocusScope {
                     Text {
                         required property var modelData
                         width: parent.width; elide: Text.ElideRight
-                        text: "•  " + modelData.title + " — " + modelData.reason
-                        color: Theme.textDim; font.pixelSize: Theme.fontSmall
+                        text: (modelData.damaged ? "⚠  " : "•  ") + modelData.title + " — " + modelData.reason
+                        color: modelData.damaged ? Theme.warn : Theme.textDim; font.pixelSize: Theme.fontSmall
                     }
                 }
                 Text {
@@ -266,14 +351,14 @@ FocusScope {
             // ---- buttons ----
             Row {
                 id: buttonRow
-                visible: prompt.buttons.length > 0
+                visible: prompt.actions.length > 0
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: Theme.px(20)
                 // equal widths that always fit inside the card
                 readonly property real slot: Math.min(Theme.px(420),
-                    (body.width - spacing * (prompt.buttons.length - 1)) / Math.max(1, prompt.buttons.length))
+                    (body.width - spacing * (prompt.actions.length - 1)) / Math.max(1, prompt.actions.length))
                 Repeater {
-                    model: prompt.buttons
+                    model: prompt.actions
                     Rectangle {
                         required property string modelData
                         required property int index
@@ -293,7 +378,7 @@ FocusScope {
                             verticalAlignment: Text.AlignVCenter
                             fontSizeMode: Text.HorizontalFit
                             minimumPixelSize: Theme.fontSmall
-                            text: parent.modelData
+                            text: prompt.label(parent.modelData)
                             color: parent.on ? Theme.bg : Theme.text
                             font.pixelSize: Theme.fontLarge; font.bold: true
                         }
@@ -302,7 +387,7 @@ FocusScope {
                 }
             }
             Text {
-                visible: prompt.buttons.length > 1
+                visible: prompt.actions.length > 1
                 anchors.right: parent.right
                 text: qsTr("A: confirm  ·  B: cancel")
                 color: Theme.textDim; font.pixelSize: Theme.fontSmall

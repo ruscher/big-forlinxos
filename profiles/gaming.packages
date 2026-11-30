@@ -17,7 +17,9 @@ libretro-picodrive
 libretro-beetle-pce
 libretro-pcsx-rearmed
 libretro-mupen64plus-next
-libretro-flycast
+# Flycast (Dreamcast) and Play! (PS2) for OpenGL ES: Arch Linux ARM's builds ask
+# for desktop OpenGL, which this RetroArch refuses (replaces libretro-flycast)
+bigforlinx-libretro-gles
 libretro-melonds
 # Arcade: MAME, the only arcade emulator packaged for aarch64 (FBNeo is not)
 libretro-mame

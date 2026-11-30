@@ -45,22 +45,43 @@
         <translation>A senha atual está incorreta.</translation>
     </message>
     <message>
-        <location filename="../media.py" line="233" />
+        <location filename="../media.py" line="157" />
+        <source>Big ForlinxOS: put each game in its console's folder, then plug the device into the board and choose “Look for games”.</source>
+        <translation>Big ForlinxOS: coloque cada jogo na pasta do console dele, depois conecte o dispositivo na placa e escolha “Procurar jogos”.</translation>
+    </message>
+    <message>
+        <location filename="../media.py" line="159" />
+        <source>Games in a folder that is not a console's are searched for too, but a console folder is always right: its games are found even when their files carry no signature.</source>
+        <translation>Jogos em pastas que não são de console também são procurados, mas a pasta do console é sempre certeira: os jogos dela são encontrados mesmo quando os arquivos não têm assinatura.</translation>
+    </message>
+    <message>
+        <location filename="../media.py" line="167" />
+        <source>README.txt</source>
+        <translation>LEIA-ME.txt</translation>
+    </message>
+    <message>
+        <location filename="../media.py" line="169" />
+        <source>Could not create the folders: %1</source>
+        <translation>Não foi possível criar as pastas: %1</translation>
+    </message>
+    <message>
+        <location filename="../media.py" line="282" />
         <source>The game import tool is not installed.</source>
         <translation>A ferramenta de importação de jogos não está instalada.</translation>
     </message>
     <message>
-        <location filename="../media.py" line="269" />
+        <location filename="../media.py" line="318" />
+        <location filename="../media.py" line="386" />
         <source>The search failed.</source>
         <translation>A busca falhou.</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="66" />
+        <location filename="../media_prompt.py" line="68" />
         <source>Storage device connected</source>
         <translation>Dispositivo de armazenamento conectado</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="67" />
+        <location filename="../media_prompt.py" line="69" />
         <source>%1 (%2) was connected.
 
 Look for games on it? Nothing is changed until you choose what to do with them.</source>
@@ -69,109 +90,226 @@ Look for games on it? Nothing is changed until you choose what to do with them.<
 Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="69" />
+        <location filename="../media_prompt.py" line="71" />
+        <location filename="../media_prompt.py" line="106" />
         <source>Look for games</source>
         <translation>Procurar jogos</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="70" />
+        <location filename="../media_prompt.py" line="75" />
+        <source>Tip: create one folder per console in %1 on this device (a README lists the formats of each). A game in its console's folder is always found.</source>
+        <translation>Dica: crie uma pasta por console em %1 neste dispositivo (um LEIA-ME lista os formatos de cada um). Jogo na pasta do console dele é sempre encontrado.</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="77" />
+        <source>Create console folders</source>
+        <translation>Criar pastas dos consoles</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="78" />
         <source>Not now</source>
         <translation>Agora não</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="73" />
+        <location filename="../media_prompt.py" line="90" />
         <source>Looking for games on %1…</source>
         <translation>Procurando jogos em %1…</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="84" />
+        <location filename="../media_prompt.py" line="102" />
+        <source>Console folders</source>
+        <translation>Pastas dos consoles</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="103" />
+        <source>%1 folder(s) created in %2 on the device. Put each game in its console's folder (on a computer, for example) and look for games again.</source>
+        <translation>%1 pasta(s) criada(s) em %2 no dispositivo. Coloque cada jogo na pasta do console dele (num computador, por exemplo) e procure os jogos de novo.</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="107" />
+        <location filename="../media_prompt.py" line="170" />
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="121" />
         <source>%1 game(s), %2:</source>
         <translation>%1 jogo(s), %2:</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="85" />
+        <location filename="../media_prompt.py" line="122" />
         <source>Free in the internal memory: %1</source>
         <translation>Livre na memória interna: %1</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="87" />
+        <location filename="../media_prompt.py" line="124" />
         <source>Not enough free space to copy (%1 free). They can be played from the device.</source>
         <translation>Não há espaço livre suficiente para copiar (%1 livres). Dá para jogar direto do dispositivo.</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="89" />
+        <location filename="../media_prompt.py" line="126" />
         <source>Games found</source>
         <translation>Jogos encontrados</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="90" />
+        <location filename="../media_prompt.py" line="127" />
         <source>Copy to internal memory</source>
         <translation>Copiar para a memória interna</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="92" />
+        <location filename="../media_prompt.py" line="129" />
         <source>Play from the device</source>
         <translation>Jogar direto do dispositivo</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="93" />
+        <location filename="../media_prompt.py" line="130" />
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="98" />
+        <location filename="../media_prompt.py" line="135" />
         <source>Copying games to the internal memory…</source>
         <translation>Copiando os jogos para a memória interna…</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="99" />
+        <location filename="../media_prompt.py" line="136" />
         <source>Adding the games to your library…</source>
         <translation>Adicionando os jogos à sua biblioteca…</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="119" />
+        <location filename="../media_prompt.py" line="157" />
         <source>Games copied to the internal memory: %1</source>
         <translation>Jogos copiados para a memória interna: %1</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="120" />
+        <location filename="../media_prompt.py" line="158" />
         <source>Games added to your library: %1</source>
         <translation>Jogos adicionados à sua biblioteca: %1</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="123" />
+        <location filename="../media_prompt.py" line="161" />
         <source>No games were found on this device.</source>
         <translation>Nenhum jogo foi encontrado neste dispositivo.</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="125" />
-        <source>Recognised, but MAME cannot run them (not added): %1</source>
-        <translation>Reconhecidos, mas o MAME não roda (não adicionados): %1</translation>
+        <location filename="../media_prompt.py" line="163" />
+        <source>Found, but they cannot be played here (not added): %1</source>
+        <translation>Encontrados, mas não dá para jogar aqui (não adicionados): %1</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="129" />
+        <location filename="../media_prompt.py" line="173" />
+        <source>Remove damaged files</source>
+        <translation>Remover arquivos danificados</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="177" />
+        <source>Moving to the device's trash…</source>
+        <translation>Movendo para a lixeira do dispositivo…</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="183" />
+        <source>Damaged files</source>
+        <translation>Arquivos danificados</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="184" />
+        <source>Move %1 damaged game(s) to the device's trash? As they are, they cannot run. On a computer they can still be restored; empty the trash there to free the space.</source>
+        <translation>Mover %1 jogo(s) danificado(s) para a lixeira do dispositivo? Do jeito que estão, não rodam. Num computador ainda dá para restaurá-los; esvazie a lixeira lá para liberar o espaço.</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="187" />
+        <source>Move to the device's trash</source>
+        <translation>Mover para a lixeira do dispositivo</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="188" />
+        <source>Keep them</source>
+        <translation>Manter</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="200" />
+        <source>Moved to the device's trash: %1 file(s).</source>
+        <translation>Movidos para a lixeira do dispositivo: %1 arquivo(s).</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="167" />
         <source>Some games are variants and also need their main set: %1</source>
         <translation>Alguns jogos são variantes e também precisam do conjunto principal: %1</translation>
     </message>
     <message>
-        <location filename="../mamedb.py" line="59" />
+        <location filename="../reasons.py" line="32" />
         <source>pinball or mechanical machine: MAME does not emulate it as a game</source>
         <translation>pinball ou máquina mecânica: o MAME não emula como jogo</translation>
     </message>
     <message>
-        <location filename="../mamedb.py" line="61" />
+        <location filename="../reasons.py" line="34" />
         <source>not a runnable machine in MAME</source>
         <translation>não é uma máquina executável no MAME</translation>
     </message>
     <message>
-        <location filename="../mamedb.py" line="63" />
+        <location filename="../reasons.py" line="36" />
         <source>MAME's emulation of this system is preliminary (not playable)</source>
         <translation>a emulação deste sistema no MAME é preliminar (não jogável)</translation>
     </message>
     <message>
-        <location filename="../mamedb.py" line="65" />
+        <location filename="../reasons.py" line="38" />
         <source>damaged file or incomplete copy: copy it again</source>
         <translation>arquivo danificado ou cópia incompleta: copie de novo</translation>
+    </message>
+    <message>
+        <location filename="../reasons.py" line="40" />
+        <source>files of this game are missing: %1</source>
+        <translation>faltam arquivos deste jogo: %1</translation>
+    </message>
+    <message>
+        <location filename="../reasons.py" line="42" />
+        <source>empty file (0 bytes): the copy failed</source>
+        <translation>arquivo vazio (0 bytes): a cópia falhou</translation>
+    </message>
+    <message>
+        <location filename="../reasons.py" line="44" />
+        <source>incomplete file: the copy was interrupted before the end</source>
+        <translation>arquivo incompleto: a cópia foi interrompida antes do fim</translation>
+    </message>
+    <message>
+        <location filename="../reasons.py" line="46" />
+        <source>the device could not read this file (damaged storage?)</source>
+        <translation>o dispositivo não conseguiu ler este arquivo (armazenamento danificado?)</translation>
+    </message>
+    <message>
+        <location filename="../reasons.py" line="48" />
+        <source>Windows program: it does not run on this system</source>
+        <translation>programa de Windows: não roda neste sistema</translation>
+    </message>
+    <message>
+        <location filename="../reasons.py" line="50" />
+        <source>program for PC processors (x86-64): it does not run on this board's ARM processor</source>
+        <translation>programa para processadores de PC (x86-64): não roda no processador ARM desta placa</translation>
+    </message>
+    <message>
+        <location filename="../reasons.py" line="52" />
+        <source>Linux program, not a console game: install it from the Desktop mode</source>
+        <translation>programa Linux, não é jogo de console: instale pelo modo Desktop</translation>
+    </message>
+    <message>
+        <location filename="../reasons.py" line="54" />
+        <source>%1: no emulator for this system runs on this board</source>
+        <translation>%1: nenhum emulador deste sistema roda nesta placa</translation>
+    </message>
+    <message>
+        <location filename="../reasons.py" line="57" />
+        <source>compressed %1 disc: extract it (or convert it to .chd) and copy it again</source>
+        <translation>disco de %1 compactado: extraia (ou converta para .chd) e copie de novo</translation>
+    </message>
+    <message>
+        <location filename="../reasons.py" line="59" />
+        <source>not a set this MAME version knows (a set for another MAME version or for FBNeo?)</source>
+        <translation>não é um conjunto que esta versão do MAME conhece (conjunto de outra versão do MAME ou do FBNeo?)</translation>
+    </message>
+    <message>
+        <location filename="../reasons.py" line="63" />
+        <source>not a %1 game format (%2)</source>
+        <translation>não é um formato de jogo de %1 (%2)</translation>
     </message>
 </context>
 <context>
@@ -321,62 +459,96 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
 <context>
     <name>GamesPage</name>
     <message>
-        <location filename="../qml/pages/GamesPage.qml" line="10" />
+        <location filename="../qml/pages/GamesPage.qml" line="16" />
         <source>Games</source>
         <translation>Jogos</translation>
     </message>
     <message>
-        <location filename="../qml/pages/GamesPage.qml" line="11" />
+        <location filename="../qml/pages/GamesPage.qml" line="18" />
+        <location filename="../qml/pages/GamesPage.qml" line="230" />
         <source>Play</source>
         <translation>Jogar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/GamesPage.qml" line="11" />
+        <location filename="../qml/pages/GamesPage.qml" line="18" />
         <source>Favorite</source>
         <translation>Favoritar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/GamesPage.qml" line="12" />
+        <location filename="../qml/pages/GamesPage.qml" line="18" />
+        <location filename="../qml/pages/GamesPage.qml" line="20" />
         <source>Search</source>
         <translation>Buscar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/GamesPage.qml" line="12" />
+        <location filename="../qml/pages/GamesPage.qml" line="19" />
+        <location filename="../qml/pages/GamesPage.qml" line="21" />
         <source>Back</source>
         <translation>Voltar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/GamesPage.qml" line="58" />
+        <location filename="../qml/pages/GamesPage.qml" line="19" />
+        <location filename="../qml/pages/GamesPage.qml" line="21" />
+        <source>Console</source>
+        <translation>Console</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GamesPage.qml" line="20" />
+        <source>Open</source>
+        <translation>Abrir</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GamesPage.qml" line="185" />
         <source>Emulator not installed</source>
         <translation>Emulador não instalado</translation>
     </message>
     <message>
-        <location filename="../qml/pages/GamesPage.qml" line="89" />
-        <source>Folder: %1/%2</source>
-        <translation>Pasta: %1/%2</translation>
+        <location filename="../qml/pages/GamesPage.qml" line="251" />
+        <source>Last played %1</source>
+        <translation>Jogado pela última vez em %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/GamesPage.qml" line="90" />
+        <location filename="../qml/pages/GamesPage.qml" line="252" />
+        <source>Never played</source>
+        <translation>Nunca jogado</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GamesPage.qml" line="255" />
+        <source>%1 h %2 min played</source>
+        <translation>%1 h %2 min jogados</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GamesPage.qml" line="255" />
+        <source>%1 min played</source>
+        <translation>%1 min jogados</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GamesPage.qml" line="317" />
+        <source>Starting %1…</source>
+        <translation>Iniciando %1…</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GamesPage.qml" line="208" />
         <source>Install one of: %1</source>
         <translation>Instale um destes: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/GamesPage.qml" line="91" />
+        <location filename="../qml/pages/GamesPage.qml" line="241" />
         <source>Experimental on this hardware</source>
         <translation>Experimental neste hardware</translation>
     </message>
     <message>
-        <location filename="../qml/pages/GamesPage.qml" line="141" />
+        <location filename="../qml/pages/GamesPage.qml" line="209" />
         <source>No games for this console yet</source>
         <translation>Ainda não há jogos para este console</translation>
     </message>
     <message>
-        <location filename="../qml/pages/GamesPage.qml" line="149" />
+        <location filename="../qml/pages/GamesPage.qml" line="210" />
         <source>Copy your own game files (%1) to %2/%3, then choose Rescan in Settings.</source>
         <translation>Copie seus próprios arquivos de jogo (%1) para %2/%3 e escolha Reescanear em Configurações.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/GamesPage.qml" line="150" />
+        <location filename="../qml/pages/GamesPage.qml" line="211" />
         <source>supported formats</source>
         <translation>formatos suportados</translation>
     </message>
@@ -384,52 +556,52 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
 <context>
     <name>Home</name>
     <message>
-        <location filename="../app.py" line="161" />
+        <location filename="../app.py" line="172" />
         <source>Added to favorites</source>
         <translation>Adicionado aos favoritos</translation>
     </message>
     <message>
-        <location filename="../app.py" line="162" />
+        <location filename="../app.py" line="173" />
         <source>Removed from favorites</source>
         <translation>Removido dos favoritos</translation>
     </message>
     <message>
-        <location filename="../app.py" line="179" />
+        <location filename="../app.py" line="190" />
         <source>No emulator installed for %1. Install: %2</source>
         <translation>Nenhum emulador instalado para %1. Instale: %2</translation>
     </message>
     <message>
-        <location filename="../app.py" line="185" />
+        <location filename="../app.py" line="196" />
         <source>Emulator files are missing</source>
         <translation>Arquivos do emulador ausentes</translation>
     </message>
     <message>
-        <location filename="../app.py" line="258" />
+        <location filename="../app.py" line="271" />
         <source>Not installed. Package: %1</source>
         <translation>Não instalado. Pacote: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="272" />
+        <location filename="../app.py" line="285" />
         <source>Desktop mode is not installed. Profile: desktop (Xorg + Window Maker)</source>
         <translation>O modo Desktop não está instalado. Perfil: desktop (Xorg + Window Maker)</translation>
     </message>
     <message>
-        <location filename="../app.py" line="299" />
+        <location filename="../app.py" line="312" />
         <source>%1 closed unexpectedly (code %2)</source>
         <translation>%1 fechou inesperadamente (código %2)</translation>
     </message>
     <message>
-        <location filename="../app.py" line="304" />
+        <location filename="../app.py" line="317" />
         <source>Another application is already running</source>
         <translation>Outro aplicativo já está em execução</translation>
     </message>
     <message>
-        <location filename="../app.py" line="305" />
+        <location filename="../app.py" line="318" />
         <source>Program not installed</source>
         <translation>Programa não instalado</translation>
     </message>
     <message>
-        <location filename="../app.py" line="306" />
+        <location filename="../app.py" line="319" />
         <source>Could not start the program</source>
         <translation>Não foi possível iniciar o programa</translation>
     </message>
@@ -547,29 +719,42 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
         <translation>O que você quer jogar hoje?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="109" />
+        <location filename="../qml/pages/HomePage.qml" line="123" />
         <source>Continue playing</source>
         <translation>Continue jogando</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="153" />
+        <location filename="../qml/pages/HomePage.qml" line="167" />
         <source>Your library is empty</source>
         <translation>Sua biblioteca está vazia</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="160" />
+        <location filename="../qml/pages/HomePage.qml" line="174" />
         <source>Plug in a USB drive, memory card or disk with your games: you will be asked whether to add them. Or copy them to %1/&lt;console&gt;. Big ForlinxOS does not include games or BIOS files.</source>
         <translation>Conecte um pendrive, cartão de memória ou HD com seus jogos: o sistema vai perguntar se você quer adicioná-los. Ou copie para %1/&lt;console&gt;. O Big ForlinxOS não inclui jogos nem arquivos de BIOS.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="170" />
+        <location filename="../qml/pages/HomePage.qml" line="184" />
         <source>Your computers</source>
         <translation>Seus computadores</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="189" />
+        <location filename="../qml/pages/HomePage.qml" line="203" />
         <source>not paired</source>
         <translation>não pareado</translation>
+    </message>
+</context>
+<context>
+    <name>Main</name>
+    <message>
+        <location filename="../qml/Main.qml" line="164" />
+        <source>Controller connected: %1</source>
+        <translation>Controle conectado: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="165" />
+        <source>Controller disconnected: %1</source>
+        <translation>Controle desconectado: %1</translation>
     </message>
 </context>
 <context>
@@ -628,132 +813,187 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
 <context>
     <name>MediaPrompt</name>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="122" />
+        <location filename="../qml/components/MediaPrompt.qml" line="180" />
         <source>Storage device connected</source>
         <translation>Dispositivo de armazenamento conectado</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="27" />
+        <location filename="../qml/components/MediaPrompt.qml" line="49" />
         <source>Look for games</source>
         <translation>Procurar jogos</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="27" />
+        <location filename="../qml/components/MediaPrompt.qml" line="50" />
+        <source>Create console folders</source>
+        <translation>Criar pastas dos consoles</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaPrompt.qml" line="51" />
         <source>Not now</source>
         <translation>Agora não</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="28" />
+        <location filename="../qml/components/MediaPrompt.qml" line="52" />
         <source>Copy to internal memory</source>
         <translation>Copiar para a memória interna</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="28" />
+        <location filename="../qml/components/MediaPrompt.qml" line="53" />
         <source>Play from the device</source>
         <translation>Jogar direto do dispositivo</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="28" />
+        <location filename="../qml/components/MediaPrompt.qml" line="54" />
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="29" />
+        <location filename="../qml/components/MediaPrompt.qml" line="55" />
         <source>OK</source>
         <translation>OK</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="80" />
+        <location filename="../qml/components/MediaPrompt.qml" line="56" />
+        <source>Remove damaged files</source>
+        <translation>Remover arquivos danificados</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaPrompt.qml" line="57" />
+        <source>Move to the device's trash</source>
+        <translation>Mover para a lixeira do dispositivo</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaPrompt.qml" line="58" />
+        <source>Keep them</source>
+        <translation>Manter</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaPrompt.qml" line="131" />
         <source>Storage device removed: %1 game(s) left the library</source>
         <translation>Dispositivo removido: %1 jogo(s) saíram da biblioteca</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="121" />
+        <location filename="../qml/components/MediaPrompt.qml" line="176" />
         <source>Done</source>
         <translation>Concluído</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="121" />
+        <location filename="../qml/components/MediaPrompt.qml" line="177" />
         <source>Games found</source>
         <translation>Jogos encontrados</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="136" />
+        <location filename="../qml/components/MediaPrompt.qml" line="178" />
+        <source>Console folders</source>
+        <translation>Pastas dos consoles</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaPrompt.qml" line="179" />
+        <source>Damaged files</source>
+        <translation>Arquivos danificados</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaPrompt.qml" line="194" />
         <source>Look for games on this device? Nothing is changed until you choose what to do with them.</source>
         <translation>Procurar jogos neste dispositivo? Nada é alterado até você escolher o que fazer com eles.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="159" />
+        <location filename="../qml/components/MediaPrompt.qml" line="200" />
+        <source>Tip: create one folder per console in %1 on this device (a README lists the formats of each). A game in its console's folder is always found.</source>
+        <translation>Dica: crie uma pasta por console em %1 neste dispositivo (um LEIA-ME lista os formatos de cada um). Jogo na pasta do console dele é sempre encontrado.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaPrompt.qml" line="211" />
+        <source>%1 folder(s) created in %2 on the device. Put each game in its console's folder (on a computer, for example) and look for games again.</source>
+        <translation>%1 pasta(s) criada(s) em %2 no dispositivo. Coloque cada jogo na pasta do console dele (num computador, por exemplo) e procure os jogos de novo.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaPrompt.qml" line="214" />
+        <source>Move %1 damaged game(s) to the device's trash? As they are, they cannot run. On a computer they can still be restored; empty the trash there to free the space.</source>
+        <translation>Mover %1 jogo(s) danificado(s) para a lixeira do dispositivo? Do jeito que estão, não rodam. Num computador ainda dá para restaurá-los; esvazie a lixeira lá para liberar o espaço.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaPrompt.qml" line="217" />
+        <source>Moved to the device's trash: %1 file(s).</source>
+        <translation>Movidos para a lixeira do dispositivo: %1 arquivo(s).</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaPrompt.qml" line="242" />
         <source>Looking for games… this can take a while on large drives.</source>
         <translation>Procurando jogos… em discos grandes isso pode demorar.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="161" />
+        <location filename="../qml/components/MediaPrompt.qml" line="243" />
+        <source>Moving to the device's trash…</source>
+        <translation>Movendo para a lixeira do dispositivo…</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaPrompt.qml" line="245" />
         <source>Copying games to the internal memory… %1%</source>
         <translation>Copiando os jogos para a memória interna… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="162" />
+        <location filename="../qml/components/MediaPrompt.qml" line="246" />
         <source>Copying games to the internal memory…</source>
         <translation>Copiando os jogos para a memória interna…</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="163" />
+        <location filename="../qml/components/MediaPrompt.qml" line="247" />
         <source>Adding the games to your library…</source>
         <translation>Adicionando os jogos à sua biblioteca…</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="179" />
+        <location filename="../qml/components/MediaPrompt.qml" line="263" />
         <source>Keep the device connected until the copy ends.</source>
         <translation>Mantenha o dispositivo conectado até a cópia terminar.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="188" />
+        <location filename="../qml/components/MediaPrompt.qml" line="272" />
         <source>%1 game(s), %2. Copy them into the internal memory (they stay when the device is removed), or play them from the device (they leave the library when it is removed)?</source>
         <translation>%1 jogo(s), %2. Copiar para a memória interna (continuam na biblioteca quando o dispositivo for removido) ou jogar direto do dispositivo (saem da biblioteca quando ele for removido)?</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="195" />
+        <location filename="../qml/components/MediaPrompt.qml" line="279" />
         <source>Free in the internal memory: %1</source>
         <translation>Livre na memória interna: %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="196" />
+        <location filename="../qml/components/MediaPrompt.qml" line="280" />
         <source>Not enough free space to copy (%1 free). They can be played from the device.</source>
         <translation>Não há espaço livre suficiente para copiar (%1 livres). Dá para jogar direto do dispositivo.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="226" />
+        <location filename="../qml/components/MediaPrompt.qml" line="310" />
         <source>Games copied to the internal memory: %1</source>
         <translation>Jogos copiados para a memória interna: %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="227" />
+        <location filename="../qml/components/MediaPrompt.qml" line="311" />
         <source>Games added to your library: %1</source>
         <translation>Jogos adicionados à sua biblioteca: %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="228" />
+        <location filename="../qml/components/MediaPrompt.qml" line="312" />
         <source>No games were found on this device.</source>
         <translation>Nenhum jogo foi encontrado neste dispositivo.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="239" />
-        <source>Recognised, but MAME cannot run them (not added): %1</source>
-        <translation>Reconhecidos, mas o MAME não roda (não adicionados): %1</translation>
+        <location filename="../qml/components/MediaPrompt.qml" line="324" />
+        <source>Found, but they cannot be played here (not added): %1</source>
+        <translation>Encontrados, mas não dá para jogar aqui (não adicionados): %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="253" />
+        <location filename="../qml/components/MediaPrompt.qml" line="338" />
         <source>… and %1 more</source>
         <translation>… e mais %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="262" />
+        <location filename="../qml/components/MediaPrompt.qml" line="347" />
         <source>Some games are variants and also need their main set: %1</source>
         <translation>Alguns jogos são variantes e também precisam do conjunto principal: %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaPrompt.qml" line="307" />
+        <location filename="../qml/components/MediaPrompt.qml" line="392" />
         <source>A: confirm  ·  B: cancel</source>
         <translation>A: confirmar  ·  B: cancelar</translation>
     </message>
@@ -1013,22 +1253,22 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
         <translation>Voltar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="40" />
+        <location filename="../qml/pages/SearchPage.qml" line="41" />
         <source>Type a game name…</source>
         <translation>Digite o nome de um jogo…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="45" />
+        <location filename="../qml/pages/SearchPage.qml" line="46" />
         <source>1 result</source>
         <translation>1 resultado</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="45" />
+        <location filename="../qml/pages/SearchPage.qml" line="46" />
         <source>%1 results</source>
         <translation>%1 resultados</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="100" />
+        <location filename="../qml/pages/SearchPage.qml" line="101" />
         <source>space</source>
         <translation>espaço</translation>
     </message>
@@ -1042,7 +1282,7 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="10" />
-        <location filename="../qml/pages/SettingsPage.qml" line="53" />
+        <location filename="../qml/pages/SettingsPage.qml" line="55" />
         <source>Change</source>
         <translation>Alterar</translation>
     </message>
@@ -1077,84 +1317,91 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
         <translation>Alto contraste</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="47" />
+        <location filename="../qml/pages/SettingsPage.qml" line="48" />
         <source>Theme</source>
         <translation>Tema</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="48" />
+        <location filename="../qml/pages/SettingsPage.qml" line="49" />
         <source>Interface size</source>
         <translation>Tamanho da interface</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="49" />
+        <location filename="../qml/pages/SettingsPage.qml" line="50" />
         <source>Animations</source>
         <translation>Animações</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="49" />
         <location filename="../qml/pages/SettingsPage.qml" line="50" />
+        <location filename="../qml/pages/SettingsPage.qml" line="51" />
+        <location filename="../qml/pages/SettingsPage.qml" line="53" />
         <source>On</source>
         <translation>Ligado</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="49" />
         <location filename="../qml/pages/SettingsPage.qml" line="50" />
+        <location filename="../qml/pages/SettingsPage.qml" line="51" />
+        <location filename="../qml/pages/SettingsPage.qml" line="53" />
         <source>Off</source>
         <translation>Desligado</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="50" />
+        <location filename="../qml/pages/SettingsPage.qml" line="51" />
         <source>Interface sounds</source>
         <translation>Sons da interface</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="51" />
+        <location filename="../qml/pages/SettingsPage.qml" line="52" />
         <source>Clock format</source>
         <translation>Formato do relógio</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="52" />
+        <location filename="../qml/pages/SettingsPage.qml" line="53" />
+        <source>Welcome screen</source>
+        <translation>Tela de boas-vindas</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="54" />
         <source>Start in</source>
         <translation>Iniciar em</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="52" />
+        <location filename="../qml/pages/SettingsPage.qml" line="54" />
         <source>Game mode</source>
         <translation>Modo Jogo</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="52" />
+        <location filename="../qml/pages/SettingsPage.qml" line="54" />
         <source>Desktop</source>
         <translation>Desktop</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="53" />
+        <location filename="../qml/pages/SettingsPage.qml" line="55" />
         <source>Administrator password</source>
         <translation>Senha do administrador</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="54" />
+        <location filename="../qml/pages/SettingsPage.qml" line="56" />
         <source>Rescan game library</source>
         <translation>Reescanear biblioteca de jogos</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="55" />
+        <location filename="../qml/pages/SettingsPage.qml" line="57" />
         <source>BIOS files</source>
         <translation>Arquivos de BIOS</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="56" />
+        <location filename="../qml/pages/SettingsPage.qml" line="58" />
         <source>About Big ForlinxOS</source>
         <translation>Sobre o Big ForlinxOS</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="79" />
+        <location filename="../qml/pages/SettingsPage.qml" line="81" />
         <source>Place your own BIOS files in %1/bios</source>
         <translation>Coloque seus próprios arquivos de BIOS em %1/bios</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="80" />
+        <location filename="../qml/pages/SettingsPage.qml" line="82" />
         <source>Small hardware. Big possibilities.</source>
         <translation>Small hardware. Big possibilities.</translation>
     </message>
@@ -1289,6 +1536,29 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
         <location filename="../qml/components/TopBar.qml" line="45" />
         <source>Offline</source>
         <translation>Sem rede</translation>
+    </message>
+</context>
+<context>
+    <name>WelcomeOverlay</name>
+    <message>
+        <location filename="../qml/components/WelcomeOverlay.qml" line="108" />
+        <source>Welcome to Big ForlinxOS</source>
+        <translation>Bem-vindo ao Big ForlinxOS</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/WelcomeOverlay.qml" line="123" />
+        <source>Press a button on your controller to start</source>
+        <translation>Pressione um botão do seu controle para começar</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/WelcomeOverlay.qml" line="124" />
+        <source>Press any key to start</source>
+        <translation>Pressione qualquer tecla para começar</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/WelcomeOverlay.qml" line="142" />
+        <source>No controller connected: plug one in (USB) or use the keyboard</source>
+        <translation>Nenhum controle conectado: conecte um (USB) ou use o teclado</translation>
     </message>
 </context>
 </TS>

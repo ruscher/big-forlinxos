@@ -203,6 +203,8 @@ PT_BR = {
     "MAME's emulation of this system is preliminary (not playable)": 'a emulação deste sistema no MAME é preliminar (não jogável)',
     '… and %1 more': '… e mais %1',
     "damaged file or incomplete copy: copy it again": "arquivo danificado ou cópia incompleta: copie de novo",
+    "compressed %1 disc: extract it (or convert it to .chd) and copy it again":
+        "disco de %1 compactado: extraia (ou converta para .chd) e copie de novo",
     '%1 (%2) was connected.\n\nLook for games on it? Nothing is changed until you choose what to do with them.': '%1 (%2) foi conectado.\n\nProcurar jogos nele? Nada é alterado até você escolher o que fazer com eles.',
     '%1 game(s), %2:': '%1 jogo(s), %2:',
     'Free in the internal memory: %1': 'Livre na memória interna: %1',
@@ -222,4 +224,68 @@ PT_BR = {
     '%1 game(s), %2. Copy them into the internal memory (they stay when the device is removed), or play them from the device (they leave the library when it is removed)?': '%1 jogo(s), %2. Copiar para a memória interna (continuam na biblioteca quando o dispositivo for removido) ou jogar direto do dispositivo (saem da biblioteca quando ele for removido)?',
     'A: confirm  ·  B: cancel': 'A: confirmar  ·  B: cancelar',
     "Plug in a USB drive, memory card or disk with your games: you will be asked whether to add them. Or copy them to %1/<console>. Big ForlinxOS does not include games or BIOS files.": "Conecte um pendrive, cartão de memória ou HD com seus jogos: o sistema vai perguntar se você quer adicioná-los. Ou copie para %1/<console>. O Big ForlinxOS não inclui jogos nem arquivos de BIOS.",
+    "Big ForlinxOS: put each game in its console's folder, then plug the device into the board and choose “Look for games”.":
+        'Big ForlinxOS: coloque cada jogo na pasta do console dele, depois conecte o dispositivo na placa e escolha “Procurar jogos”.',
+    "Games in a folder that is not a console's are searched for too, but a console folder is always right: its games are found even when their files carry no signature.":
+        'Jogos em pastas que não são de console também são procurados, mas a pasta do console é sempre certeira: os jogos dela são encontrados mesmo quando os arquivos não têm assinatura.',
+    'README.txt':
+        'LEIA-ME.txt',
+    'Could not create the folders: %1':
+        'Não foi possível criar as pastas: %1',
+    "Tip: create one folder per console in %1 on this device (a README lists the formats of each). A game in its console's folder is always found.":
+        'Dica: crie uma pasta por console em %1 neste dispositivo (um LEIA-ME lista os formatos de cada um). Jogo na pasta do console dele é sempre encontrado.',
+    'Create console folders':
+        'Criar pastas dos consoles',
+    'Console folders':
+        'Pastas dos consoles',
+    "%1 folder(s) created in %2 on the device. Put each game in its console's folder (on a computer, for example) and look for games again.":
+        '%1 pasta(s) criada(s) em %2 no dispositivo. Coloque cada jogo na pasta do console dele (num computador, por exemplo) e procure os jogos de novo.',
+    'Found, but they cannot be played here (not added): %1':
+        'Encontrados, mas não dá para jogar aqui (não adicionados): %1',
+    'Remove damaged files':
+        'Remover arquivos danificados',
+    "Moving to the device's trash…":
+        'Movendo para a lixeira do dispositivo…',
+    'Damaged files':
+        'Arquivos danificados',
+    "Move %1 damaged game(s) to the device's trash? As they are, they cannot run. On a computer they can still be restored; empty the trash there to free the space.":
+        'Mover %1 jogo(s) danificado(s) para a lixeira do dispositivo? Do jeito que estão, não rodam. Num computador ainda dá para restaurá-los; esvazie a lixeira lá para liberar o espaço.',
+    "Move to the device's trash":
+        'Mover para a lixeira do dispositivo',
+    'Keep them':
+        'Manter',
+    "Moved to the device's trash: %1 file(s).":
+        'Movidos para a lixeira do dispositivo: %1 arquivo(s).',
+    'files of this game are missing: %1':
+        'faltam arquivos deste jogo: %1',
+    'empty file (0 bytes): the copy failed':
+        'arquivo vazio (0 bytes): a cópia falhou',
+    'incomplete file: the copy was interrupted before the end':
+        'arquivo incompleto: a cópia foi interrompida antes do fim',
+    'the device could not read this file (damaged storage?)':
+        'o dispositivo não conseguiu ler este arquivo (armazenamento danificado?)',
+    'Windows program: it does not run on this system':
+        'programa de Windows: não roda neste sistema',
+    "program for PC processors (x86-64): it does not run on this board's ARM processor":
+        'programa para processadores de PC (x86-64): não roda no processador ARM desta placa',
+    'Linux program, not a console game: install it from the Desktop mode':
+        'programa Linux, não é jogo de console: instale pelo modo Desktop',
+    '%1: no emulator for this system runs on this board':
+        '%1: nenhum emulador deste sistema roda nesta placa',
+    'not a set this MAME version knows (a set for another MAME version or for FBNeo?)':
+        'não é um conjunto que esta versão do MAME conhece (conjunto de outra versão do MAME ou do FBNeo?)',
+    'not a %1 game format (%2)':
+        'não é um formato de jogo de %1 (%2)',
+    'Console': 'Console',
+    'Last played %1': 'Jogado pela última vez em %1',
+    'Never played': 'Nunca jogado',
+    '%1 h %2 min played': '%1 h %2 min jogados',
+    '%1 min played': '%1 min jogados',
+    'Starting %1…': 'Iniciando %1…',
+    'Controller connected: %1': 'Controle conectado: %1',
+    'Controller disconnected: %1': 'Controle desconectado: %1',
+    'Welcome screen': 'Tela de boas-vindas',
+    'Press a button on your controller to start': 'Pressione um botão do seu controle para começar',
+    'Press any key to start': 'Pressione qualquer tecla para começar',
+    'No controller connected: plug one in (USB) or use the keyboard': 'Nenhum controle conectado: conecte um (USB) ou use o teclado',
 }

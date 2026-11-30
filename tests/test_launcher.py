@@ -193,5 +193,59 @@ class TranslationRuntimeTests(unittest.TestCase):
             app.removeTranslator(tr)
 
 
+
+
+class CoreOptionTests(unittest.TestCase):
+    def test_defaults_added_never_overwritten(self):
+        import tempfile
+        from pathlib import Path
+        from bigforlinx_home import systems
+        with tempfile.TemporaryDirectory() as t:
+            cfg = Path(t)
+            systems.seed_core_options("melonds_libretro.so", cfg)
+            opt = cfg / "config" / "melonDS" / "melonDS.opt"
+            self.assertEqual(opt.read_text(), 'melonds_touch_mode = "Joystick"\n')
+            opt.write_text('melonds_touch_mode = "Mouse"\nmelonds_screen_gap = "0"')   # the user's choice
+            systems.seed_core_options("melonds_libretro.so", cfg)
+            self.assertEqual(opt.read_text(), 'melonds_touch_mode = "Mouse"\nmelonds_screen_gap = "0"')
+            systems.seed_core_options("mgba_libretro.so", cfg)                       # nothing to set
+            self.assertFalse((cfg / "config" / "mGBA").exists())
+
+
+class MediaScanTests(unittest.TestCase):
+    def test_walk_is_bounded_and_skips_hidden(self):
+        from bigforlinx_home import app
+        with tempfile.TemporaryDirectory() as t:
+            top = Path(t)
+            (top / "a" / "b").mkdir(parents=True)
+            (top / ".hidden").mkdir()
+            for i in range(30):
+                (top / "a" / "b" / f"clip{i}.mkv").write_bytes(b"")
+            (top / ".hidden" / "secret.mkv").write_bytes(b"")
+            (top / "top.mkv").write_bytes(b"")
+            names = {p.name for p in app._walk_files(top, True, [1000])}
+            self.assertEqual(len(names), 31)
+            self.assertNotIn("secret.mkv", names)
+            self.assertEqual({p.name for p in app._walk_files(top, False, [1000])}, {"top.mkv"})
+            self.assertEqual(len(list(app._walk_files(top, True, [10]))), 10)    # budget
+
+
+class CoverArtTests(unittest.TestCase):
+    def test_sidecar_and_covers_folder(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t)
+            rom = d / "Racer (USA).sfc"; rom.write_bytes(b"")
+            self.assertEqual(library.cover_art(rom), "")                  # nothing: generated cover
+            (d / "covers").mkdir()
+            (d / "covers" / "Racer (USA).jpg").write_bytes(b"x")
+            self.assertEqual(library.cover_art(rom), (d / "covers" / "Racer (USA).jpg").resolve().as_uri())
+            (d / "Racer (USA).png").write_bytes(b"x")                     # beside the game wins
+            self.assertEqual(library.cover_art(rom), (d / "Racer (USA).png").resolve().as_uri())
+            saga = d / "Saga"; saga.mkdir()                                # multi-disc folder
+            (saga / "Saga.m3u").write_text("")
+            (saga / "Saga.webp").write_bytes(b"x")
+            self.assertEqual(library.cover_art(saga / "Saga.m3u"), (saga / "Saga.webp").resolve().as_uri())
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -12,13 +12,12 @@ FocusScope {
                          {btn: "X", text: qsTr("Search")}, {btn: "B", text: qsTr("Back")}]
     property var current: platformList.currentIndex >= 0 && platformList.count > 0
                           ? platformList.model[platformList.currentIndex] : null
-    property var currentGames: current ? home.games(current.id) : []
+    // A binding, never assigned: reading home.gameCount (notified on every
+    // library change: rescans, play statistics after a game, favourites) makes
+    // it re-evaluate; an assignment from a signal handler would break it and
+    // freeze the grid on one platform.
+    readonly property var currentGames: { home.gameCount; return current ? home.games(current.id) : [] }
     focus: true
-
-    Connections {
-        target: home
-        function onLibraryChanged() { page.currentGames = page.current ? home.games(page.current.id) : [] }
-    }
 
     // platforms that have games first, then the rest
     readonly property var sortedPlatforms: {
