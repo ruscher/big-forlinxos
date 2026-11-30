@@ -64,6 +64,10 @@ class GamepadInput(QObject):
         self.game_running = False
         # Settings > Controllers reads the buttons itself (test, assistant)
         self.suspended = False
+        # the controller that pressed a button last (the one that started a
+        # game becomes player 1 in it: a phone streaming the console, a pad
+        # plugged in later...)
+        self.last_name = ""
         self._devices: dict[str, evdev.InputDevice] = {}
         self._names: list[str] = []
         self._held: dict[int, float] = {}
@@ -164,6 +168,7 @@ class GamepadInput(QObject):
     def _handle(self, dev, ev) -> None:
         if ev.type == E.EV_KEY:
             if ev.value == 1:
+                self.last_name = dev.name
                 self._held[ev.code] = time.monotonic()
                 k = BUTTONS.get(ev.code)
                 if k:

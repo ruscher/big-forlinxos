@@ -16,6 +16,7 @@ from pathlib import Path
 
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
 PPSSPP_INI = CONFIG / "ppsspp" / "PSP" / "SYSTEM" / "ppsspp.ini"
+RUNTIME = Path(os.environ.get("XDG_RUNTIME_DIR") or "/tmp") / "bigforlinx"
 
 # emulator id -> (file, {section: {key: value}})
 SETTINGS: dict[str, tuple[Path, dict[str, dict[str, str]]]] = {
@@ -68,3 +69,20 @@ def prepare(emulator_id: str) -> None:
         os.replace(tmp, path)
     except OSError as e:
         print(f"[emuconfig] {emulator_id}: {e}", flush=True)
+
+
+def retroarch_player1(device_name: str, runtime: Path | None = None) -> Path | None:
+    """A RetroArch config fragment giving player 1 to this controller (its
+    evdev name), for --appendconfig. "Preferred", not "reserved": with that
+    controller gone, player 1 falls back to the next one."""
+    if not device_name or '"' in device_name:
+        return None
+    path = (runtime or RUNTIME) / "retroarch-player1.cfg"
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f'input_player1_reserved_device = "{device_name}"\n'
+                        'input_player1_device_reservation_type = "1"\n')
+    except OSError as e:
+        print(f"[emuconfig] player 1: {e}", flush=True)
+        return None
+    return path

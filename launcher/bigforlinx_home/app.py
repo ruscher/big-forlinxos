@@ -250,6 +250,14 @@ class Home(QObject):
             self.toast.emit("error", QCoreApplication.translate("Home", "Emulator files are missing"))
             return
         emuconfig.prepare(emus[0].id)          # e.g. leaving the game returns here
+        if emus[0].core and "--appendconfig" in argv:
+            # player 1 = the controller that started the game (RetroArch gives
+            # it to whichever was connected first otherwise: a phone streaming
+            # the console was player 2 behind a pad plugged into the board)
+            extra = emuconfig.retroarch_player1(self.pad.last_name if self.pad else "")
+            if extra:
+                i = argv.index("--appendconfig") + 1
+                argv[i] = argv[i] + "|" + str(extra)
         env = _game_env()
         if self.settings.get("mangohud") and shutil.which("mangohud"):
             # the overlay for OpenGL/Vulkan games: FPS, frame time, CPU/GPU load
@@ -732,6 +740,10 @@ def main() -> int:
     share.message.connect(home.toast)
     ctx.setContextProperty("share", share)
     share.resumeTv()                            # 720p again if a device is watching
+    share.wanted.connect(lambda on: settings.set("sharing", bool(on)))
+    if settings.get("sharing") and share.available and not os.environ.get("BIGFORLINX_SCREENSHOT"):
+        # it was on before the board restarted (or the session crashed)
+        QTimer.singleShot(3000, lambda: share.setSharing(True))
     # Settings > Controllers; the mappings are applied by bigforlinx-padmap
     controllers = ControllerSetup(pad)
     controllers.notice.connect(home.toast)

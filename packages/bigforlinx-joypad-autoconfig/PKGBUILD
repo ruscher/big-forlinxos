@@ -8,21 +8,25 @@
 pkgname=bigforlinx-joypad-autoconfig
 _commit=0a675f2e98bd43d2eff088a2dd580797d3a8e89f
 pkgver=20261113
-pkgrel=2
+pkgrel=3
 pkgdesc='RetroArch controller autoconfiguration profiles (udev) for Big ForlinxOS'
 arch=('any')
 url='https://github.com/libretro/retroarch-joypad-autoconfig'
 license=('MIT')
 source=("retroarch-joypad-autoconfig-$_commit.tar.gz::https://github.com/libretro/retroarch-joypad-autoconfig/archive/$_commit.tar.gz"
         # controllers missing upstream, found on Big ForlinxOS boards
-        'Zikway_HID_gamepad.cfg')
+        'Zikway_HID_gamepad.cfg'
+        # Sunshine's remote-player pad: 15 buttons, the Xbox profiles misplace them
+        'Sunshine_X-Box_360_Controller.cfg')
 sha256sums=('540b5e4f2d1f10e798fd26fb83aa6b6c2b1a7209a5aca2c8002a5404ff72fd79'
-            'cd1987180c658264b5bd57ad9353156781708892c6204d892dc5b5b1a001ba46')
+            'cd1987180c658264b5bd57ad9353156781708892c6204d892dc5b5b1a001ba46'
+            '6b5ab4449be42046765f606fcf3c0b262b1bd65e35cb4a0c1ba7b70f86fefaca')
 
 package() {
 	cd "retroarch-joypad-autoconfig-$_commit"
 	install -d "$pkgdir/usr/share/libretro/autoconfig/udev"
 	install -m644 -t "$pkgdir/usr/share/libretro/autoconfig/udev" udev/*.cfg
-	install -m644 -t "$pkgdir/usr/share/libretro/autoconfig/udev" "$srcdir/Zikway_HID_gamepad.cfg"
+	install -m644 -t "$pkgdir/usr/share/libretro/autoconfig/udev" "$srcdir/Zikway_HID_gamepad.cfg" \
+		"$srcdir/Sunshine_X-Box_360_Controller.cfg"
 	install -Dm644 COPYING "$pkgdir/usr/share/licenses/$pkgname/COPYING"
 }
