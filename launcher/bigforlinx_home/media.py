@@ -30,6 +30,7 @@ from PySide6.QtCore import (
 
 from . import importer, reasons, systems
 from .library import GAMES_DIR
+from .organizer import DEFAULT_ROOT, game_root
 
 # BIGFORLINX_MEDIA_ROOT: tests point it at a sandbox (never the host mounts)
 MEDIA_ROOT = Path(os.environ.get("BIGFORLINX_MEDIA_ROOT") or Path("/run/media") / getpass.getuser())
@@ -123,23 +124,10 @@ def volumes(root: Path = MEDIA_ROOT) -> list[Volume]:
     return found
 
 
-GAME_ROOTS = ("jogos", "games", "roms")
-DEFAULT_ROOT = "Jogos"
-
-
-def _game_root(path: str) -> str | None:
-    try:
-        top = [e for e in os.scandir(path) if e.is_dir(follow_symlinks=False)]
-    except OSError:
-        return None
-    named = sorted(e.name for e in top if e.name.lower() in GAME_ROOTS)
-    return named[0] if named else None
-
-
 def folder_layout(path: str) -> tuple[str, list[systems.Platform]]:
     """(the games folder on the device, or "Jogos" when there is none; the
     consoles that have no folder of their own in it yet)."""
-    root = _game_root(path)
+    root = game_root(path)
     have: set[str] = set()
     if root:
         try:
