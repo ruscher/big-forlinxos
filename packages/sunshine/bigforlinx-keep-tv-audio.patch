@@ -1,0 +1,17 @@
+diff --git a/src/audio.cpp b/src/audio.cpp
+index 28a3d810d..ca12cfb52 100644
+--- a/src/audio.cpp
++++ b/src/audio.cpp
+@@ -192,8 +192,11 @@ namespace audio {
+       sink = &config::audio.sink;
+     }
+ 
++    // Big ForlinxOS: a configured audio_sink (the TV) is never swapped for a
++    // virtual one: a console keeps playing on its TV while the client hears
++    // the same sound through the sink monitor.
+     // Prefer the virtual sink if host playback is disabled or there's no other sink
+-    if (ref->sink.null && (!config.flags[config_t::HOST_AUDIO] || sink->empty())) {
++    if (ref->sink.null && config::audio.sink.empty() && (!config.flags[config_t::HOST_AUDIO] || sink->empty())) {
+       auto &null = *ref->sink.null;
+       switch (stream.channelCount) {
+         case 2:

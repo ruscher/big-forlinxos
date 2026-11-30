@@ -58,6 +58,9 @@ class FakeHost:
 OTHER_SUNSHINE = []
 
 
+DEFAULT_SINK = "alsa_output.platform-hdmi-sound.stereo-fallback"
+
+
 def fake_run(argv, **_k):
     if argv[:1] == ["pgrep"]:
         return subprocess.CompletedProcess(argv, 0 if OTHER_SUNSHINE else 1, "\n".join(OTHER_SUNSHINE), "")
@@ -68,6 +71,8 @@ def fake_run(argv, **_k):
                {"ifname": "docker0", "addr_info": [{"local": "172.17.0.1"}]},
                {"ifname": "wlan0", "flags": ["BROADCAST"], "addr_info": [{"local": "10.0.0.5"}]}]
         return subprocess.CompletedProcess(argv, 0, json.dumps(out), "")
+    if argv[:2] == ["pactl", "get-default-sink"]:
+        return subprocess.CompletedProcess(argv, 0, f"{DEFAULT_SINK}\n", "")
     return subprocess.CompletedProcess(argv, 0, "", "")      # sunshine --creds
 
 
@@ -125,6 +130,20 @@ class ConsoleShareTest(unittest.TestCase):
         self.assertGreaterEqual(len(pw), 24)
         self.assertEqual(self.s.addresses, ["192.168.0.155", "100.119.131.16"])
         self.assertEqual(self.toasts[-1], "ok")
+
+    def test_sound_stays_on_the_tv(self):
+        self.turn_on()
+        conf = (self.dir / "sunshine.conf").read_text()
+        self.assertIn(f"audio_sink = {DEFAULT_SINK}\n", conf)
+
+    def test_sunshine_virtual_sink_is_not_the_tv(self):
+        global DEFAULT_SINK
+        old, DEFAULT_SINK = DEFAULT_SINK, "sink-sunshine-stereo"   # left over by a crash
+        try:
+            self.turn_on()
+        finally:
+            DEFAULT_SINK = old
+        self.assertNotIn("audio_sink", (self.dir / "sunshine.conf").read_text())
 
     def test_account_created_once(self):
         self.turn_on()

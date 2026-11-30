@@ -51,7 +51,18 @@ def load_host_class(path: Path = BRP_DIR):
     return SunshineHost
 
 
-def sunshine_conf(conf_dir: Path, wayland: bool) -> str:
+def tv_sink(run: Callable[..., Any] = subprocess.run) -> str | None:
+    """The sink the TV plays on (PipeWire's default), never one of Sunshine's
+    virtual sinks. None when pactl is missing or there is no sound server."""
+    try:
+        out = (run(["pactl", "get-default-sink"], capture_output=True, text=True,
+                   timeout=3, check=False).stdout or "").strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return out if out and not out.startswith("sink-sunshine") else None
+
+
+def sunshine_conf(conf_dir: Path, wayland: bool, sink: str | None = None) -> str:
     """The board's sunshine.conf (every path inside conf_dir)."""
     lines = {
         "sunshine_name": socket.gethostname() or "bigforlinx",
@@ -81,6 +92,12 @@ def sunshine_conf(conf_dir: Path, wayland: bool) -> str:
     # 21 FPS / 270 ms (1 FPS with a game on), at 1280x720 50 FPS / 38 ms. The
     # TV switches to 720p only while a device watches (Sunshine's prep commands)
     # and goes back to its preferred mode when the stream ends.
+    # Sound stays on the TV and the client hears its monitor. Without a sink
+    # Sunshine moves every game to a virtual sink while a client streams audio
+    # (silent TV), and a client that asks "audio on host" gets nothing at all.
+    # Needs bigforlinx-keep-tv-audio.patch (packages/sunshine).
+    if sink:
+        lines["audio_sink"] = sink
     helper = conf_dir / "stream-display.sh"
     lines["global_prep_cmd"] = json.dumps([{"do": f"{helper} do", "undo": f"{helper} undo", "elevated": False}])
     return "".join(f"{k} = {v}\n" for k, v in lines.items())
@@ -244,7 +261,7 @@ class ConsoleShare(QObject):
         (d / "credentials").mkdir(parents=True, exist_ok=True)
         os.chmod(d, 0o700)
         wayland = bool(os.environ.get("WAYLAND_DISPLAY"))
-        (d / "sunshine.conf").write_text(sunshine_conf(d, wayland))
+        (d / "sunshine.conf").write_text(sunshine_conf(d, wayland, tv_sink(self._run)))
         helper = d / "stream-display.sh"
         helper.write_text(STREAM_DISPLAY)
         helper.chmod(0o755)

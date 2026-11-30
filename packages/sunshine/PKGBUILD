@@ -16,7 +16,7 @@
 
 pkgname='sunshine'
 pkgver=2026.914.233613
-pkgrel=3.2
+pkgrel=3.3
 pkgdesc="Self-hosted game stream host for Moonlight"
 arch=('x86_64' 'aarch64')
 url=https://app.lizardbyte.dev/Sunshine
@@ -95,6 +95,7 @@ source=(
   'https://github.com/boostorg/boost/releases/download/boost-1.89.0/boost-1.89.0-cmake.tar.xz'
   'boost-1.89.0-locale-cmake-4.5.patch'
   'bigforlinx-fit-to-display.patch'
+  'bigforlinx-keep-tv-audio.patch'
 )
 sha256sums=(
   'SKIP'
@@ -104,6 +105,7 @@ sha256sums=(
   '67acec02d0d118b5de9eb441f5fb707b3a1cdd884be00ca24b9a73c995511f74'
   '16657a0edcf998137ce7afb532c451dc90fce5811478a0878639bdd1c207d85e'
   '369b25b4e209a8cd91dbcfafaa4682ba5c3f3a4ff6b7b10da1b4e0ab38e6939b'
+  'efd2348168734873ac18e64facf0459d3d7ca690be1bb0cd5dffd7a43d14b30a'
 )
 
 # Options Handling
@@ -160,6 +162,11 @@ prepare() {
     # A client asking for its own monitor (3440x1440) made the board upscale a
     # 720p capture and software-encode five times the pixels (under 10 FPS).
     patch -Np1 -i "${srcdir}/bigforlinx-fit-to-display.patch"
+
+    # Big ForlinxOS: with audio_sink set (the TV, written by the launcher)
+    # Sunshine never swaps it for a virtual sink, so the TV keeps its sound
+    # and the client hears the same through the sink monitor.
+    patch -Np1 -i "${srcdir}/bigforlinx-keep-tv-audio.patch"
 }
 
 build() {
