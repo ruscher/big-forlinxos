@@ -2,6 +2,7 @@
 """A plugged-in drive is offered once per plug-in, not once per launcher:
 switching between game and desktop mode restarts the launcher (and the desktop
 prompt runs too), and the same drive must not be asked about again."""
+import json
 import sys
 import tempfile
 import unittest
@@ -103,6 +104,19 @@ class OrganiseFlow(unittest.TestCase):
             m.organizeVolume("/v", "/v/.bigforlinx/operations/x.json", ["e1", "e4"])
         self.assertNotIn("--only", runs[0])
         self.assertEqual(runs[1][-2:], ["--only", "e1,e4"])
+
+
+class TrashDamaged(unittest.TestCase):
+    def test_uses_the_plan_the_user_saw(self):
+        m = media.MediaMonitor(startup_delay_ms=10 ** 9)
+        m._poll.stop()
+        runs = []
+        with tempfile.NamedTemporaryFile(suffix=".json") as plan, \
+                mock.patch.object(m, "_run", lambda path, args, done, tool=media.IMPORTER: runs.append((tool, args))), \
+                mock.patch.object(media.shutil, "which", lambda n: "/usr/bin/" + n):
+            m._planned("/v", 0, json.dumps({"plan": plan.name, "entries": [], "counts": {}}), "", {"total": 1})
+            m.trashDamaged("/v")
+        self.assertEqual(runs[-1], (media.ORGANIZER, ["trash-games", "/v", plan.name, "--damaged"]))
 
 
 if __name__ == "__main__":

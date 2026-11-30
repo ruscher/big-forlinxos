@@ -285,6 +285,7 @@ class MediaMonitor(QObject):
     def __init__(self, parent: QObject | None = None, startup_delay_ms: int = 2500) -> None:
         super().__init__(parent)
         self._known: dict[str, Volume] = {}
+        self._plans: dict[str, str] = {}       # the last plan the user saw, per device
         self._proc: QProcess | None = None
         self._first_refresh = True
         self._refresh_later = QTimer(self, singleShot=True, interval=1200)
@@ -426,6 +427,8 @@ class MediaMonitor(QObject):
 
     def _planned(self, path: str, code: int, out: str, err: str, res: dict) -> None:
         res["organize"] = organize_summary(_json(out)) if code == 0 else {}
+        if res["organize"].get("plan"):
+            self._plans[path] = res["organize"]["plan"]
         self.scanFinished.emit(res)
 
     @Slot(str, str, "QStringList")
@@ -504,6 +507,13 @@ class MediaMonitor(QObject):
         """Move the damaged games found on the device to its own trash."""
         if path == "/preview":
             QTimer.singleShot(200, lambda: self.trashFinished.emit({"path": path, "trashed": 1, "error": ""}))
+            return
+        plan = self._plans.get(path)
+        if plan and os.path.exists(plan) and shutil.which(ORGANIZER):
+            # exactly the damaged games the user saw in that result, each game
+            # (cue + tracks...) as one group in the device's trash
+            self._run(path, ["trash-games", path, plan, "--damaged"],
+                      lambda p, c, o, e: self._trashed(p, c, o, e), ORGANIZER)
             return
         roots, strict = search_roots(path)
         self._run(path, ["--trash-damaged", "--json", "--volume", path, *(["--strict"] if strict else []), *roots],
