@@ -54,6 +54,7 @@ FocusScope {
         {id: "anim", icon: "chart", title: qsTr("Animations"), value: settings.animations ? qsTr("On") : qsTr("Off")},
         {id: "sounds", icon: "media", title: qsTr("Interface sounds"), value: settings.sounds ? qsTr("On") : qsTr("Off")},
         {id: "datetime", icon: "info", title: qsTr("Date and time"), value: datetime.timezone.split("/").pop().replace(/_/g, " ")},
+        {id: "controllers", icon: "pad", title: qsTr("Controllers"), value: controllers.devices.length + ""},
         {id: "welcome", icon: "pad", title: qsTr("Welcome screen"), value: settings.welcome ? qsTr("On") : qsTr("Off")},
         {id: "topViewers", icon: "remote", title: qsTr("Top bar: devices watching"), value: settings.topViewers ? qsTr("On") : qsTr("Off")},
         {id: "topLatency", icon: "chart", title: qsTr("Top bar: stream latency"), value: settings.topLatency ? qsTr("On") : qsTr("Off")},
@@ -93,6 +94,7 @@ FocusScope {
                       (modelData.id === "about" ? qsTr("Small hardware. Big possibilities.")
                        : modelData.id === "storage" ? qsTr("Devices, trash, organisation history, hidden games")
                        : modelData.id === "datetime" ? qsTr("Internet time, time zone, clock format")
+                       : modelData.id === "controllers" ? qsTr("Test and map the buttons once for every emulator")
                        : modelData.id === "covers" ? qsTr("Box art from libretro-thumbnails (sends the game names)") : "")
             onActivated: {
                 if (modelData.id === "rescan") home.rescan()
@@ -100,6 +102,7 @@ FocusScope {
                 else if (modelData.id === "password") win.open("PasswordPage")
                 else if (modelData.id === "storage") win.open("StoragePage")
                 else if (modelData.id === "datetime") win.open("DateTimePage")
+                else if (modelData.id === "controllers") win.open("ControllersPage")
                 else page.step(modelData.id, 1)
             }
             onStepLeft: page.step(modelData.id, -1)

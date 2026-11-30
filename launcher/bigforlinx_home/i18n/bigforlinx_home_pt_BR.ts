@@ -555,6 +555,31 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
         <source>Asking the time servers…</source>
         <translation>Consultando os servidores de hora…</translation>
     </message>
+    <message>
+        <location filename="../controllers.py" line="38" />
+        <source>This controller cannot be read now</source>
+        <translation>Não foi possível ler este controle agora</translation>
+    </message>
+    <message>
+        <location filename="../controllers.py" line="39" />
+        <source>Controller back to its default buttons</source>
+        <translation>Controle de volta aos botões padrão</translation>
+    </message>
+    <message>
+        <location filename="../controllers.py" line="40" />
+        <source>Buttons saved: they work in every game and emulator</source>
+        <translation>Botões salvos: valem em todos os jogos e emuladores</translation>
+    </message>
+    <message>
+        <location filename="../controllers.py" line="41" />
+        <source>Nothing changed</source>
+        <translation>Nada foi alterado</translation>
+    </message>
+    <message>
+        <location filename="../controllers.py" line="42" />
+        <source>The controller was disconnected</source>
+        <translation>O controle foi desconectado</translation>
+    </message>
 </context>
 <context>
     <name>ConsoleShare</name>
@@ -710,6 +735,256 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
         <location filename="../qml/components/ControlCenter.qml" line="141" />
         <source>Close menu</source>
         <translation>Fechar menu</translation>
+    </message>
+</context>
+<context>
+    <name>ControllersPage</name>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="15" />
+        <source>Controllers</source>
+        <translation>Controles</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="16" />
+        <source>Open</source>
+        <translation>Abrir</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="16" />
+        <source>Back</source>
+        <translation>Voltar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="30" />
+        <source>Your own buttons, in every game and emulator</source>
+        <translation>Seus botões, em todos os jogos e emuladores</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="30" />
+        <source>Default buttons</source>
+        <translation>Botões padrão</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="31" />
+        <source>Custom</source>
+        <translation>Personalizado</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="31" />
+        <source>Default</source>
+        <translation>Padrão</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="32" />
+        <source>Test the buttons</source>
+        <translation>Testar os botões</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="33" />
+        <source>Set up the buttons</source>
+        <translation>Configurar os botões</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="34" />
+        <source>Press each button when asked; saved for every emulator</source>
+        <translation>Pressione cada botão quando pedido; vale para todos os emuladores</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="36" />
+        <source>Back to the default buttons</source>
+        <translation>Voltar aos botões padrão</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="40" />
+        <source>No controller connected</source>
+        <translation>Nenhum controle conectado</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="41" />
+        <source>Connect a controller by USB or Bluetooth.</source>
+        <translation>Conecte um controle por USB ou Bluetooth.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="53" />
+        <source>Press A - the bottom face button</source>
+        <translation>Pressione A — o botão de baixo</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="54" />
+        <source>Press B - the right face button</source>
+        <translation>Pressione B — o botão da direita</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="55" />
+        <source>Press X - the left face button</source>
+        <translation>Pressione X — o botão da esquerda</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="56" />
+        <source>Press Y - the top face button</source>
+        <translation>Pressione Y — o botão de cima</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="57" />
+        <source>Press UP on the d-pad</source>
+        <translation>Pressione CIMA no direcional</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="58" />
+        <source>Press DOWN on the d-pad</source>
+        <translation>Pressione BAIXO no direcional</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="59" />
+        <source>Press LEFT on the d-pad</source>
+        <translation>Pressione ESQUERDA no direcional</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="60" />
+        <source>Press RIGHT on the d-pad</source>
+        <translation>Pressione DIREITA no direcional</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="61" />
+        <source>Press the left shoulder button (LB / L1)</source>
+        <translation>Pressione o botão de ombro esquerdo (LB / L1)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="62" />
+        <source>Press the right shoulder button (RB / R1)</source>
+        <translation>Pressione o botão de ombro direito (RB / R1)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="63" />
+        <source>Pull the left trigger (LT / L2)</source>
+        <translation>Aperte o gatilho esquerdo (LT / L2)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="64" />
+        <source>Pull the right trigger (RT / R2)</source>
+        <translation>Aperte o gatilho direito (RT / R2)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="65" />
+        <source>Press Select / Back / Share</source>
+        <translation>Pressione Select / Back / Share</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="66" />
+        <source>Press Start / Menu / Options</source>
+        <translation>Pressione Start / Menu / Options</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="67" />
+        <source>Press the Home / Guide / PS button</source>
+        <translation>Pressione o botão Home / Guide / PS</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="68" />
+        <source>Click the left stick (L3)</source>
+        <translation>Clique o analógico esquerdo (L3)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="69" />
+        <source>Click the right stick (R3)</source>
+        <translation>Clique o analógico direito (R3)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="70" />
+        <source>Push the left stick to the RIGHT</source>
+        <translation>Empurre o analógico esquerdo para a DIREITA</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="71" />
+        <source>Push the left stick DOWN</source>
+        <translation>Empurre o analógico esquerdo para BAIXO</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="72" />
+        <source>Push the right stick to the RIGHT</source>
+        <translation>Empurre o analógico direito para a DIREITA</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="73" />
+        <source>Push the right stick DOWN</source>
+        <translation>Empurre o analógico direito para BAIXO</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="80" />
+        <location filename="../qml/pages/ControllersPage.qml" line="80" />
+        <source>left stick</source>
+        <translation>analógico esquerdo</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="80" />
+        <location filename="../qml/pages/ControllersPage.qml" line="80" />
+        <source>right stick</source>
+        <translation>analógico direito</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="112" />
+        <source>A controller with its own buttons is seen by the games as an Xbox 360 controller with your layout: RetroArch, PPSSPP, Moonlight and the other emulators use it with no further setup.</source>
+        <translation>Um controle com botões próprios é visto pelos jogos como um controle de Xbox 360 com o seu layout: RetroArch, PPSSPP, Moonlight e os outros emuladores o usam sem nenhuma outra configuração.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="145" />
+        <source>Press any button or move the sticks</source>
+        <translation>Pressione qualquer botão ou mexa os analógicos</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="146" />
+        <source>Done! Try your buttons</source>
+        <translation>Pronto! Experimente seus botões</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="156" />
+        <source>That is already %1 - press another one</source>
+        <translation>Esse já é o %1 — pressione outro</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="157" />
+        <source>Step %1 of %2 · no such button? wait and it is skipped</source>
+        <translation>Etapa %1 de %2 · não tem esse botão? aguarde que ele é pulado</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="158" />
+        <source>A saves these buttons for every game · B discards them</source>
+        <translation>A salva estes botões para todos os jogos · B descarta</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="159" />
+        <source>Hold B for 2 seconds to leave</source>
+        <translation>Segure B por 2 segundos para sair</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="191" />
+        <source>Previous step</source>
+        <translation>Etapa anterior</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="191" />
+        <source>Skip</source>
+        <translation>Pular</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="191" />
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="193" />
+        <source>Save</source>
+        <translation>Salvar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="193" />
+        <source>Discard</source>
+        <translation>Descartar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ControllersPage.qml" line="194" />
+        <source>Leave the test</source>
+        <translation>Sair do teste</translation>
     </message>
 </context>
 <context>
@@ -1088,87 +1363,87 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
 <context>
     <name>Home</name>
     <message>
-        <location filename="../app.py" line="205" />
+        <location filename="../app.py" line="221" />
         <source>Added to favorites</source>
         <translation>Adicionado aos favoritos</translation>
     </message>
     <message>
-        <location filename="../app.py" line="206" />
+        <location filename="../app.py" line="222" />
         <source>Removed from favorites</source>
         <translation>Removido dos favoritos</translation>
     </message>
     <message>
-        <location filename="../app.py" line="221" />
+        <location filename="../app.py" line="237" />
         <source>%1 is on a storage device that is not connected</source>
         <translation>%1 está em um dispositivo de armazenamento que não está conectado</translation>
     </message>
     <message>
-        <location filename="../app.py" line="228" />
+        <location filename="../app.py" line="244" />
         <source>No emulator installed for %1. Install: %2</source>
         <translation>Nenhum emulador instalado para %1. Instale: %2</translation>
     </message>
     <message>
-        <location filename="../app.py" line="234" />
+        <location filename="../app.py" line="250" />
         <source>Emulator files are missing</source>
         <translation>Arquivos do emulador ausentes</translation>
     </message>
     <message>
-        <location filename="../app.py" line="322" />
+        <location filename="../app.py" line="339" />
         <source>Not installed. Package: %1</source>
         <translation>Não instalado. Pacote: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="336" />
+        <location filename="../app.py" line="353" />
         <source>Desktop mode is not installed. Profile: desktop (Xorg + Window Maker)</source>
         <translation>O modo Desktop não está instalado. Perfil: desktop (Xorg + Window Maker)</translation>
     </message>
     <message>
-        <location filename="../app.py" line="394" />
+        <location filename="../app.py" line="411" />
         <source>%1 closed unexpectedly (code %2)</source>
         <translation>%1 fechou inesperadamente (código %2)</translation>
     </message>
     <message>
-        <location filename="../app.py" line="432" />
+        <location filename="../app.py" line="449" />
         <source>Install: %1</source>
         <translation>Instale: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="441" />
+        <location filename="../app.py" line="458" />
         <source>Trying %1</source>
         <translation>Testando %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="445" />
+        <location filename="../app.py" line="462" />
         <source>Hidden from the library: %1</source>
         <translation>Oculto da biblioteca: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="450" />
+        <location filename="../app.py" line="467" />
         <source>Moved to the trash: %1</source>
         <translation>Movido para a lixeira: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="451" />
+        <location filename="../app.py" line="468" />
         <source>Deleted: %1</source>
         <translation>Excluído: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="462" />
+        <location filename="../app.py" line="479" />
         <source>Another application is already running</source>
         <translation>Outro aplicativo já está em execução</translation>
     </message>
     <message>
-        <location filename="../app.py" line="463" />
+        <location filename="../app.py" line="480" />
         <source>Program not installed</source>
         <translation>Programa não instalado</translation>
     </message>
     <message>
-        <location filename="../app.py" line="464" />
+        <location filename="../app.py" line="481" />
         <source>Could not start the program</source>
         <translation>Não foi possível iniciar o programa</translation>
     </message>
     <message>
-        <location filename="../app.py" line="489" />
+        <location filename="../app.py" line="506" />
         <source>The game's files were not found</source>
         <translation>Os arquivos do jogo não foram encontrados</translation>
     </message>
@@ -1186,127 +1461,127 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
         <translation>Central de controle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="16" />
+        <location filename="../qml/pages/HomePage.qml" line="18" />
         <source>Games</source>
         <translation>Jogos</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="17" />
+        <location filename="../qml/pages/HomePage.qml" line="19" />
         <source>Remote Play</source>
         <translation>Remote Play</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="18" />
+        <location filename="../qml/pages/HomePage.qml" line="20" />
         <source>Media</source>
         <translation>Mídia</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="19" />
+        <location filename="../qml/pages/HomePage.qml" line="21" />
         <source>Desktop</source>
         <translation>Desktop</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="20" />
+        <location filename="../qml/pages/HomePage.qml" line="22" />
         <source>System</source>
         <translation>Sistema</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="21" />
+        <location filename="../qml/pages/HomePage.qml" line="23" />
         <source>Settings</source>
         <translation>Configurações</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="25" />
+        <location filename="../qml/pages/HomePage.qml" line="27" />
         <source>Retro consoles and your library</source>
         <translation>Consoles retrô e sua biblioteca</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="26" />
+        <location filename="../qml/pages/HomePage.qml" line="28" />
         <source>1 game in your library</source>
         <translation>1 jogo na sua biblioteca</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="26" />
+        <location filename="../qml/pages/HomePage.qml" line="28" />
         <source>%1 games in your library</source>
         <translation>%1 jogos na sua biblioteca</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="27" />
+        <location filename="../qml/pages/HomePage.qml" line="29" />
         <source>Play your PC games on this screen</source>
         <translation>Jogue os games do seu PC nesta tela</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="28" />
+        <location filename="../qml/pages/HomePage.qml" line="30" />
         <source>1 computer paired</source>
         <translation>1 computador pareado</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="28" />
+        <location filename="../qml/pages/HomePage.qml" line="30" />
         <source>%1 computers paired</source>
         <translation>%1 computadores pareados</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="29" />
+        <location filename="../qml/pages/HomePage.qml" line="31" />
         <source>Videos and music with hardware decoding</source>
         <translation>Vídeos e músicas acelerados por hardware</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="30" />
+        <location filename="../qml/pages/HomePage.qml" line="32" />
         <source>Full Linux desktop</source>
         <translation>Desktop Linux completo</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="31" />
+        <location filename="../qml/pages/HomePage.qml" line="33" />
         <source>Live hardware status</source>
         <translation>Estado do hardware em tempo real</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="32" />
+        <location filename="../qml/pages/HomePage.qml" line="34" />
         <source>Appearance, streaming, sessions</source>
         <translation>Aparência, streaming, sessões</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="70" />
+        <location filename="../qml/pages/HomePage.qml" line="72" />
         <source>Good morning</source>
         <translation>Bom dia</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="70" />
+        <location filename="../qml/pages/HomePage.qml" line="72" />
         <source>Good afternoon</source>
         <translation>Boa tarde</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="70" />
+        <location filename="../qml/pages/HomePage.qml" line="72" />
         <source>Good evening</source>
         <translation>Boa noite</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="76" />
+        <location filename="../qml/pages/HomePage.qml" line="78" />
         <source>What do you want to play today?</source>
         <translation>O que você quer jogar hoje?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="123" />
+        <location filename="../qml/pages/HomePage.qml" line="132" />
         <source>Continue playing</source>
         <translation>Continue jogando</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="167" />
+        <location filename="../qml/pages/HomePage.qml" line="176" />
         <source>Your library is empty</source>
         <translation>Sua biblioteca está vazia</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="174" />
+        <location filename="../qml/pages/HomePage.qml" line="183" />
         <source>Plug in a USB drive, memory card or disk with your games: you will be asked whether to add them. Or copy them to %1/&lt;console&gt;. Big ForlinxOS does not include games or BIOS files.</source>
         <translation>Conecte um pendrive, cartão de memória ou HD com seus jogos: o sistema vai perguntar se você quer adicioná-los. Ou copie para %1/&lt;console&gt;. O Big ForlinxOS não inclui jogos nem arquivos de BIOS.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="184" />
+        <location filename="../qml/pages/HomePage.qml" line="193" />
         <source>Your computers</source>
         <translation>Seus computadores</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="203" />
+        <location filename="../qml/pages/HomePage.qml" line="212" />
         <source>not paired</source>
         <translation>não pareado</translation>
     </message>
@@ -1314,12 +1589,12 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
 <context>
     <name>Main</name>
     <message>
-        <location filename="../qml/Main.qml" line="195" />
+        <location filename="../qml/Main.qml" line="229" />
         <source>Controller connected: %1</source>
         <translation>Controle conectado: %1</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="196" />
+        <location filename="../qml/Main.qml" line="230" />
         <source>Controller disconnected: %1</source>
         <translation>Controle desconectado: %1</translation>
     </message>
@@ -2488,7 +2763,7 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="10" />
-        <location filename="../qml/pages/SettingsPage.qml" line="64" />
+        <location filename="../qml/pages/SettingsPage.qml" line="65" />
         <source>Change</source>
         <translation>Alterar</translation>
     </message>
@@ -2540,24 +2815,24 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="54" />
         <location filename="../qml/pages/SettingsPage.qml" line="55" />
-        <location filename="../qml/pages/SettingsPage.qml" line="57" />
         <location filename="../qml/pages/SettingsPage.qml" line="58" />
         <location filename="../qml/pages/SettingsPage.qml" line="59" />
         <location filename="../qml/pages/SettingsPage.qml" line="60" />
-        <location filename="../qml/pages/SettingsPage.qml" line="62" />
-        <location filename="../qml/pages/SettingsPage.qml" line="66" />
+        <location filename="../qml/pages/SettingsPage.qml" line="61" />
+        <location filename="../qml/pages/SettingsPage.qml" line="63" />
+        <location filename="../qml/pages/SettingsPage.qml" line="67" />
         <source>On</source>
         <translation>Ligado</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="54" />
         <location filename="../qml/pages/SettingsPage.qml" line="55" />
-        <location filename="../qml/pages/SettingsPage.qml" line="57" />
         <location filename="../qml/pages/SettingsPage.qml" line="58" />
         <location filename="../qml/pages/SettingsPage.qml" line="59" />
         <location filename="../qml/pages/SettingsPage.qml" line="60" />
-        <location filename="../qml/pages/SettingsPage.qml" line="62" />
-        <location filename="../qml/pages/SettingsPage.qml" line="66" />
+        <location filename="../qml/pages/SettingsPage.qml" line="61" />
+        <location filename="../qml/pages/SettingsPage.qml" line="63" />
+        <location filename="../qml/pages/SettingsPage.qml" line="67" />
         <source>Off</source>
         <translation>Desligado</translation>
     </message>
@@ -2572,102 +2847,112 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
         <translation>Data e hora</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="58" />
+        <location filename="../qml/pages/SettingsPage.qml" line="57" />
+        <source>Controllers</source>
+        <translation>Controles</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="59" />
         <source>Top bar: devices watching</source>
         <translation>Barra superior: dispositivos assistindo</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="59" />
+        <location filename="../qml/pages/SettingsPage.qml" line="60" />
         <source>Top bar: stream latency</source>
         <translation>Barra superior: latência da transmissão</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="60" />
+        <location filename="../qml/pages/SettingsPage.qml" line="61" />
         <source>Top bar: stream FPS</source>
         <translation>Barra superior: FPS da transmissão</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="61" />
+        <location filename="../qml/pages/SettingsPage.qml" line="62" />
         <source>MangoHud in games (FPS, CPU, GPU)</source>
         <translation>MangoHud nos jogos (FPS, CPU, GPU)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="62" />
+        <location filename="../qml/pages/SettingsPage.qml" line="63" />
         <source>Not installed</source>
         <translation>Não instalado</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="66" />
+        <location filename="../qml/pages/SettingsPage.qml" line="67" />
         <source>Game covers from the internet</source>
         <translation>Capas dos jogos pela internet</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="95" />
+        <location filename="../qml/pages/SettingsPage.qml" line="96" />
         <source>Internet time, time zone, clock format</source>
         <translation>Hora pela internet, fuso horário, formato do relógio</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="96" />
+        <location filename="../qml/pages/SettingsPage.qml" line="97" />
+        <source>Test and map the buttons once for every emulator</source>
+        <translation>Teste e configure os botões uma vez para todos os emuladores</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="98" />
         <source>Box art from libretro-thumbnails (sends the game names)</source>
         <translation>Capas do libretro-thumbnails (envia os nomes dos jogos)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="57" />
+        <location filename="../qml/pages/SettingsPage.qml" line="58" />
         <source>Welcome screen</source>
         <translation>Tela de boas-vindas</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="63" />
+        <location filename="../qml/pages/SettingsPage.qml" line="64" />
         <source>Start in</source>
         <translation>Iniciar em</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="63" />
+        <location filename="../qml/pages/SettingsPage.qml" line="64" />
         <source>Game mode</source>
         <translation>Modo Jogo</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="63" />
+        <location filename="../qml/pages/SettingsPage.qml" line="64" />
         <source>Desktop</source>
         <translation>Desktop</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="64" />
+        <location filename="../qml/pages/SettingsPage.qml" line="65" />
         <source>Administrator password</source>
         <translation>Senha do administrador</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="65" />
+        <location filename="../qml/pages/SettingsPage.qml" line="66" />
         <source>Storage and games</source>
         <translation>Armazenamento e jogos</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="67" />
+        <location filename="../qml/pages/SettingsPage.qml" line="68" />
         <source>Rescan game library</source>
         <translation>Reescanear biblioteca de jogos</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="68" />
+        <location filename="../qml/pages/SettingsPage.qml" line="69" />
         <source>BIOS files</source>
         <translation>Arquivos de BIOS</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="69" />
+        <location filename="../qml/pages/SettingsPage.qml" line="70" />
         <source>About Big ForlinxOS</source>
         <translation>Sobre o Big ForlinxOS</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="92" />
+        <location filename="../qml/pages/SettingsPage.qml" line="93" />
         <source>Place your own BIOS files in %1/bios</source>
         <translation>Coloque seus próprios arquivos de BIOS em %1/bios</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="93" />
+        <location filename="../qml/pages/SettingsPage.qml" line="94" />
         <source>Small hardware. Big possibilities.</source>
         <translation>Small hardware. Big possibilities.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="94" />
+        <location filename="../qml/pages/SettingsPage.qml" line="95" />
         <source>Devices, trash, organisation history, hidden games</source>
         <translation>Dispositivos, lixeira, histórico de organização, jogos ocultos</translation>
     </message>

@@ -37,6 +37,7 @@ from . import (
     repair,
     systems,
 )
+from .controllers import ControllerSetup
 from .datetime_settings import DateTimeSettings
 from .firstrun import FirstRun
 from .gamepad import GamepadInput
@@ -731,6 +732,13 @@ def main() -> int:
     share.message.connect(home.toast)
     ctx.setContextProperty("share", share)
     share.resumeTv()                            # 720p again if a device is watching
+    # Settings > Controllers; the mappings are applied by bigforlinx-padmap
+    controllers = ControllerSetup(pad)
+    controllers.notice.connect(home.toast)
+    ctx.setContextProperty("controllers", controllers)
+    if not os.environ.get("BIGFORLINX_SCREENSHOT"):
+        subprocess.Popen(["systemctl", "--user", "start", "--no-block", "bigforlinx-padmap.service"],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     # the welcome screen waits for a button: screenshot runs skip it unless asked
     ctx.setContextProperty("welcomeAllowed", not os.environ.get("BIGFORLINX_SCREENSHOT")
                            or os.environ.get("BIGFORLINX_WELCOME") == "1")
@@ -742,6 +750,7 @@ def main() -> int:
     _setup_screenshot(engine, fwd)
     code = app.exec()
     share.stop()                                # the server itself outlives the session
+    controllers.shutdown()                      # never leave a controller paused
     pad.shutdown()
     # Teardown order: the window (and its bindings) first, while the context
     # objects still exist; then the engine; then the Python objects. Deleting

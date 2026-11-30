@@ -1,0 +1,221 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Settings > Controllers: every connected controller, with a live button
+// test, an assistant that maps its buttons one by one, and a way back to
+// the default. A saved mapping becomes a virtual Xbox 360 controller that
+// every emulator understands (padmapd).
+// While testing/mapping the controller does not move the menus: the test
+// ends holding B, the assistant skips a step after a few seconds, and its
+// last screen saves with A or discards with B. Keyboard and mouse work too.
+import QtQuick
+import ".."
+import "../components"
+
+FocusScope {
+    id: page
+    property string pageTitle: controllers.mode === "" ? qsTr("Controllers") : controllers.deviceName
+    property var hints: controllers.mode === "" ? [{btn: "A", text: qsTr("Open")}, {btn: "B", text: qsTr("Back")}] : []
+    focus: true
+    Component.onCompleted: { controllers.refresh(); list.forceActiveFocus() }
+    Component.onDestruction: controllers.stop()
+
+    function handleBack() {
+        if (controllers.mode !== "") { controllers.stop(); return true }
+        return false
+    }
+
+    readonly property var rows: {
+        const out = []
+        for (const d of controllers.devices) {
+            out.push({kind: "device", icon: "pad", title: d.name,
+                      subtitle: d.custom ? qsTr("Your own buttons, in every game and emulator") : qsTr("Default buttons"),
+                      value: d.custom ? qsTr("Custom") : qsTr("Default"), data: d})
+            out.push({kind: "test", icon: "play", title: "    " + qsTr("Test the buttons"), subtitle: "", value: "", data: d})
+            out.push({kind: "wizard", icon: "settings", title: "    " + qsTr("Set up the buttons"),
+                      subtitle: qsTr("Press each button when asked; saved for every emulator"), value: "", data: d})
+            if (d.custom)
+                out.push({kind: "reset", icon: "refresh", title: "    " + qsTr("Back to the default buttons"),
+                          subtitle: "", value: "", data: d})
+        }
+        if (controllers.devices.length === 0)
+            out.push({kind: "none", icon: "info", title: qsTr("No controller connected"),
+                      subtitle: qsTr("Connect a controller by USB or Bluetooth."), value: ""})
+        return out
+    }
+    function activate(r) {
+        if (r.kind === "test") controllers.startTest(r.data.key)
+        else if (r.kind === "wizard") controllers.startWizard(r.data.key)
+        else if (r.kind === "reset") controllers.resetMapping(r.data.key)
+    }
+
+    // what the assistant asks for each part
+    function prompt(t) {
+        switch (t) {
+        case "a": return qsTr("Press A - the bottom face button")
+        case "b": return qsTr("Press B - the right face button")
+        case "x": return qsTr("Press X - the left face button")
+        case "y": return qsTr("Press Y - the top face button")
+        case "dpup": return qsTr("Press UP on the d-pad")
+        case "dpdown": return qsTr("Press DOWN on the d-pad")
+        case "dpleft": return qsTr("Press LEFT on the d-pad")
+        case "dpright": return qsTr("Press RIGHT on the d-pad")
+        case "lb": return qsTr("Press the left shoulder button (LB / L1)")
+        case "rb": return qsTr("Press the right shoulder button (RB / R1)")
+        case "lt": return qsTr("Pull the left trigger (LT / L2)")
+        case "rt": return qsTr("Pull the right trigger (RT / R2)")
+        case "back": return qsTr("Press Select / Back / Share")
+        case "start": return qsTr("Press Start / Menu / Options")
+        case "guide": return qsTr("Press the Home / Guide / PS button")
+        case "ls": return qsTr("Click the left stick (L3)")
+        case "rs": return qsTr("Click the right stick (R3)")
+        case "lx": return qsTr("Push the left stick to the RIGHT")
+        case "ly": return qsTr("Push the left stick DOWN")
+        case "rx": return qsTr("Push the right stick to the RIGHT")
+        case "ry": return qsTr("Push the right stick DOWN")
+        }
+        return ""
+    }
+    function partName(t) {
+        const n = {a: "A", b: "B", x: "X", y: "Y", lb: "LB", rb: "RB", lt: "LT", rt: "RT", back: "Select",
+                   start: "Start", guide: "Home", ls: "L3", rs: "R3", dpup: "▲", dpdown: "▼", dpleft: "◀",
+                   dpright: "▶", lx: qsTr("left stick"), ly: qsTr("left stick"), rx: qsTr("right stick"), ry: qsTr("right stick")}
+        return n[t] || t
+    }
+
+    // ---- list ----
+    ListView {
+        id: list
+        visible: controllers.mode === ""
+        anchors { fill: parent; leftMargin: Theme.margin; rightMargin: Theme.margin; topMargin: Theme.px(20); bottomMargin: Theme.px(20) }
+        spacing: Theme.px(12)
+        clip: true
+        focus: controllers.mode === ""
+        model: page.rows
+        keyNavigationEnabled: true
+        highlightMoveDuration: Theme.normal
+        delegate: ListRow {
+            width: list.width
+            icon: modelData.icon
+            title: modelData.title
+            subtitle: modelData.subtitle
+            value: modelData.value
+            valueColor: modelData.kind === "device" && modelData.data.custom ? Theme.ok : Theme.textDim
+            focus: ListView.isCurrentItem
+            onActivated: page.activate(modelData)
+            MouseArea { anchors.fill: parent; onClicked: { list.currentIndex = index; page.activate(modelData) } }
+        }
+        footer: Text {
+            width: list.width
+            topPadding: Theme.px(24)
+            wrapMode: Text.WordWrap
+            color: Theme.textDim
+            font { family: Theme.font; pixelSize: Theme.fontSmall }
+            text: qsTr("A controller with its own buttons is seen by the games as an Xbox 360 controller with your layout: RetroArch, PPSSPP, Moonlight and the other emulators use it with no further setup.")
+        }
+    }
+
+    // ---- test / assistant / review ----
+    FocusScope {
+        id: live
+        anchors.fill: parent
+        visible: controllers.mode !== ""
+        focus: controllers.mode !== ""
+        onVisibleChanged: if (visible) forceActiveFocus(); else list.forceActiveFocus()
+        // keyboard (the controller is being read by the screen itself)
+        Keys.onPressed: (e) => {
+            if (controllers.mode === "wizard") {
+                if (e.key === Qt.Key_Right || e.key === Qt.Key_Tab) { controllers.skip(); e.accepted = true }
+                else if (e.key === Qt.Key_Left || e.key === Qt.Key_Backspace) { controllers.previous(); e.accepted = true }
+            } else if (controllers.mode === "review" && (e.key === Qt.Key_Return || e.key === Qt.Key_Enter)) {
+                controllers.save(); e.accepted = true
+            }
+        }
+
+        Column {
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: Theme.px(10)
+            spacing: Theme.px(14)
+            width: parent.width - 2 * Theme.margin
+
+            Text {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                color: Theme.text
+                wrapMode: Text.WordWrap
+                font { family: Theme.font; pixelSize: Theme.fontHuge * 0.62; weight: Font.Bold }
+                text: controllers.mode === "test" ? qsTr("Press any button or move the sticks")
+                    : controllers.mode === "review" ? qsTr("Done! Try your buttons")
+                    : page.prompt(controllers.target)
+            }
+            Text {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                color: controllers.message.startsWith("used:") ? Theme.warn : Theme.textDim
+                font { family: Theme.font; pixelSize: Theme.fontBody }
+                text: controllers.mode === "wizard"
+                      ? (controllers.message.startsWith("used:")
+                         ? qsTr("That is already %1 - press another one").arg(page.partName(controllers.message.slice(5)))
+                         : qsTr("Step %1 of %2 · no such button? wait and it is skipped").arg(controllers.step + 1).arg(controllers.steps))
+                      : controllers.mode === "review" ? qsTr("A saves these buttons for every game · B discards them")
+                      : qsTr("Hold B for 2 seconds to leave")
+            }
+            // the assistant's countdown / the test's exit hold
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Theme.px(520); height: Theme.px(8); radius: height / 2
+                color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+                visible: controllers.mode !== "review"
+                Rectangle {
+                    height: parent.height; radius: parent.radius
+                    width: parent.width * (controllers.mode === "wizard" ? controllers.remaining : controllers.exitHold)
+                    color: controllers.mode === "wizard" ? Theme.accent : Theme.danger
+                }
+            }
+        }
+
+        ControllerDiagram {
+            id: diagram
+            anchors.centerIn: parent
+            anchors.verticalCenterOffset: Theme.px(60)
+            width: Math.min(implicitWidth, parent.width - 2 * Theme.margin)
+            state: controllers.state
+            highlight: controllers.target
+            mapped: controllers.mode === "wizard" ? controllers.mapped : []
+        }
+
+        // mouse / keyboard actions (the controller itself is under test)
+        Row {
+            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.px(20) }
+            spacing: Theme.px(16)
+            Repeater {
+                model: controllers.mode === "wizard"
+                       ? [{id: "prev", text: qsTr("Previous step") + "  ←"}, {id: "skip", text: qsTr("Skip") + "  →"}, {id: "stop", text: qsTr("Cancel") + "  Esc"}]
+                       : controllers.mode === "review"
+                         ? [{id: "save", text: qsTr("Save") + "  ↵"}, {id: "stop", text: qsTr("Discard") + "  Esc"}]
+                         : [{id: "stop", text: qsTr("Leave the test") + "  Esc"}]
+                Rectangle {
+                    height: Theme.px(52); width: label.implicitWidth + Theme.px(40); radius: height / 2
+                    color: mouse.containsMouse ? Theme.surface2 : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.8)
+                    border.color: modelData.id === "save" ? Theme.ok : Theme.border
+                    Text {
+                        id: label
+                        anchors.centerIn: parent
+                        text: modelData.text
+                        color: Theme.text
+                        font { family: Theme.font; pixelSize: Theme.fontSmall; weight: Font.DemiBold }
+                    }
+                    MouseArea {
+                        id: mouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        onClicked: {
+                            if (modelData.id === "prev") controllers.previous()
+                            else if (modelData.id === "skip") controllers.skip()
+                            else if (modelData.id === "save") controllers.save()
+                            else controllers.stop()
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

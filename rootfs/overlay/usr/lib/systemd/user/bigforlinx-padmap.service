@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Big ForlinxOS controller mappings (Settings > Controllers): a controller
+# with a saved mapping is replaced by a virtual Xbox 360 controller with the
+# mapped buttons, which every emulator understands. A user service, so it
+# works in the game mode and on the desktop and outlives the launcher.
+[Unit]
+Description=Big ForlinxOS controller mappings
+
+[Service]
+ExecStart=/usr/bin/python3 -I -c "import sys; sys.path.insert(0, '/usr/lib/bigforlinx/home'); from bigforlinx_home.padmapd import main; sys.exit(main())"
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=default.target

@@ -36,6 +36,24 @@ def is_gamepad(keys) -> bool:
     return not (E.KEY_A in keys and E.KEY_SPACE in keys)
 
 
+def display_names(devices) -> list[str]:
+    """Controller names for the user. A controller with a mapping is read
+    through its virtual Xbox 360 twin (padmapd, phys "bigforlinx-padmap/<the
+    real one's phys>"): the twin is shown with the real name, once."""
+    devices = list(devices)
+    by_phys = {d.phys: d for d in devices if d.phys and not d.phys.startswith("bigforlinx-padmap/")}
+    names, hidden = [], set()
+    for d in devices:
+        if (d.phys or "").startswith("bigforlinx-padmap/"):
+            real = next((r for p, r in by_phys.items() if p.startswith(d.phys.split("/", 1)[1])), None)
+            if real is not None:
+                hidden.add(id(real))
+                names.append(real.name)
+                continue
+        names.append(d.name)
+    return [n for d, n in zip(devices, names) if id(d) not in hidden] if hidden else names
+
+
 class GamepadInput(QObject):
     key = Signal(int)                # Qt.Key code
     exitCombo = Signal()             # request to close the running game
@@ -44,6 +62,8 @@ class GamepadInput(QObject):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.game_running = False
+        # Settings > Controllers reads the buttons itself (test, assistant)
+        self.suspended = False
         self._devices: dict[str, evdev.InputDevice] = {}
         self._names: list[str] = []
         self._held: dict[int, float] = {}
@@ -94,7 +114,7 @@ class GamepadInput(QObject):
                     self._devices.pop(p).close()
                 except OSError:
                     pass
-        names = sorted(d.name for d in self._devices.values())
+        names = sorted(display_names(self._devices.values()))
         if names != self._names:
             self._names = names
             self.devicesChanged.emit()
@@ -138,7 +158,7 @@ class GamepadInput(QObject):
         print(f"[gamepad] lost: {getattr(dev, 'name', '?')}", flush=True)
 
     def _emit_key(self, qt_key: int) -> None:
-        if not self.game_running:
+        if not self.game_running and not self.suspended:
             self.key.emit(qt_key)
 
     def _handle(self, dev, ev) -> None:
