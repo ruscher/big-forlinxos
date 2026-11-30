@@ -116,6 +116,26 @@ class GamepadTests(unittest.TestCase):
         p._check_combo()
         self.assertEqual(p.exits, [True])
 
+    def test_start_alone_held_three_seconds_exits(self):
+        # an Xbox streaming the board: the guide button is the console's and
+        # SELECT opens Moonlight's menu; START is the button left to it
+        p = pad()
+        p.game_running = True
+        p._held[E.BTN_START] = time.monotonic() - 1.5        # a pause, not an exit
+        p._check_combo()
+        self.assertEqual(p.exits, [])
+        p._held[E.BTN_START] = time.monotonic() - 3.2
+        p._check_combo()
+        self.assertEqual(p.exits, [True])
+        self.assertEqual(p._held, {})
+
+    def test_generic_pad_start_held_also_exits(self):
+        p = pad()
+        p.game_running = True
+        p._held[E.BTN_BASE4] = time.monotonic() - 3.2
+        p._check_combo()
+        self.assertEqual(p.exits, [True])
+
     def test_exit_combo_is_ignored_in_the_launcher(self):
         p = pad()
         p._held[E.BTN_SELECT] = p._held[E.BTN_START] = time.monotonic() - 5

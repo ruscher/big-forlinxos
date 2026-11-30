@@ -6,8 +6,11 @@ standard Linux gamepad codes (BTN_SOUTH, ABS_HAT0X, ...), so no per-model
 mapping is needed for navigation. Events become key presses delivered to the
 focused QML item, so keyboard, remote and controller share one code path.
 
-While a game runs the launcher ignores the pad, except for the exit combo
-(SELECT + START held for 1 s, or the HOME/guide button held for 1 s).
+While a game runs the launcher ignores the pad, except for the exit combo:
+START alone held for 3 s, SELECT + START held for 1 s, or the HOME/guide
+button held for 1 s. START alone is the one every client has: an Xbox
+streaming the board keeps the guide button for itself and opens Moonlight's
+menu on SELECT.
 """
 from __future__ import annotations
 
@@ -25,6 +28,7 @@ except ImportError:  # development hosts without python-evdev
 
 AXIS_THRESHOLD = 0.6
 REPEAT_DELAY, REPEAT_RATE = 0.40, 0.11
+COMBO_HOLD, START_HOLD = 1.0, 3.0      # seconds
 
 
 def is_gamepad(keys) -> bool:
@@ -214,10 +218,13 @@ class GamepadInput(QObject):
         if not self.game_running:
             return
         now = time.monotonic()
-        combo = any(a in self._held and b in self._held and now - max(self._held[a], self._held[b]) > 1.0
+        held = self._held
+        combo = any(a in held and b in held and now - max(held[a], held[b]) > COMBO_HOLD
                     for a, b in ((E.BTN_SELECT, E.BTN_START), (E.BTN_BASE3, E.BTN_BASE4)))  # generic pads
-        home = E.BTN_MODE in self._held and now - self._held[E.BTN_MODE] > 1.0
-        if combo or home:
+        home = E.BTN_MODE in held and now - held[E.BTN_MODE] > COMBO_HOLD
+        start = any(b in held and now - held[b] > START_HOLD
+                    for b in (E.BTN_START, E.BTN_BASE4))              # BASE4: a generic pad's START
+        if combo or home or start:
             self._held.clear()
             self.exitCombo.emit()
 

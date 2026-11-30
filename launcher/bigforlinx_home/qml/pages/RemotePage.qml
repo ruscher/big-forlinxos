@@ -320,7 +320,7 @@ FocusScope {
                     font { family: Theme.font; pixelSize: Theme.fontSmall }
                     text: {
                         switch (page.sid) {
-                        case "pc": return qsTr("Paired computers and the games they share (as Moonlight last saw them) are listed on the left. The video is decoded by the RK3576 video engine (HEVC/H.264), not by the CPU. Hold SELECT + START (or HOME) for 1 s to leave the stream.")
+                        case "pc": return qsTr("Paired computers and the games they share (as Moonlight last saw them) are listed on the left. The video is decoded by the RK3576 video engine (HEVC/H.264), not by the CPU. Hold START for 3 s (or SELECT + START, or HOME, for 1 s) to leave the stream.")
                         case "net":
                             if (remoteplay.tailscale.authUrl)
                                 return qsTr("Open the camera, scan the code and sign in to Tailscale on the official page. This console notices by itself when you finish. Nothing is typed here.")

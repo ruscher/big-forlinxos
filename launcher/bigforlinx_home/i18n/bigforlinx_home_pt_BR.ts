@@ -1315,8 +1315,8 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
     </message>
     <message>
         <location filename="../qml/pages/FirstRunPage.qml" line="215" />
-        <source>In a game, hold SELECT + START (or the guide button) for 1 second to return here.</source>
-        <translation>Durante um jogo, segure SELECT + START (ou o botão guia) por 1 segundo para voltar aqui.</translation>
+        <source>In a game, hold START for 3 seconds (or SELECT + START, or the guide button, for 1 second) to return here.</source>
+        <translation>Durante um jogo, segure START por 3 segundos (ou SELECT + START, ou o botão guia, por 1 segundo) para voltar aqui.</translation>
     </message>
     <message>
         <location filename="../qml/pages/FirstRunPage.qml" line="216" />
@@ -3203,8 +3203,8 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
     </message>
     <message>
         <location filename="../qml/pages/RemotePage.qml" line="323" />
-        <source>Paired computers and the games they share (as Moonlight last saw them) are listed on the left. The video is decoded by the RK3576 video engine (HEVC/H.264), not by the CPU. Hold SELECT + START (or HOME) for 1 s to leave the stream.</source>
-        <translation>À esquerda estão os computadores pareados e os jogos que eles compartilham (como o Moonlight os viu da última vez). O vídeo é decodificado pelo motor de vídeo do RK3576 (HEVC/H.264), não pelo processador. Segure SELECT + START (ou HOME) por 1 s para sair do streaming.</translation>
+        <source>Paired computers and the games they share (as Moonlight last saw them) are listed on the left. The video is decoded by the RK3576 video engine (HEVC/H.264), not by the CPU. Hold START for 3 s (or SELECT + START, or HOME, for 1 s) to leave the stream.</source>
+        <translation>À esquerda estão os computadores pareados e os jogos que eles compartilham (como o Moonlight os viu da última vez). O vídeo é decodificado pelo motor de vídeo do RK3576 (HEVC/H.264), não pelo processador. Segure START por 3 s (ou SELECT + START, ou HOME, por 1 s) para sair do streaming.</translation>
     </message>
     <message>
         <location filename="../qml/pages/RemotePage.qml" line="326" />
