@@ -5,6 +5,11 @@ Applied to the Qt .ts file by tools/i18n.py. The slogan stays in English on
 purpose (brand line).
 """
 PT_BR = {
+    '%1 identified': '%1 identificados',
+    '%1 to organise': '%1 para organizar',
+    '%1 already organised': '%1 já organizados',
+    '%1 with problems': '%1 com problemas',
+    'Tick the games to organise:': 'Marque os jogos para organizar:',
     'pack into a .zip (a new file)': 'compactar em .zip (um arquivo novo)',
     'the storage device with this game is not connected': 'o dispositivo de armazenamento com este jogo não está conectado',
     "the emulator's own data files are missing (not the game's)": 'faltam os arquivos de dados do próprio emulador (não os do jogo)',

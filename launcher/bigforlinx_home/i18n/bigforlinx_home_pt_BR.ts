@@ -78,12 +78,12 @@
         <translation>A busca falhou.</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="68" />
+        <location filename="../media_prompt.py" line="81" />
         <source>Storage device connected</source>
         <translation>Dispositivo de armazenamento conectado</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="69" />
+        <location filename="../media_prompt.py" line="82" />
         <source>%1 (%2) was connected.
 
 Look for games on it? Nothing is changed until you choose what to do with them.</source>
@@ -92,149 +92,260 @@ Look for games on it? Nothing is changed until you choose what to do with them.<
 Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="71" />
-        <location filename="../media_prompt.py" line="106" />
+        <location filename="../media_prompt.py" line="84" />
+        <location filename="../media_prompt.py" line="119" />
         <source>Look for games</source>
         <translation>Procurar jogos</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="75" />
+        <location filename="../media_prompt.py" line="88" />
         <source>Tip: create one folder per console in %1 on this device (a README lists the formats of each). A game in its console's folder is always found.</source>
         <translation>Dica: crie uma pasta por console em %1 neste dispositivo (um LEIA-ME lista os formatos de cada um). Jogo na pasta do console dele é sempre encontrado.</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="77" />
+        <location filename="../media_prompt.py" line="90" />
         <source>Create console folders</source>
         <translation>Criar pastas dos consoles</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="78" />
+        <location filename="../media_prompt.py" line="91" />
         <source>Not now</source>
         <translation>Agora não</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="90" />
+        <location filename="../media_prompt.py" line="103" />
         <source>Looking for games on %1…</source>
         <translation>Procurando jogos em %1…</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="102" />
+        <location filename="../media_prompt.py" line="115" />
         <source>Console folders</source>
         <translation>Pastas dos consoles</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="103" />
+        <location filename="../media_prompt.py" line="116" />
         <source>%1 folder(s) created in %2 on the device. Put each game in its console's folder (on a computer, for example) and look for games again.</source>
         <translation>%1 pasta(s) criada(s) em %2 no dispositivo. Coloque cada jogo na pasta do console dele (num computador, por exemplo) e procure os jogos de novo.</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="107" />
-        <location filename="../media_prompt.py" line="170" />
+        <location filename="../media_prompt.py" line="120" />
+        <location filename="../media_prompt.py" line="250" />
+        <location filename="../media_prompt.py" line="301" />
         <source>OK</source>
         <translation>OK</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="121" />
+        <location filename="../media_prompt.py" line="138" />
         <source>%1 game(s), %2:</source>
         <translation>%1 jogo(s), %2:</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="122" />
+        <location filename="../media_prompt.py" line="139" />
         <source>Free in the internal memory: %1</source>
         <translation>Livre na memória interna: %1</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="124" />
+        <location filename="../media_prompt.py" line="141" />
         <source>Not enough free space to copy (%1 free). They can be played from the device.</source>
         <translation>Não há espaço livre suficiente para copiar (%1 livres). Dá para jogar direto do dispositivo.</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="126" />
+        <location filename="../media_prompt.py" line="143" />
+        <location filename="../media_prompt.py" line="170" />
         <source>Games found</source>
         <translation>Jogos encontrados</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="127" />
+        <location filename="../media_prompt.py" line="144" />
         <source>Copy to internal memory</source>
         <translation>Copiar para a memória interna</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="129" />
+        <location filename="../media_prompt.py" line="146" />
+        <location filename="../media_prompt.py" line="174" />
         <source>Play from the device</source>
         <translation>Jogar direto do dispositivo</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="130" />
+        <location filename="../media_prompt.py" line="147" />
+        <location filename="../media_prompt.py" line="175" />
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="135" />
+        <location filename="../media_prompt.py" line="152" />
         <source>Copying games to the internal memory…</source>
         <translation>Copiando os jogos para a memória interna…</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="136" />
+        <location filename="../media_prompt.py" line="153" />
+        <location filename="../media_prompt.py" line="181" />
         <source>Adding the games to your library…</source>
         <translation>Adicionando os jogos à sua biblioteca…</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="157" />
+        <location filename="../media_prompt.py" line="162" />
+        <source>We found your games!</source>
+        <translation>Encontramos seus jogos!</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="163" />
+        <source>%1 identified</source>
+        <translation>%1 identificados</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="164" />
+        <source>%1 to organise</source>
+        <translation>%1 para organizar</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="165" />
+        <source>%1 already organised</source>
+        <translation>%1 já organizados</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="166" />
+        <source>%1 with problems</source>
+        <translation>%1 com problemas</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="167" />
+        <source>Organise them into each console's folder in %1 on this device? Nothing is deleted, and you can undo it. Games whose identification is not certain stay where they are unless you tick them in the review.</source>
+        <translation>Organizar nas pastas de cada console em %1 neste dispositivo? Nada é apagado e você pode desfazer. Jogos com identificação incerta ficam onde estão, a menos que você os marque na revisão.</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="171" />
+        <source>Organise automatically</source>
+        <translation>Organizar automaticamente</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="173" />
+        <location filename="../media_prompt.py" line="203" />
+        <source>Review the games found</source>
+        <translation>Revisar jogos encontrados</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="196" />
+        <source>Organising your games…</source>
+        <translation>Organizando seus jogos…</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="207" />
+        <source>Tick the games to organise:</source>
+        <translation>Marque os jogos para organizar:</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="210" />
+        <source>not certain</source>
+        <translation>incerto</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="212" />
+        <source>pack into a .zip (a new file)</source>
+        <translation>compactar em .zip (um arquivo novo)</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="232" />
+        <source>%1 of %2 games</source>
+        <translation>%1 de %2 jogos</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="241" />
+        <source>%1 game(s) organised.</source>
+        <translation>%1 jogo(s) organizados.</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="244" />
+        <source>Your library now has %1 game(s) from this device.</source>
+        <translation>Sua biblioteca agora tem %1 jogo(s) deste dispositivo.</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="246" />
+        <source>%1 left where they were: they changed after the search.</source>
+        <translation>%1 ficaram onde estavam: foram alterados depois da busca.</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="248" />
+        <source>%1 could not be moved; their files were not touched.</source>
+        <translation>%1 não puderam ser movidos; os arquivos não foram tocados.</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="251" />
+        <source>Undo the organisation</source>
+        <translation>Desfazer organização</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="255" />
+        <source>Putting the games back where they were…</source>
+        <translation>Devolvendo os jogos aos lugares de origem…</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="262" />
+        <source>%1 game(s) are back where they were.</source>
+        <translation>%1 jogo(s) voltaram aos lugares de origem.</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="264" />
+        <source>%1 stayed in the console folders: they changed after the organisation.</source>
+        <translation>%1 ficaram nas pastas dos consoles: foram alterados depois da organização.</translation>
+    </message>
+    <message>
+        <location filename="../media_prompt.py" line="288" />
         <source>Games copied to the internal memory: %1</source>
         <translation>Jogos copiados para a memória interna: %1</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="158" />
+        <location filename="../media_prompt.py" line="289" />
         <source>Games added to your library: %1</source>
         <translation>Jogos adicionados à sua biblioteca: %1</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="161" />
+        <location filename="../media_prompt.py" line="292" />
         <source>No games were found on this device.</source>
         <translation>Nenhum jogo foi encontrado neste dispositivo.</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="163" />
+        <location filename="../media_prompt.py" line="294" />
         <source>Found, but they cannot be played here (not added): %1</source>
         <translation>Encontrados, mas não dá para jogar aqui (não adicionados): %1</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="173" />
+        <location filename="../media_prompt.py" line="304" />
         <source>Remove damaged files</source>
         <translation>Remover arquivos danificados</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="177" />
+        <location filename="../media_prompt.py" line="308" />
         <source>Moving to the device's trash…</source>
         <translation>Movendo para a lixeira do dispositivo…</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="183" />
+        <location filename="../media_prompt.py" line="314" />
         <source>Damaged files</source>
         <translation>Arquivos danificados</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="184" />
+        <location filename="../media_prompt.py" line="315" />
         <source>Move %1 damaged game(s) to the device's trash? As they are, they cannot run. On a computer they can still be restored; empty the trash there to free the space.</source>
         <translation>Mover %1 jogo(s) danificado(s) para a lixeira do dispositivo? Do jeito que estão, não rodam. Num computador ainda dá para restaurá-los; esvazie a lixeira lá para liberar o espaço.</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="187" />
+        <location filename="../media_prompt.py" line="318" />
         <source>Move to the device's trash</source>
         <translation>Mover para a lixeira do dispositivo</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="188" />
+        <location filename="../media_prompt.py" line="319" />
         <source>Keep them</source>
         <translation>Manter</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="200" />
+        <location filename="../media_prompt.py" line="331" />
         <source>Moved to the device's trash: %1 file(s).</source>
         <translation>Movidos para a lixeira do dispositivo: %1 arquivo(s).</translation>
     </message>
     <message>
-        <location filename="../media_prompt.py" line="167" />
+        <location filename="../media_prompt.py" line="298" />
         <source>Some games are variants and also need their main set: %1</source>
         <translation>Alguns jogos são variantes e também precisam do conjunto principal: %1</translation>
     </message>
