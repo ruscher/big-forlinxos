@@ -225,6 +225,8 @@ class Home(QObject):
         # moonlight-bf: built against FFmpeg with the V4L2 Request hwaccel, so
         # the stream is decoded by the RK3576 VPU (zero-copy DRM PRIME)
         exe = "moonlight-bf" if shutil.which("moonlight-bf") else "moonlight"
+        # the home address does not answer away from home: try Tailscale too
+        address = remote.reachable_address(address)
         argv = [exe, "stream", address, app or "Desktop",
                 "--resolution", f"{prof['w']}x{prof['h']}", "--fps", str(prof["fps"]),
                 "--bitrate", str(prof["kbps"]), "--display-mode", "fullscreen",

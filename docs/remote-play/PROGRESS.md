@@ -13,5 +13,7 @@
 | QR legível | ✅ | `zbarimg` decodifica a tela, inclusive a 40 % |
 | Privilégios com senha (sem regra sem senha) | ✅ | 4 testes de recusa |
 | Testes | ✅ | `tests/test_remoteplay.py`: 10 testes |
+| Tailscale conectado pelo dono na placa (operador `big`, serviço habilitado) | ✅ no hardware | `tailscale status`: Running |
+| Jogar o PC **fora de casa** pelo Tailscale | ✅ no hardware | o launcher só mandava o endereço de casa ao Moonlight. Agora `remote.reachable_address` testa (TCP 47989, em paralelo, 0,8 s) rede de casa → Tailscale do PC (mesmo nome em `tailscale status --json`) → IP público. O Moonlight aceitou o IP Tailscale como o mesmo PC pareado (sem novo PIN). Testes: `tests/test_remote_address.py` |
 
 Próximo: [30-RECOMMENDATIONS](30-RECOMMENDATIONS.md), itens 1–4.
