@@ -91,16 +91,16 @@ STREAM_DISPLAY = """#!/bin/sh
 # Big ForlinxOS: the TV runs at 1280x720 while a device watches (Sunshine
 # encodes on the CPU and copies the screen each frame); back to the
 # preferred mode when the stream ends. Written by the launcher (share.py).
-if [ -n "$WAYLAND_DISPLAY" ] && command -v wlr-randr >/dev/null; then
-	out=$(wlr-randr 2>/dev/null | awk '/^[^ ]/ {print $1; exit}')
-	[ -n "$out" ] || exit 0
+# A stale WAYLAND_DISPLAY (the user manager keeps the game-mode one after a
+# switch to the desktop) must not stop the X11 path: try wlroots first, X second.
+if [ -n "$WAYLAND_DISPLAY" ] && command -v wlr-randr >/dev/null \
+	&& out=$(wlr-randr 2>/dev/null | awk '/^[^ ]/ {print $1; exit}') && [ -n "$out" ]; then
 	case $1 in
 	do) wlr-randr | grep -q ' 1280x720 px, 60' && wlr-randr --output "$out" --mode 1280x720@60.000000 ;;
 	undo) wlr-randr --output "$out" --preferred ;;
 	esac
-elif [ -n "$DISPLAY" ] && command -v xrandr >/dev/null; then
-	out=$(xrandr --query 2>/dev/null | awk '/ connected/ {print $1; exit}')
-	[ -n "$out" ] || exit 0
+elif [ -n "$DISPLAY" ] && command -v xrandr >/dev/null \
+	&& out=$(xrandr --query 2>/dev/null | awk '/ connected/ {print $1; exit}') && [ -n "$out" ]; then
 	case $1 in
 	do) xrandr --query | grep -q '^   1280x720 ' && xrandr --output "$out" --mode 1280x720 ;;
 	undo) xrandr --output "$out" --auto ;;
