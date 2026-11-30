@@ -19,7 +19,9 @@ ApplicationWindow {
     // the first-run wizard keeps the keyboard focus while it is open (pages
     // behind it try to take it when they are created)
     onActiveFocusItemChanged: {
-        if (firstRunLoader.active && firstRunLoader.item && !firstRunLoader.item.activeFocus)
+        if (welcome.shown && !welcome.activeFocus)
+            Qt.callLater(() => { if (welcome.shown) welcome.forceActiveFocus() })
+        else if (firstRunLoader.active && firstRunLoader.item && !firstRunLoader.item.activeFocus)
             Qt.callLater(() => { if (firstRunLoader.item) firstRunLoader.item.forceActiveFocus() })
         else if (mediaPrompt.shown && !mediaPrompt.activeFocus)
             Qt.callLater(() => { if (mediaPrompt.shown) mediaPrompt.forceActiveFocus() })
@@ -32,7 +34,12 @@ ApplicationWindow {
         Theme.animations = Qt.binding(() => settings.animations)
         Theme.scale = Qt.binding(() => Math.min(win.width / 1920, win.height / 1080) * settings.uiScale)
         system.setActive(true)
+        knownPads = gamepads.names
+        if (welcomeAllowed && settings.welcome && !firstRun.pending) welcome.show()
+        else Qt.callLater(win.homeReveal)
     }
+    // the home screen plays its entry animation when this fires
+    signal homeReveal()
     onVisibilityChanged: (v) => system.setActive(v !== Window.Hidden)
 
     // ---- background ---------------------------------------------------------
@@ -54,6 +61,24 @@ ApplicationWindow {
             GradientStop { position: 1; color: Theme.bg }
         }
     }
+
+    // Dynamic backdrop for pages that provide one (backdropKey/Tint/Art/Label):
+    // fades over the static wallpaper, behind the top bar too
+    readonly property var page: stack.currentItem
+    // high contrast: no decorative backdrop (black stays black)
+    readonly property bool pageBackdrop: page !== null && page.backdropKey !== undefined && Theme.name !== "contrast"
+    Backdrop {
+        anchors.fill: parent
+        visible: opacity > 0
+        opacity: win.pageBackdrop ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Theme.mPage } }
+        key: win.pageBackdrop ? win.page.backdropKey : ""
+        tint: win.pageBackdrop ? win.page.backdropTint : Theme.accent
+        art: win.pageBackdrop ? win.page.backdropArt : ""
+        label: win.pageBackdrop ? win.page.backdropLabel : ""
+    }
+    // selection memory per page (e.g. the console and game last chosen)
+    property var nav: ({})
 
     // ---- layout ---------------------------------------------------------------
     TopBar {
@@ -120,6 +145,29 @@ ApplicationWindow {
 
     Toast { id: toast; z: 300 }
 
+    // Welcome screen: over everything when the launcher starts
+    WelcomeOverlay {
+        id: welcome
+        anchors.fill: parent
+        z: 450
+        onDismissed: {
+            win.homeReveal()
+            Qt.callLater(() => stack.currentItem ? stack.currentItem.forceActiveFocus() : stack.forceActiveFocus())
+        }
+    }
+
+    // controllers plugged in / removed (gamepad.py rescans every 2 s)
+    property var knownPads: []
+    Connections {
+        target: gamepads
+        function onDevicesChanged() {
+            const now = gamepads.names
+            for (const n of now) if (win.knownPads.indexOf(n) < 0) toast.show("ok", qsTr("Controller connected: %1").arg(n))
+            for (const n of win.knownPads) if (now.indexOf(n) < 0) toast.show("warn", qsTr("Controller disconnected: %1").arg(n))
+            win.knownPads = now
+        }
+    }
+
     // TV first: hide the pointer after 3 s without mouse movement; it comes
     // back as soon as the mouse moves (clicks pass through untouched)
     MouseArea {
@@ -133,7 +181,7 @@ ApplicationWindow {
         onPositionChanged: { moving = true; pointerIdle.restart() }
         Timer { id: pointerIdle; interval: 3000; onTriggered: pointer.moving = false }
     }
-    PowerMenu { id: powerMenu; z: 90; anchors.fill: parent }
+    ControlCenter { id: controlCenter; z: 90; anchors.fill: parent }
     Sounds { id: sounds }
 
     Connections {
@@ -147,17 +195,21 @@ ApplicationWindow {
         stack.push(Qt.resolvedUrl("pages/" + page + ".qml"), props || {})
     }
     function back() {
-        if (powerMenu.opened) { powerMenu.close(); return }
+        if (controlCenter.opened) { controlCenter.close(); return }
         if (stack.depth > 1) { sounds.back(); stack.pop() }
     }
     function goHome() {
-        powerMenu.close()
+        controlCenter.close()
         while (stack.depth > 1) stack.pop(null, StackView.Immediate)
     }
 
-    Shortcut { sequences: ["Esc", "Back", "Backspace"]; enabled: !win.textEntryActive && !mediaPrompt.shown; onActivated: win.back() }
-    Shortcut { sequence: "Home"; enabled: !firstRunLoader.active && !mediaPrompt.shown; onActivated: win.goHome() }
-    Shortcut { sequences: ["Menu", "Ctrl+Q"]; enabled: !firstRunLoader.active && !mediaPrompt.shown
-               onActivated: powerMenu.opened ? powerMenu.close() : powerMenu.open() }
-    Shortcut { sequence: "F11"; onActivated: win.windowed = !win.windowed }
+    // Qt.ApplicationShortcut: the launcher is the session's only window. With
+    // the default (WindowShortcut) these keys - B, Guide and START on a
+    // controller - did nothing whenever the window was not the active one
+    // (e.g. a game that did not hand the focus back; also under Xvfb).
+    Shortcut { context: Qt.ApplicationShortcut; sequences: ["Esc", "Back", "Backspace"]; enabled: !win.textEntryActive && !mediaPrompt.shown && !welcome.shown; onActivated: win.back() }
+    Shortcut { context: Qt.ApplicationShortcut; sequence: "Home"; enabled: !firstRunLoader.active && !mediaPrompt.shown && !welcome.shown; onActivated: win.goHome() }
+    Shortcut { context: Qt.ApplicationShortcut; sequences: ["Menu", "Ctrl+Q"]; enabled: !firstRunLoader.active && !mediaPrompt.shown && !welcome.shown
+               onActivated: controlCenter.opened ? controlCenter.close() : controlCenter.open() }
+    Shortcut { context: Qt.ApplicationShortcut; sequence: "F11"; onActivated: win.windowed = !win.windowed }
 }

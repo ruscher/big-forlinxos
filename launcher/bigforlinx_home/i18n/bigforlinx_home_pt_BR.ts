@@ -313,6 +313,99 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
     </message>
 </context>
 <context>
+    <name>ControlCenter</name>
+    <message>
+        <location filename="../qml/components/ControlCenter.qml" line="58" />
+        <source>Control center</source>
+        <translation>Central de controle</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ControlCenter.qml" line="78" />
+        <source>Controllers</source>
+        <translation>Controles</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ControlCenter.qml" line="79" />
+        <source>None</source>
+        <translation>Nenhum</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ControlCenter.qml" line="80" />
+        <source>Plug in a USB controller</source>
+        <translation>Conecte um controle USB</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ControlCenter.qml" line="84" />
+        <source>Network</source>
+        <translation>Rede</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ControlCenter.qml" line="86" />
+        <source>Offline</source>
+        <translation>Sem rede</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ControlCenter.qml" line="91" />
+        <source>Temperature</source>
+        <translation>Temperatura</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ControlCenter.qml" line="94" />
+        <source>Hot: check the ventilation</source>
+        <translation>Quente: verifique a ventilação</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ControlCenter.qml" line="97" />
+        <source>Processor · memory</source>
+        <translation>Processador · memória</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ControlCenter.qml" line="100" />
+        <source>free</source>
+        <translation>livres</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ControlCenter.qml" line="108" />
+        <source>Volume</source>
+        <translation>Volume</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ControlCenter.qml" line="109" />
+        <source>No audio output</source>
+        <translation>Sem saída de áudio</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ControlCenter.qml" line="110" />
+        <source>Left / right to adjust</source>
+        <translation>Esquerda / direita para ajustar</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ControlCenter.qml" line="119" />
+        <source>Switch to Desktop mode</source>
+        <translation>Mudar para o modo Desktop</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ControlCenter.qml" line="120" />
+        <source>Window Maker desktop with apps</source>
+        <translation>Desktop Window Maker com aplicativos</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ControlCenter.qml" line="127" />
+        <source>Restart</source>
+        <translation>Reiniciar</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ControlCenter.qml" line="134" />
+        <source>Shut down</source>
+        <translation>Desligar</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ControlCenter.qml" line="141" />
+        <source>Close menu</source>
+        <translation>Fechar menu</translation>
+    </message>
+</context>
+<context>
     <name>EntryForm</name>
     <message>
         <location filename="../qml/components/EntryForm.qml" line="11" />
@@ -556,52 +649,52 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
 <context>
     <name>Home</name>
     <message>
-        <location filename="../app.py" line="172" />
+        <location filename="../app.py" line="173" />
         <source>Added to favorites</source>
         <translation>Adicionado aos favoritos</translation>
     </message>
     <message>
-        <location filename="../app.py" line="173" />
+        <location filename="../app.py" line="174" />
         <source>Removed from favorites</source>
         <translation>Removido dos favoritos</translation>
     </message>
     <message>
-        <location filename="../app.py" line="190" />
+        <location filename="../app.py" line="191" />
         <source>No emulator installed for %1. Install: %2</source>
         <translation>Nenhum emulador instalado para %1. Instale: %2</translation>
     </message>
     <message>
-        <location filename="../app.py" line="196" />
+        <location filename="../app.py" line="197" />
         <source>Emulator files are missing</source>
         <translation>Arquivos do emulador ausentes</translation>
     </message>
     <message>
-        <location filename="../app.py" line="271" />
+        <location filename="../app.py" line="272" />
         <source>Not installed. Package: %1</source>
         <translation>Não instalado. Pacote: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="285" />
+        <location filename="../app.py" line="286" />
         <source>Desktop mode is not installed. Profile: desktop (Xorg + Window Maker)</source>
         <translation>O modo Desktop não está instalado. Perfil: desktop (Xorg + Window Maker)</translation>
     </message>
     <message>
-        <location filename="../app.py" line="312" />
+        <location filename="../app.py" line="339" />
         <source>%1 closed unexpectedly (code %2)</source>
         <translation>%1 fechou inesperadamente (código %2)</translation>
     </message>
     <message>
-        <location filename="../app.py" line="317" />
+        <location filename="../app.py" line="344" />
         <source>Another application is already running</source>
         <translation>Outro aplicativo já está em execução</translation>
     </message>
     <message>
-        <location filename="../app.py" line="318" />
+        <location filename="../app.py" line="345" />
         <source>Program not installed</source>
         <translation>Programa não instalado</translation>
     </message>
     <message>
-        <location filename="../app.py" line="319" />
+        <location filename="../app.py" line="346" />
         <source>Could not start the program</source>
         <translation>Não foi possível iniciar o programa</translation>
     </message>
@@ -615,8 +708,8 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="10" />
-        <source>Quick menu</source>
-        <translation>Menu rápido</translation>
+        <source>Control center</source>
+        <translation>Central de controle</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="16" />
@@ -747,12 +840,12 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
 <context>
     <name>Main</name>
     <message>
-        <location filename="../qml/Main.qml" line="164" />
+        <location filename="../qml/Main.qml" line="165" />
         <source>Controller connected: %1</source>
         <translation>Controle conectado: %1</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="165" />
+        <location filename="../qml/Main.qml" line="166" />
         <source>Controller disconnected: %1</source>
         <translation>Controle desconectado: %1</translation>
     </message>
@@ -1072,39 +1165,6 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
         <location filename="../qml/pages/PasswordPage.qml" line="38" />
         <source>Password changed.</source>
         <translation>Senha alterada.</translation>
-    </message>
-</context>
-<context>
-    <name>PowerMenu</name>
-    <message>
-        <location filename="../qml/components/PowerMenu.qml" line="31" />
-        <source>Quick menu</source>
-        <translation>Menu rápido</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/PowerMenu.qml" line="38" />
-        <source>Switch to Desktop mode</source>
-        <translation>Mudar para o modo Desktop</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/PowerMenu.qml" line="39" />
-        <source>Window Maker desktop with apps</source>
-        <translation>Desktop Window Maker com aplicativos</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/PowerMenu.qml" line="46" />
-        <source>Restart</source>
-        <translation>Reiniciar</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/PowerMenu.qml" line="53" />
-        <source>Shut down</source>
-        <translation>Desligar</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/PowerMenu.qml" line="60" />
-        <source>Close menu</source>
-        <translation>Fechar menu</translation>
     </message>
 </context>
 <context>

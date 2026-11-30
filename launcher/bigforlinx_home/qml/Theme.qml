@@ -82,4 +82,16 @@ QtObject {
     readonly property int fast: animations ? 140 : 0
     readonly property int normal: animations ? 240 : 0
     readonly property int slow: animations ? 480 : 0
+    // Motion system (docs/ux/08-MOTION-DESIGN.md): one duration per kind of
+    // interaction; all of them 0 with Settings › Animations off.
+    readonly property int mFocus: animations ? 120 : 0        // focus ring, highlight
+    readonly property int mCard: animations ? 170 : 0         // card grows when selected
+    readonly property int mCarousel: animations ? 240 : 0     // carousel scroll
+    readonly property int mMenu: animations ? 240 : 0         // panels and menus
+    readonly property int mBackdrop: animations ? 420 : 0     // wallpaper crossfade + settle
+    readonly property int mPage: animations ? 280 : 0         // page transitions
+    readonly property int mLaunch: animations ? 450 : 0       // starting a game
+    readonly property int mDetail: animations ? 260 : 0       // details re-reveal
+    readonly property int easeOut: Easing.OutCubic            // standard: decelerate into place
+    readonly property int easeEmph: Easing.OutQuint           // emphasized entries
 }

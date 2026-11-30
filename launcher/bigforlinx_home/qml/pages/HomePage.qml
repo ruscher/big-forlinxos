@@ -7,7 +7,7 @@ import "../components"
 FocusScope {
     id: page
     property string pageTitle: ""
-    property var hints: [{btn: "A", text: qsTr("Open")}, {btn: "MENU", text: qsTr("Quick menu")}]
+    property var hints: [{btn: "A", text: qsTr("Open")}, {btn: "MENU", text: qsTr("Control center")}]
     focus: true
     Component.onCompleted: tiles.itemAt(0).forceActiveFocus()
 
@@ -88,6 +88,7 @@ FocusScope {
                     id: tiles
                     model: page.modes
                     Tile {
+                        id: tileItem
                         icon: modelData.icon
                         title: modelData.title
                         subtitle: page.subtitle(modelData.id)
@@ -100,6 +101,19 @@ FocusScope {
                         KeyNavigation.down: recentRow.count > 0 ? recentRow : (hostRow.count > 0 ? hostRow : null)
                         onActivated: page.activate(modelData.id)
                         onActiveFocusChanged: if (activeFocus) flick.contentY = 0
+                        // entry: tiles rise into place one after the other
+                        transform: Translate { id: rise }
+                        Connections { target: win; function onHomeReveal() { enter.restart() } }
+                        SequentialAnimation {
+                            id: enter
+                            PropertyAction { target: rise; property: "y"; value: Theme.animations ? Theme.px(60) : 0 }
+                            PropertyAction { target: tileItem; property: "opacity"; value: Theme.animations ? 0 : 1 }
+                            PauseAnimation { duration: Theme.animations ? index * 45 : 0 }
+                            ParallelAnimation {
+                                NumberAnimation { target: tileItem; property: "opacity"; to: 1; duration: Theme.mPage }
+                                NumberAnimation { target: rise; property: "y"; to: 0; duration: Theme.mPage * 1.6; easing.type: Theme.easeEmph }
+                            }
+                        }
                     }
                 }
             }

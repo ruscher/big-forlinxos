@@ -33,6 +33,7 @@ FocusScope {
         case "anim": settings.set("animations", !settings.animations); break
         case "sounds": settings.set("sounds", !settings.sounds); break
         case "clock": settings.set("clock24h", !settings.clock24h); break
+        case "welcome": settings.set("welcome", !settings.welcome); break
         case "session":
             if (settings.defaultSession === "gaming" && !home.desktopAvailable) {
                 home.switchSession("desktop")   // only explains that it is not installed
@@ -49,6 +50,7 @@ FocusScope {
         {id: "anim", icon: "chart", title: qsTr("Animations"), value: settings.animations ? qsTr("On") : qsTr("Off")},
         {id: "sounds", icon: "media", title: qsTr("Interface sounds"), value: settings.sounds ? qsTr("On") : qsTr("Off")},
         {id: "clock", icon: "info", title: qsTr("Clock format"), value: settings.clock24h ? "24h" : "12h"},
+        {id: "welcome", icon: "pad", title: qsTr("Welcome screen"), value: settings.welcome ? qsTr("On") : qsTr("Off")},
         {id: "session", icon: "desktop", title: qsTr("Start in"), value: settings.defaultSession === "gaming" ? qsTr("Game mode") : qsTr("Desktop")},
         {id: "password", icon: "lock", title: qsTr("Administrator password"), value: qsTr("Change")},
         {id: "rescan", icon: "refresh", title: qsTr("Rescan game library"), value: home.gameCount + ""},

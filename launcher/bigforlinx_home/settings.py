@@ -21,6 +21,7 @@ DEFAULTS = {
     "streamProfile": "recommended",
     "defaultSession": "gaming",  # gaming | desktop
     "clock24h": True,
+    "welcome": True,            # welcome screen when the launcher starts
 }
 
 THEMES = ("dark", "light", "gamer", "retro", "contrast")
@@ -94,3 +95,7 @@ class Settings(QObject):
     @Property(bool, notify=changed)
     def clock24h(self) -> bool:
         return bool(self._data["clock24h"])
+
+    @Property(bool, notify=changed)
+    def welcome(self) -> bool:
+        return bool(self.get("welcome"))

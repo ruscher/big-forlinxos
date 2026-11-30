@@ -65,6 +65,7 @@ class Home(QObject):
     hostsChanged = Signal()
     toast = Signal(str, str)        # kind (info|ok|warn|error), message
     gameRunningChanged = Signal()
+    volumeChanged = Signal()
 
     def __init__(self, engine: QQmlApplicationEngine, settings: Settings, runner: Runner,
                  pad: GamepadInput, parent=None):
@@ -297,6 +298,32 @@ class Home(QObject):
         if action in cmds:
             subprocess.Popen(cmds[action])
 
+    # -- audio (control center) -----------------------------------------------
+    # PipeWire's default output through wpctl; -1 when there is none.
+    _volume = -1
+
+    @Property(int, notify=volumeChanged)
+    def volume(self) -> int:
+        return self._volume
+
+    @Slot()
+    def refreshVolume(self) -> None:
+        self._volume = read_volume()
+        self.volumeChanged.emit()
+
+    @Slot(int)
+    def setVolume(self, percent: int) -> None:
+        percent = max(0, min(100, int(percent)))
+        if shutil.which("wpctl") is None or self._volume < 0:
+            return
+        try:
+            subprocess.run(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", f"{percent}%"],
+                           timeout=2, check=False, capture_output=True)
+        except (OSError, subprocess.TimeoutExpired):
+            return
+        self._volume = percent
+        self.volumeChanged.emit()
+
     # -- runner callbacks ------------------------------------------------------
     def _on_running_changed(self) -> None:
         self.pad.game_running = self.runner.running
@@ -381,6 +408,18 @@ def _walk_files(top: Path, recursive: bool, budget: list[int]):
                 yield Path(dirpath, f)
 
 
+def read_volume() -> int:
+    """Default output volume in percent (wpctl prints "Volume: 0.40 [MUTED]"), -1 if unknown."""
+    if shutil.which("wpctl") is None:
+        return -1
+    try:
+        out = subprocess.run(["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"], timeout=2,
+                             capture_output=True, text=True).stdout
+        return round(float(out.split()[1]) * 100)
+    except (OSError, subprocess.TimeoutExpired, IndexError, ValueError):
+        return -1
+
+
 def _game_env() -> dict[str, str]:
     """Environment for games: Wayland first, SDL on Wayland, no compositor vsync doubling."""
     env = {"SDL_VIDEODRIVER": "wayland,x11", "QT_QPA_PLATFORM": "wayland;xcb"}
@@ -435,6 +474,35 @@ def _setup_screenshot(engine: QQmlApplicationEngine, fwd: KeyForwarder) -> None:
     QTimer.singleShot(1200 + len(keys) * step + 900, grab)
 
 
+class FrameStats:
+    """BIGFORLINX_FPS=1: interval between presented frames, summarised on
+    exit (docs/ux/20-BENCHMARKS.md). Qt only draws when something changes, so
+    intervals over 100 ms are idle gaps, not slow frames."""
+
+    def __init__(self, win) -> None:
+        self.t: list[float] = []
+        self.start = time.perf_counter()
+        win.frameSwapped.connect(lambda: self.t.append(time.perf_counter()))
+        QCoreApplication.instance().aboutToQuit.connect(self.report)
+
+    def report(self) -> None:
+        gaps = [(b - a) * 1000 for a, b in zip(self.t, self.t[1:])]
+        busy = sorted(g for g in gaps if g < 100)
+        if not busy:
+            print("[fps] no animated frames", flush=True)
+            return
+        med = busy[len(busy) // 2]
+        p95 = busy[min(len(busy) - 1, int(len(busy) * 0.95))]
+        slow = sum(1 for g in busy if g > 33.4)
+        print(f"[fps] frames={len(self.t)} animated={len(busy)} median={med:.1f}ms ({1000 / med:.0f} fps) "
+              f"p95={p95:.1f}ms worst={busy[-1]:.1f}ms over33ms={slow}", flush=True)
+        if os.environ.get("BIGFORLINX_FPS_TRACE") == "1":    # when the slow frames happened
+            t0 = self.start
+            for a, b in zip(self.t, self.t[1:]):
+                if 50 < (b - a) * 1000 < 100:
+                    print(f"[fps] slow frame {(b - a) * 1000:.0f} ms at t={(b - t0) * 1000:.0f} ms", flush=True)
+
+
 def main() -> int:
     os.environ.setdefault("QT_QUICK_CONTROLS_STYLE", "Basic")
     QGuiApplication.setApplicationName("Big ForlinxOS Home")
@@ -470,6 +538,8 @@ def main() -> int:
     engine.load(QUrl.fromLocalFile(str(HERE / "qml" / "Main.qml")))
     if not engine.rootObjects():
         return 1
+    if os.environ.get("BIGFORLINX_FPS") == "1":
+        stats = FrameStats(engine.rootObjects()[0])  # noqa: F841 (kept alive until exit)
     _setup_screenshot(engine, fwd)
     code = app.exec()
     pad.shutdown()
