@@ -34,6 +34,7 @@ from .remoteplay import RemotePlay
 from .runner import Runner
 from .settings import Settings
 from .share import ConsoleShare
+from .storage import StorageCenter
 from .system import SystemMonitor
 
 HERE = Path(__file__).resolve().parent
@@ -672,6 +673,9 @@ def main() -> int:
     ctx.setContextProperty("gamepads", pad)
     ctx.setContextProperty("firstRun", first_run)
     ctx.setContextProperty("media", media)
+    storage = StorageCenter(media, home)
+    storage.message.connect(home.toast)
+    ctx.setContextProperty("storage", storage)
     # Big Remote Play (private networks, QR codes); inert without its package
     remote_play = RemotePlay()
     remote_play.message.connect(home.toast)

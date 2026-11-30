@@ -462,6 +462,12 @@ class MediaMonitor(QObject):
         if not self._link_after(path, lambda _link: self.undoFinished.emit(res)):
             self.undoFinished.emit(res)
 
+    @Slot(str)
+    def relink(self, path: str) -> None:
+        """Bring the library in line with the device (after a restore or an undo)."""
+        if path in self._known and not self._link_after(path, lambda _link: None):
+            QTimer.singleShot(1500, lambda: self.relink(path))   # a search was running: try again
+
     def _link_after(self, path: str, then) -> bool:
         roots, strict = search_roots(path)
         args = ["--mode", "link", "--json", "--volume", path, *(["--strict"] if strict else []), *roots]

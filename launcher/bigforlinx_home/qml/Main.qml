@@ -235,6 +235,8 @@ ApplicationWindow {
     }
     function back() {
         if (controlCenter.opened) { controlCenter.close(); return }
+        // a page with views of its own (Storage and games) steps back inside first
+        if (stack.currentItem && stack.currentItem.handleBack && stack.currentItem.handleBack()) { sounds.back(); return }
         if (stack.depth > 1) { sounds.back(); stack.pop() }
     }
     function goHome() {
@@ -246,7 +248,7 @@ ApplicationWindow {
     // the default (WindowShortcut) these keys - B, Guide and START on a
     // controller - did nothing whenever the window was not the active one
     // (e.g. a game that did not hand the focus back; also under Xvfb).
-    Shortcut { context: Qt.ApplicationShortcut; sequences: ["Esc", "Back", "Backspace"]; enabled: !win.textEntryActive && !mediaPrompt.shown && !welcome.shown; onActivated: win.back() }
+    Shortcut { context: Qt.ApplicationShortcut; sequences: ["Esc", "Back", "Backspace"]; enabled: !win.textEntryActive && !mediaPrompt.shown && !repairPrompt.shown && !welcome.shown; onActivated: win.back() }
     Shortcut { context: Qt.ApplicationShortcut; sequence: "Home"; enabled: !firstRunLoader.active && !mediaPrompt.shown && !welcome.shown; onActivated: win.goHome() }
     Shortcut { context: Qt.ApplicationShortcut; sequences: ["Menu", "Ctrl+Q"]; enabled: !firstRunLoader.active && !mediaPrompt.shown && !welcome.shown
                onActivated: controlCenter.opened ? controlCenter.close() : controlCenter.open() }

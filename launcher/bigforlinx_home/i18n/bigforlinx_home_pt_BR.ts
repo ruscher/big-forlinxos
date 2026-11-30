@@ -73,7 +73,7 @@
         <location filename="../media.py" line="383" />
         <location filename="../media.py" line="446" />
         <location filename="../media.py" line="461" />
-        <location filename="../media.py" line="511" />
+        <location filename="../media.py" line="517" />
         <source>The search failed.</source>
         <translation>A busca falhou.</translation>
     </message>
@@ -479,6 +479,36 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
         <source>the game closed right after starting</source>
         <translation>o jogo fechou logo depois de começar</translation>
     </message>
+    <message>
+        <location filename="../storage.py" line="101" />
+        <source>Not restored: a file with the same name is already there (%1)</source>
+        <translation>Não restaurado: já existe um arquivo com o mesmo nome (%1)</translation>
+    </message>
+    <message>
+        <location filename="../storage.py" line="103" />
+        <source>Restored: %1 file(s)</source>
+        <translation>Restaurados: %1 arquivo(s)</translation>
+    </message>
+    <message>
+        <location filename="../storage.py" line="112" />
+        <source>Deleted for good: %1 file(s)</source>
+        <translation>Excluídos para sempre: %1 arquivo(s)</translation>
+    </message>
+    <message>
+        <location filename="../storage.py" line="121" />
+        <source>Trash emptied: %1 file(s)</source>
+        <translation>Lixeira esvaziada: %1 arquivo(s)</translation>
+    </message>
+    <message>
+        <location filename="../storage.py" line="130" />
+        <source>%1 game(s) back where they were</source>
+        <translation>%1 jogo(s) voltaram aos lugares de origem</translation>
+    </message>
+    <message>
+        <location filename="../storage.py" line="132" />
+        <source>%1 kept: changed since</source>
+        <translation>%1 mantidos: foram alterados depois</translation>
+    </message>
 </context>
 <context>
     <name>ConsoleShare</name>
@@ -880,87 +910,87 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
 <context>
     <name>Home</name>
     <message>
-        <location filename="../app.py" line="187" />
+        <location filename="../app.py" line="188" />
         <source>Added to favorites</source>
         <translation>Adicionado aos favoritos</translation>
     </message>
     <message>
-        <location filename="../app.py" line="188" />
+        <location filename="../app.py" line="189" />
         <source>Removed from favorites</source>
         <translation>Removido dos favoritos</translation>
     </message>
     <message>
-        <location filename="../app.py" line="203" />
+        <location filename="../app.py" line="204" />
         <source>%1 is on a storage device that is not connected</source>
         <translation>%1 está em um dispositivo de armazenamento que não está conectado</translation>
     </message>
     <message>
-        <location filename="../app.py" line="210" />
+        <location filename="../app.py" line="211" />
         <source>No emulator installed for %1. Install: %2</source>
         <translation>Nenhum emulador instalado para %1. Instale: %2</translation>
     </message>
     <message>
-        <location filename="../app.py" line="216" />
+        <location filename="../app.py" line="217" />
         <source>Emulator files are missing</source>
         <translation>Arquivos do emulador ausentes</translation>
     </message>
     <message>
-        <location filename="../app.py" line="299" />
+        <location filename="../app.py" line="300" />
         <source>Not installed. Package: %1</source>
         <translation>Não instalado. Pacote: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="313" />
+        <location filename="../app.py" line="314" />
         <source>Desktop mode is not installed. Profile: desktop (Xorg + Window Maker)</source>
         <translation>O modo Desktop não está instalado. Perfil: desktop (Xorg + Window Maker)</translation>
     </message>
     <message>
-        <location filename="../app.py" line="370" />
+        <location filename="../app.py" line="371" />
         <source>%1 closed unexpectedly (code %2)</source>
         <translation>%1 fechou inesperadamente (código %2)</translation>
     </message>
     <message>
-        <location filename="../app.py" line="408" />
+        <location filename="../app.py" line="409" />
         <source>Install: %1</source>
         <translation>Instale: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="417" />
+        <location filename="../app.py" line="418" />
         <source>Trying %1</source>
         <translation>Testando %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="421" />
+        <location filename="../app.py" line="422" />
         <source>Hidden from the library: %1</source>
         <translation>Oculto da biblioteca: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="426" />
+        <location filename="../app.py" line="427" />
         <source>Moved to the trash: %1</source>
         <translation>Movido para a lixeira: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="427" />
+        <location filename="../app.py" line="428" />
         <source>Deleted: %1</source>
         <translation>Excluído: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="438" />
+        <location filename="../app.py" line="439" />
         <source>Another application is already running</source>
         <translation>Outro aplicativo já está em execução</translation>
     </message>
     <message>
-        <location filename="../app.py" line="439" />
+        <location filename="../app.py" line="440" />
         <source>Program not installed</source>
         <translation>Programa não instalado</translation>
     </message>
     <message>
-        <location filename="../app.py" line="440" />
+        <location filename="../app.py" line="441" />
         <source>Could not start the program</source>
         <translation>Não foi possível iniciar o programa</translation>
     </message>
     <message>
-        <location filename="../app.py" line="465" />
+        <location filename="../app.py" line="466" />
         <source>The game's files were not found</source>
         <translation>Os arquivos do jogo não foram encontrados</translation>
     </message>
@@ -2380,28 +2410,187 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="56" />
+        <source>Storage and games</source>
+        <translation>Armazenamento e jogos</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="57" />
         <source>Rescan game library</source>
         <translation>Reescanear biblioteca de jogos</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="57" />
+        <location filename="../qml/pages/SettingsPage.qml" line="58" />
         <source>BIOS files</source>
         <translation>Arquivos de BIOS</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="58" />
+        <location filename="../qml/pages/SettingsPage.qml" line="59" />
         <source>About Big ForlinxOS</source>
         <translation>Sobre o Big ForlinxOS</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="81" />
+        <location filename="../qml/pages/SettingsPage.qml" line="82" />
         <source>Place your own BIOS files in %1/bios</source>
         <translation>Coloque seus próprios arquivos de BIOS em %1/bios</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="82" />
+        <location filename="../qml/pages/SettingsPage.qml" line="83" />
         <source>Small hardware. Big possibilities.</source>
         <translation>Small hardware. Big possibilities.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="84" />
+        <source>Devices, trash, organisation history, hidden games</source>
+        <translation>Dispositivos, lixeira, histórico de organização, jogos ocultos</translation>
+    </message>
+</context>
+<context>
+    <name>StoragePage</name>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="11" />
+        <location filename="../qml/pages/StoragePage.qml" line="43" />
+        <source>Trash</source>
+        <translation>Lixeira (Trash)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="12" />
+        <location filename="../qml/pages/StoragePage.qml" line="46" />
+        <source>Organisation history</source>
+        <translation>Histórico de organização</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="13" />
+        <location filename="../qml/pages/StoragePage.qml" line="52" />
+        <source>Hidden games</source>
+        <translation>Jogos ocultos</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="14" />
+        <source>Storage and games</source>
+        <translation>Armazenamento e jogos</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="15" />
+        <source>Open</source>
+        <translation>Abrir</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="15" />
+        <source>Back</source>
+        <translation>Voltar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="41" />
+        <source>%1 · %2 free · %3 game(s)</source>
+        <translation>%1 · %2 livres · %3 jogo(s)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="42" />
+        <source>read only</source>
+        <translation>somente leitura</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="44" />
+        <source>Moving to the trash does not free space until it is emptied.</source>
+        <translation>Mover para a lixeira não libera espaço até que ela seja esvaziada.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="45" />
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="45" />
+        <source>empty</source>
+        <translation>vazia</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="50" />
+        <source>No storage device connected</source>
+        <translation>Nenhum dispositivo de armazenamento conectado</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="51" />
+        <source>Connect a USB drive, an SD card or a disk with your games.</source>
+        <translation>Conecte um pendrive, um cartão SD ou um disco com seus jogos.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="56" />
+        <location filename="../qml/pages/StoragePage.qml" line="86" />
+        <source>Empty the trash</source>
+        <translation>Esvaziar a lixeira</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="57" />
+        <source>Deletes every game in it for good.</source>
+        <translation>Exclui para sempre todos os jogos dela.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="60" />
+        <source>%1 file(s)</source>
+        <translation>%1 arquivo(s)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="62" />
+        <source>The trash is empty</source>
+        <translation>A lixeira está vazia</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="66" />
+        <source>%1 game(s) organised</source>
+        <translation>%1 jogo(s) organizados</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="68" />
+        <source>Nothing was organised on this device yet</source>
+        <translation>Nada foi organizado neste dispositivo ainda</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="72" />
+        <source>Show again</source>
+        <translation>Mostrar de novo</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="74" />
+        <source>No hidden games</source>
+        <translation>Nenhum jogo oculto</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="85" />
+        <source>Empty the trash of %1? Every game in it is deleted for good.</source>
+        <translation>Esvaziar a lixeira de %1? Todos os jogos dela serão excluídos para sempre.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="87" />
+        <location filename="../qml/pages/StoragePage.qml" line="94" />
+        <location filename="../qml/pages/StoragePage.qml" line="99" />
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="90" />
+        <source>Removed because: %1</source>
+        <translation>Removido porque: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="92" />
+        <source>Restore</source>
+        <translation>Restaurar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="93" />
+        <source>Delete for good</source>
+        <translation>Excluir para sempre</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="97" />
+        <source>Put the games of this organisation back where they were? Games changed since stay where they are.</source>
+        <translation>Devolver os jogos desta organização aos lugares de origem? Jogos alterados depois ficam onde estão.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="99" />
+        <source>Undo the organisation</source>
+        <translation>Desfazer organização</translation>
     </message>
 </context>
 <context>
