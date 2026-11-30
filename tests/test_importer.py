@@ -9,6 +9,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 TOP = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOP / "launcher"))
@@ -206,8 +207,9 @@ class WholeDriveTests(unittest.TestCase):
 
     def test_search_roots(self):
         self.assertEqual(media.search_roots(str(self.root)), ([str(self.root)], True))
+        # a ROMs/ folder never narrows the search: games in Downloads/ count too
         (self.root / "ROMs").mkdir()
-        self.assertEqual(media.search_roots(str(self.root)), ([str(self.root / "ROMs")], False))
+        self.assertEqual(media.search_roots(str(self.root)), ([str(self.root)], True))
 
     def test_strict_whole_drive(self):
         items, unknown = importer.plan([self.root], Path(self.tmp.name) / "lib", strict=True)
@@ -217,6 +219,28 @@ class WholeDriveTests(unittest.TestCase):
         # the same small .bin is an Atari cart when the user organised it as games
         loose, _ = importer.plan([self.root / "Documents"], Path(self.tmp.name) / "lib")
         self.assertIn(("firmware.bin", "atari2600"), {(i.source.name, i.platform) for i in loose})
+
+    def test_personal_archive_named_like_an_arcade_set_is_not_a_game(self):
+        """pacman.zip full of photos shares a MAME set's name, nothing else."""
+        with zipfile.ZipFile(self.root / "Documents" / "pacman.zip", "w") as z:
+            z.writestr("party.jpg", b"x"); z.writestr("list.pdf", b"x")
+        items, unknown = importer.plan([self.root], Path(self.tmp.name) / "lib", strict=True)
+        self.assertNotIn("pacman.zip", {i.source.name for i in items})
+        self.assertIn("pacman.zip", {u.name for u in unknown})
+        # a broken download with a set's name is still reported as damaged
+        (self.root / "puckman.zip").write_bytes(b"PK\x03\x04 interrupted")
+        items, _ = importer.plan([self.root], Path(self.tmp.name) / "lib", strict=True)
+        self.assertIn(("puckman.zip", "corrupt"), {(i.source.name, i.note) for i in items})
+
+    def test_never_walks_into_another_filesystem(self):
+        """A drive mounted inside the volume is not part of what was chosen."""
+        other = self.root / "Mounted drive"
+        other.mkdir()
+        (other / "Game.gba").write_bytes(b"\0" * 512)
+        real = importer._same_dev
+        with mock.patch.object(importer, "_same_dev", lambda p, dev: p != other and real(p, dev)):
+            items, unknown = importer.plan([self.root], Path(self.tmp.name) / "lib", strict=True)
+        self.assertNotIn("Game.gba", {i.source.name for i in items} | {u.name for u in unknown})
 
     def test_rom_set_heuristic(self):
         self.assertTrue(importer.looks_like_rom_set([".11c", "", ".bin", ".txt"]))
@@ -480,10 +504,11 @@ class DeviceTests(unittest.TestCase):
             self.assertTrue((self.vol / "Jogos" / plat.device_folder).is_dir(), plat.id)
             self.assertEqual(importer.FOLDER_TO_PLATFORM[importer._norm(plat.device_folder)], plat.id)
             self.assertFalse(set(plat.device_folder) & set('\\/:*?"<>|'), plat.id)  # valid on FAT/NTFS
-        self.assertEqual(media.search_roots(str(self.vol)), ([str(self.vol / "Jogos")], False))
-        # a game in its console's folder is found by the folder (forced)
+        self.assertEqual(media.search_roots(str(self.vol)), ([str(self.vol)], True))
+        # a game in its console's folder is found by the folder, even in a
+        # strict whole-volume search (no signature in an Atari cartridge)
         (self.vol / "Jogos" / "Atari 2600" / "River.bin").write_bytes(b"\0" * 4096 * 2)
-        items, _ = importer.plan([self.vol / "Jogos"], self.lib)
+        items, _ = importer.plan([self.vol], self.lib, strict=True)
         self.assertIn(("River.bin", "atari2600", "folder"), {(i.source.name, i.platform, i.how) for i in items})
 
 

@@ -499,10 +499,9 @@ def classify_mame(p: Path, ext: str) -> Item | None:
     """Arcade sets are identified by MAME itself (its set name = file name)."""
     if ext not in systems.ARCHIVE_EXTENSIONS:
         return None
-    if ext == ".zip":
-        pid = sniff(p, strict=True)
-        if pid and pid != "arcade":
-            return None                       # a zipped console cartridge
+    pid = sniff(p, strict=True) if ext == ".zip" else None
+    if pid and pid != "arcade":
+        return None                           # a zipped console cartridge
     ms = mamedb.lookup(p.stem)
     if ms is None:
         return None
@@ -513,6 +512,10 @@ def classify_mame(p: Path, ext: str) -> Item | None:
         except (zipfile.BadZipFile, OSError):
             # e.g. a copy interrupted before the end (no central directory)
             return Item(p, "arcade", "unsupported", title=ms.title or ms.name, note="corrupt")
+        if pid is None:
+            # a readable archive of photos or documents that only shares a
+            # set's name (pacman.zip): ROM chip dumps are what make a set
+            return None
     if ms.support:
         return Item(p, "arcade", "mame-support", title=ms.name)
     if ms.playable:
@@ -591,6 +594,13 @@ GENERATED_CUE = "REM written by bigforlinx-import-games for a disc image found w
 PROGRAM_RANK = {"linux-arm": 3, "linux-x86": 2, "windows": 1}
 
 
+def _same_dev(path: Path, dev: int) -> bool:
+    try:
+        return path.lstat().st_dev == dev
+    except OSError:
+        return False
+
+
 def plan(sources: list[Path], dest: Path, strict: bool = False) -> tuple[list[Item], list[Path]]:
     files: list[tuple[Path, Path]] = []
     for root in sources:
@@ -598,9 +608,16 @@ def plan(sources: list[Path], dest: Path, strict: bool = False) -> tuple[list[It
         if root.is_file():
             files.append((root, root.parent))
             continue
+        try:
+            root_dev = root.stat().st_dev
+        except OSError:
+            continue
         for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+            # never into another filesystem mounted inside this one (a second
+            # drive, a bind mount): it is not part of what the user chose
             dirnames[:] = [d for d in dirnames if not d.startswith(".") and not d.startswith("$")
                            and d.lower() not in SKIP_DIRS
+                           and _same_dev(Path(dirpath, d), root_dev)
                            and Path(dirpath, d).resolve() != dest.resolve()]
             files += [(Path(dirpath, f), root) for f in filenames
                       if not f.startswith(".") and f.lower() not in SKIP_NAMES]

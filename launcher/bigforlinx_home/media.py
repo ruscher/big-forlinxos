@@ -8,6 +8,7 @@ bigforlinx-import-games, as the user, in link mode (nothing is copied).
 """
 from __future__ import annotations
 
+import fcntl
 import getpass
 import json
 import os
@@ -33,6 +34,11 @@ from .library import GAMES_DIR
 # BIGFORLINX_MEDIA_ROOT: tests point it at a sandbox (never the host mounts)
 MEDIA_ROOT = Path(os.environ.get("BIGFORLINX_MEDIA_ROOT") or Path("/run/media") / getpass.getuser())
 IMPORTER = "bigforlinx-import-games"
+# Which mounts were already offered to the user, shared by the game-mode
+# launcher and the desktop prompt: a session switch restarts the launcher, and
+# the same drive must not be asked about again (tmpfs: forgotten at boot).
+RUNTIME_DIR = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}") / "bigforlinx"
+OFFERED_FILE = RUNTIME_DIR / "media-offered"
 PLATFORM_NAMES = {p.id: p.name for p in systems.PLATFORMS}
 
 
@@ -47,6 +53,11 @@ class Volume:
     name: str          # what the user reads: "SanDisk Cruzer (16 GB)"
     size: int
     device: str
+    mount_id: str = ""  # the kernel's id of this mount: same in every process, new on every plug-in
+
+    @property
+    def offer_key(self) -> str:
+        return f"{self.mount_id}|{self.device}|{self.path}"
 
     def as_map(self) -> dict:
         root, missing = folder_layout(self.path)
@@ -108,7 +119,7 @@ def volumes(root: Path = MEDIA_ROOT) -> list[Volume]:
         label = Path(mp).name
         model = _device_label(device)
         name = f"{model} ({label})" if model and model != label else label
-        found.append(Volume(mp, name, size, device))
+        found.append(Volume(mp, name, size, device, f[0]))
     return found
 
 
@@ -171,14 +182,30 @@ def create_folders(path: str) -> tuple[int, str]:
 
 
 def search_roots(path: str) -> tuple[list[str], bool]:
-    """Games/ or ROMs/ at the top of the volume when present (organised by the
-    user: every heuristic allowed); otherwise the whole volume, strict."""
+    """Always the whole volume, strict (signatures, no size guesses).
+
+    Games are kept anywhere - Downloads/, Backup/, the top level - even when a
+    Jogos/ folder exists, so it never narrows the search. A console folder on
+    the way still decides for its files: the importer reads every file's own
+    path, so Jogos/Atari 2600/River.bin is found by its folder as before."""
+    return [path], True
+
+
+def claim_offer(key: str, offered_file: Path | None = None) -> bool:
+    """True the first time a mount is offered (this process gets to ask);
+    False when another launcher or the desktop prompt already did."""
+    f = offered_file or OFFERED_FILE
     try:
-        top = [e for e in os.scandir(path) if e.is_dir(follow_symlinks=False)]
+        f.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        with f.open("a+") as fh:
+            fcntl.flock(fh, fcntl.LOCK_EX)
+            fh.seek(0)
+            if key in fh.read().splitlines():
+                return False
+            fh.write(key + "\n")
+            return True
     except OSError:
-        return [path], True
-    chosen = [e.path for e in top if e.name.lower() in ("games", "roms", "jogos")]
-    return (sorted(chosen), False) if chosen else ([path], True)
+        return True                            # no runtime dir: asking twice beats never asking
 
 
 def summarize(report: dict) -> dict:
@@ -273,7 +300,8 @@ class MediaMonitor(QObject):
         for path, vol in current.items():
             if path not in self._known:
                 self._known[path] = vol
-                self.volumeAdded.emit(vol.as_map())
+                if claim_offer(vol.offer_key):
+                    self.volumeAdded.emit(vol.as_map())
 
     def _run(self, path: str, args: list[str], on_done) -> bool:
         if self._proc is not None:
@@ -282,7 +310,12 @@ class MediaMonitor(QObject):
             on_done(path, -1, "", tr("The game import tool is not installed."))
             return False
         proc = QProcess(self)
-        proc.setProgram(IMPORTER)
+        program, args = IMPORTER, list(args)
+        # a search reads the whole drive: lowest CPU and disk priority, so a
+        # game (or the menu) keeps its share while it runs
+        if shutil.which("ionice"):
+            program, args = "ionice", ["-c", "2", "-n", "7", "nice", "-n", "10", IMPORTER, *args]
+        proc.setProgram(program)
         proc.setArguments(args)
         proc.readyReadStandardError.connect(lambda p=proc, v=path: self._stderr(p, v))
         proc.finished.connect(lambda code, _status, p=proc, v=path: self._finish(p, v, code, on_done))
