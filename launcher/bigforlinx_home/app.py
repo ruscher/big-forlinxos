@@ -27,6 +27,7 @@ from PySide6.QtGui import QGuiApplication, QKeyEvent
 from PySide6.QtQml import QQmlApplicationEngine
 
 from . import __version__, library, organizer, reasons, remote, repair, systems
+from .datetime_settings import DateTimeSettings
 from .firstrun import FirstRun
 from .gamepad import GamepadInput
 from .media import MEDIA_ROOT, MediaMonitor
@@ -673,6 +674,9 @@ def main() -> int:
     ctx.setContextProperty("gamepads", pad)
     ctx.setContextProperty("firstRun", first_run)
     ctx.setContextProperty("media", media)
+    date_time = DateTimeSettings()
+    date_time.message.connect(home.toast)
+    ctx.setContextProperty("datetime", date_time)
     storage = StorageCenter(media, home)
     storage.message.connect(home.toast)
     ctx.setContextProperty("storage", storage)

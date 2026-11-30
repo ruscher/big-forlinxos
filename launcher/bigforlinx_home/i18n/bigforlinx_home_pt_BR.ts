@@ -65,15 +65,15 @@
         <translation>Não foi possível criar as pastas: %1</translation>
     </message>
     <message>
-        <location filename="../media.py" line="334" />
+        <location filename="../media.py" line="335" />
         <source>The game import tool is not installed.</source>
         <translation>A ferramenta de importação de jogos não está instalada.</translation>
     </message>
     <message>
-        <location filename="../media.py" line="383" />
-        <location filename="../media.py" line="446" />
-        <location filename="../media.py" line="461" />
-        <location filename="../media.py" line="517" />
+        <location filename="../media.py" line="384" />
+        <location filename="../media.py" line="449" />
+        <location filename="../media.py" line="464" />
+        <location filename="../media.py" line="527" />
         <source>The search failed.</source>
         <translation>A busca falhou.</translation>
     </message>
@@ -509,6 +509,52 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
         <source>%1 kept: changed since</source>
         <translation>%1 mantidos: foram alterados depois</translation>
     </message>
+    <message>
+        <location filename="../datetime_settings.py" line="137" />
+        <location filename="../datetime_settings.py" line="179" />
+        <source>Could not change it: %1</source>
+        <translation>Não foi possível alterar: %1</translation>
+    </message>
+    <message>
+        <location filename="../datetime_settings.py" line="146" />
+        <source>Internet time on</source>
+        <translation>Hora pela internet ligada</translation>
+    </message>
+    <message>
+        <location filename="../datetime_settings.py" line="146" />
+        <source>Internet time off: set the clock by hand</source>
+        <translation>Hora pela internet desligada: ajuste o relógio manualmente</translation>
+    </message>
+    <message>
+        <location filename="../datetime_settings.py" line="151" />
+        <source>Unknown time zone</source>
+        <translation>Fuso horário desconhecido</translation>
+    </message>
+    <message>
+        <location filename="../datetime_settings.py" line="153" />
+        <source>Time zone: %1</source>
+        <translation>Fuso horário: %1</translation>
+    </message>
+    <message>
+        <location filename="../datetime_settings.py" line="159" />
+        <source>Invalid date or time</source>
+        <translation>Data ou hora inválida</translation>
+    </message>
+    <message>
+        <location filename="../datetime_settings.py" line="162" />
+        <source>Turn internet time off to set the clock by hand</source>
+        <translation>Desligue a hora pela internet para ajustar o relógio manualmente</translation>
+    </message>
+    <message>
+        <location filename="../datetime_settings.py" line="164" />
+        <source>Clock set to %1</source>
+        <translation>Relógio ajustado para %1</translation>
+    </message>
+    <message>
+        <location filename="../datetime_settings.py" line="178" />
+        <source>Asking the time servers…</source>
+        <translation>Consultando os servidores de hora…</translation>
+    </message>
 </context>
 <context>
     <name>ConsoleShare</name>
@@ -664,6 +710,138 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
         <location filename="../qml/components/ControlCenter.qml" line="141" />
         <source>Close menu</source>
         <translation>Fechar menu</translation>
+    </message>
+</context>
+<context>
+    <name>DateTimePage</name>
+    <message>
+        <location filename="../qml/pages/DateTimePage.qml" line="11" />
+        <location filename="../qml/pages/DateTimePage.qml" line="12" />
+        <location filename="../qml/pages/DateTimePage.qml" line="59" />
+        <source>Time zone</source>
+        <translation>Fuso horário</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DateTimePage.qml" line="13" />
+        <source>Set the clock</source>
+        <translation>Ajustar o relógio</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DateTimePage.qml" line="14" />
+        <source>Date and time</source>
+        <translation>Data e hora</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DateTimePage.qml" line="16" />
+        <source>Field</source>
+        <translation>Campo</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DateTimePage.qml" line="16" />
+        <location filename="../qml/pages/DateTimePage.qml" line="18" />
+        <location filename="../qml/pages/DateTimePage.qml" line="77" />
+        <source>Change</source>
+        <translation>Alterar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DateTimePage.qml" line="17" />
+        <source>Apply</source>
+        <translation>Aplicar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DateTimePage.qml" line="17" />
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DateTimePage.qml" line="18" />
+        <source>Back</source>
+        <translation>Voltar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DateTimePage.qml" line="56" />
+        <source>Set automatically from the internet</source>
+        <translation>Ajustar automaticamente pela internet</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DateTimePage.qml" line="57" />
+        <source>Synchronised</source>
+        <translation>Sincronizado</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DateTimePage.qml" line="57" />
+        <source>Waiting for the time servers</source>
+        <translation>Aguardando os servidores de hora</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DateTimePage.qml" line="58" />
+        <source>Set the clock by hand</source>
+        <translation>Ajustar o relógio manualmente</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DateTimePage.qml" line="60" />
+        <source>Clock format</source>
+        <translation>Formato do relógio</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DateTimePage.qml" line="67" />
+        <source>Time servers: NTP.br and pool.ntp.org</source>
+        <translation>Servidores de hora: NTP.br e pool.ntp.org</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DateTimePage.qml" line="68" />
+        <source>Server: %1</source>
+        <translation>Servidor: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DateTimePage.qml" line="69" />
+        <source>Needs the internet. The board keeps the time in its own clock meanwhile.</source>
+        <translation>Precisa de internet. Enquanto isso, a placa mantém a hora no próprio relógio.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DateTimePage.qml" line="75" />
+        <source>On</source>
+        <translation>Ligado</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DateTimePage.qml" line="75" />
+        <source>Off</source>
+        <translation>Desligado</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DateTimePage.qml" line="76" />
+        <source>Sync now</source>
+        <translation>Sincronizar agora</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DateTimePage.qml" line="184" />
+        <source>day</source>
+        <translation>dia</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DateTimePage.qml" line="184" />
+        <source>month</source>
+        <translation>mês</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DateTimePage.qml" line="184" />
+        <source>year</source>
+        <translation>ano</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DateTimePage.qml" line="184" />
+        <source>hour</source>
+        <translation>hora</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DateTimePage.qml" line="184" />
+        <source>minute</source>
+        <translation>minuto</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DateTimePage.qml" line="193" />
+        <source>A: apply  ·  B: cancel</source>
+        <translation>A: aplicar  ·  B: cancelar</translation>
     </message>
 </context>
 <context>
@@ -910,87 +1088,87 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
 <context>
     <name>Home</name>
     <message>
-        <location filename="../app.py" line="188" />
+        <location filename="../app.py" line="189" />
         <source>Added to favorites</source>
         <translation>Adicionado aos favoritos</translation>
     </message>
     <message>
-        <location filename="../app.py" line="189" />
+        <location filename="../app.py" line="190" />
         <source>Removed from favorites</source>
         <translation>Removido dos favoritos</translation>
     </message>
     <message>
-        <location filename="../app.py" line="204" />
+        <location filename="../app.py" line="205" />
         <source>%1 is on a storage device that is not connected</source>
         <translation>%1 está em um dispositivo de armazenamento que não está conectado</translation>
     </message>
     <message>
-        <location filename="../app.py" line="211" />
+        <location filename="../app.py" line="212" />
         <source>No emulator installed for %1. Install: %2</source>
         <translation>Nenhum emulador instalado para %1. Instale: %2</translation>
     </message>
     <message>
-        <location filename="../app.py" line="217" />
+        <location filename="../app.py" line="218" />
         <source>Emulator files are missing</source>
         <translation>Arquivos do emulador ausentes</translation>
     </message>
     <message>
-        <location filename="../app.py" line="300" />
+        <location filename="../app.py" line="301" />
         <source>Not installed. Package: %1</source>
         <translation>Não instalado. Pacote: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="314" />
+        <location filename="../app.py" line="315" />
         <source>Desktop mode is not installed. Profile: desktop (Xorg + Window Maker)</source>
         <translation>O modo Desktop não está instalado. Perfil: desktop (Xorg + Window Maker)</translation>
     </message>
     <message>
-        <location filename="../app.py" line="371" />
+        <location filename="../app.py" line="372" />
         <source>%1 closed unexpectedly (code %2)</source>
         <translation>%1 fechou inesperadamente (código %2)</translation>
     </message>
     <message>
-        <location filename="../app.py" line="409" />
+        <location filename="../app.py" line="410" />
         <source>Install: %1</source>
         <translation>Instale: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="418" />
+        <location filename="../app.py" line="419" />
         <source>Trying %1</source>
         <translation>Testando %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="422" />
+        <location filename="../app.py" line="423" />
         <source>Hidden from the library: %1</source>
         <translation>Oculto da biblioteca: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="427" />
+        <location filename="../app.py" line="428" />
         <source>Moved to the trash: %1</source>
         <translation>Movido para a lixeira: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="428" />
+        <location filename="../app.py" line="429" />
         <source>Deleted: %1</source>
         <translation>Excluído: %1</translation>
     </message>
     <message>
-        <location filename="../app.py" line="439" />
+        <location filename="../app.py" line="440" />
         <source>Another application is already running</source>
         <translation>Outro aplicativo já está em execução</translation>
     </message>
     <message>
-        <location filename="../app.py" line="440" />
+        <location filename="../app.py" line="441" />
         <source>Program not installed</source>
         <translation>Programa não instalado</translation>
     </message>
     <message>
-        <location filename="../app.py" line="441" />
+        <location filename="../app.py" line="442" />
         <source>Could not start the program</source>
         <translation>Não foi possível iniciar o programa</translation>
     </message>
     <message>
-        <location filename="../app.py" line="466" />
+        <location filename="../app.py" line="467" />
         <source>The game's files were not found</source>
         <translation>Os arquivos do jogo não foram encontrados</translation>
     </message>
@@ -2310,7 +2488,7 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="10" />
-        <location filename="../qml/pages/SettingsPage.qml" line="55" />
+        <location filename="../qml/pages/SettingsPage.qml" line="54" />
         <source>Change</source>
         <translation>Alterar</translation>
     </message>
@@ -2345,101 +2523,106 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
         <translation>Alto contraste</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="48" />
+        <location filename="../qml/pages/SettingsPage.qml" line="47" />
         <source>Theme</source>
         <translation>Tema</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="49" />
+        <location filename="../qml/pages/SettingsPage.qml" line="48" />
         <source>Interface size</source>
         <translation>Tamanho da interface</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="50" />
+        <location filename="../qml/pages/SettingsPage.qml" line="49" />
         <source>Animations</source>
         <translation>Animações</translation>
     </message>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="49" />
         <location filename="../qml/pages/SettingsPage.qml" line="50" />
-        <location filename="../qml/pages/SettingsPage.qml" line="51" />
-        <location filename="../qml/pages/SettingsPage.qml" line="53" />
+        <location filename="../qml/pages/SettingsPage.qml" line="52" />
         <source>On</source>
         <translation>Ligado</translation>
     </message>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="49" />
         <location filename="../qml/pages/SettingsPage.qml" line="50" />
-        <location filename="../qml/pages/SettingsPage.qml" line="51" />
-        <location filename="../qml/pages/SettingsPage.qml" line="53" />
+        <location filename="../qml/pages/SettingsPage.qml" line="52" />
         <source>Off</source>
         <translation>Desligado</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="51" />
+        <location filename="../qml/pages/SettingsPage.qml" line="50" />
         <source>Interface sounds</source>
         <translation>Sons da interface</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="52" />
-        <source>Clock format</source>
-        <translation>Formato do relógio</translation>
+        <location filename="../qml/pages/SettingsPage.qml" line="51" />
+        <source>Date and time</source>
+        <translation>Data e hora</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="53" />
+        <location filename="../qml/pages/SettingsPage.qml" line="84" />
+        <source>Internet time, time zone, clock format</source>
+        <translation>Hora pela internet, fuso horário, formato do relógio</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="52" />
         <source>Welcome screen</source>
         <translation>Tela de boas-vindas</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="54" />
+        <location filename="../qml/pages/SettingsPage.qml" line="53" />
         <source>Start in</source>
         <translation>Iniciar em</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="54" />
+        <location filename="../qml/pages/SettingsPage.qml" line="53" />
         <source>Game mode</source>
         <translation>Modo Jogo</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="54" />
+        <location filename="../qml/pages/SettingsPage.qml" line="53" />
         <source>Desktop</source>
         <translation>Desktop</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="55" />
+        <location filename="../qml/pages/SettingsPage.qml" line="54" />
         <source>Administrator password</source>
         <translation>Senha do administrador</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="56" />
+        <location filename="../qml/pages/SettingsPage.qml" line="55" />
         <source>Storage and games</source>
         <translation>Armazenamento e jogos</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="57" />
+        <location filename="../qml/pages/SettingsPage.qml" line="56" />
         <source>Rescan game library</source>
         <translation>Reescanear biblioteca de jogos</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="58" />
+        <location filename="../qml/pages/SettingsPage.qml" line="57" />
         <source>BIOS files</source>
         <translation>Arquivos de BIOS</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="59" />
+        <location filename="../qml/pages/SettingsPage.qml" line="58" />
         <source>About Big ForlinxOS</source>
         <translation>Sobre o Big ForlinxOS</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="82" />
+        <location filename="../qml/pages/SettingsPage.qml" line="81" />
         <source>Place your own BIOS files in %1/bios</source>
         <translation>Coloque seus próprios arquivos de BIOS em %1/bios</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="83" />
+        <location filename="../qml/pages/SettingsPage.qml" line="82" />
         <source>Small hardware. Big possibilities.</source>
         <translation>Small hardware. Big possibilities.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="84" />
+        <location filename="../qml/pages/SettingsPage.qml" line="83" />
         <source>Devices, trash, organisation history, hidden games</source>
         <translation>Dispositivos, lixeira, histórico de organização, jogos ocultos</translation>
     </message>

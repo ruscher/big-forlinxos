@@ -32,7 +32,6 @@ FocusScope {
         case "scale": settings.set("uiScale", scales[Math.max(0, Math.min(scales.length - 1, nearestScale() + dir))]); break
         case "anim": settings.set("animations", !settings.animations); break
         case "sounds": settings.set("sounds", !settings.sounds); break
-        case "clock": settings.set("clock24h", !settings.clock24h); break
         case "welcome": settings.set("welcome", !settings.welcome); break
         case "session":
             if (settings.defaultSession === "gaming" && !home.desktopAvailable) {
@@ -49,7 +48,7 @@ FocusScope {
         {id: "scale", icon: "search", title: qsTr("Interface size"), value: Math.round(settings.uiScale * 100) + "%"},
         {id: "anim", icon: "chart", title: qsTr("Animations"), value: settings.animations ? qsTr("On") : qsTr("Off")},
         {id: "sounds", icon: "media", title: qsTr("Interface sounds"), value: settings.sounds ? qsTr("On") : qsTr("Off")},
-        {id: "clock", icon: "info", title: qsTr("Clock format"), value: settings.clock24h ? "24h" : "12h"},
+        {id: "datetime", icon: "info", title: qsTr("Date and time"), value: datetime.timezone.split("/").pop().replace(/_/g, " ")},
         {id: "welcome", icon: "pad", title: qsTr("Welcome screen"), value: settings.welcome ? qsTr("On") : qsTr("Off")},
         {id: "session", icon: "desktop", title: qsTr("Start in"), value: settings.defaultSession === "gaming" ? qsTr("Game mode") : qsTr("Desktop")},
         {id: "password", icon: "lock", title: qsTr("Administrator password"), value: qsTr("Change")},
@@ -81,12 +80,14 @@ FocusScope {
             value: modelData.value
             subtitle: modelData.id === "bios" ? qsTr("Place your own BIOS files in %1/bios").arg(home.gamesDir) :
                       (modelData.id === "about" ? qsTr("Small hardware. Big possibilities.")
-                       : modelData.id === "storage" ? qsTr("Devices, trash, organisation history, hidden games") : "")
+                       : modelData.id === "storage" ? qsTr("Devices, trash, organisation history, hidden games")
+                       : modelData.id === "datetime" ? qsTr("Internet time, time zone, clock format") : "")
             onActivated: {
                 if (modelData.id === "rescan") home.rescan()
                 else if (modelData.id === "about" || modelData.id === "bios") win.open("SystemPage")
                 else if (modelData.id === "password") win.open("PasswordPage")
                 else if (modelData.id === "storage") win.open("StoragePage")
+                else if (modelData.id === "datetime") win.open("DateTimePage")
                 else page.step(modelData.id, 1)
             }
             onStepLeft: page.step(modelData.id, -1)

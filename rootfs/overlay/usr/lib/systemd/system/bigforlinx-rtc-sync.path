@@ -1,0 +1,12 @@
+[Unit]
+Description=Big ForlinxOS - keep the hardware clock as soon as NTP synchronises
+# systemd-timesyncd creates this file at its first synchronisation: write the
+# RTC right then (the timer only checks 3 min after boot, then hourly, so a
+# slow network meant waiting an hour).
+
+[Path]
+PathExists=/run/systemd/timesync/synchronized
+Unit=bigforlinx-rtc-sync.service
+
+[Install]
+WantedBy=multi-user.target
