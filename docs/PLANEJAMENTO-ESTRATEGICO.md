@@ -19,7 +19,11 @@ Em 24 horas o projeto ganhou o que a auditoria de 29/11 pedia: código publicado
 
 A interface ficou à altura de um produto. **A fundação, não.** O uso real de hoje expôs três problemas que nenhum recurso novo resolve:
 
-1. **A placa travou três vezes num dia** (10:10, 11:06 e 11:48 de 30/11). Nas três, o watchdog de hardware reiniciou a placa e não houve registro de pânico [F: `journalctl --list-boots`; pstore vazio]. O padrão foi o mesmo: pressão de memória (o shrinker do Panfrost purgando buffers) no instante em que um stream do Sunshine começava [F: últimas linhas do kernel antes de cada queda]. A reserva `vm.min_free_kbytes` era de 5,5 MiB e foi elevada para 64 MiB, **mas a correção ainda não foi provada** [F/H].
+1. **A placa travou três vezes num dia** (10:10, 11:06 e 11:48 de 30/11). Nas três, o watchdog de hardware reiniciou a placa e não houve registro de pânico [F: `journalctl --list-boots`; pstore vazio]. O padrão foi o mesmo: pressão de memória (o shrinker do Panfrost purgando buffers) no instante em que um stream do Sunshine começava [F: últimas linhas do kernel antes de cada queda]. A reserva `vm.min_free_kbytes` era de 5,5 MiB e foi elevada para 64 MiB. Depois apareceu um suspeito mais forte [F/H]:
+   - dois travamentos (11:06 e 11:48) começaram segundos depois de uma compilação iniciar numa imagem montada em loop sobre o **SSD USB**, um adaptador Realtek RTL9210 em modo **UAS** com exFAT;
+   - os compiladores já tinham sido vistos em estado "D" (espera de disco; o swap é zram, na RAM).
+
+   O UAS foi desligado para esse adaptador (`usb-storage.quirks=0bda:9210:u` no `boot.conf`; o SSD agora usa `usb-storage`) e o exFAT foi verificado (limpo). **Nenhuma das duas correções está provada ainda** (T42).
 2. **O controle de quem joga por streaming não funcionava nos jogos** [F]. O perfil errado do RetroArch embaralhava Start, Select e os ombros, e um controle USB ligado na placa roubava o jogador 1. Está corrigido e verificado no log do RetroArch, mas a correção só foi validada com dispositivos sintéticos.
 3. **O PS2 é insuficiente.** O Black roda a 8,4 FPS no Play!, com um núcleo A72 a 98 % e sete ociosos [F]. A alternativa (ARMSX2, JIT ARM64 + Vulkan) existe e é a escolha do ROCKNIX para este mesmo SoC, mas ainda não foi testada aqui.
 
@@ -74,7 +78,7 @@ Console de mesa aberto para a OK3576-C: modo Jogo 100 % por controle, emulação
 
 | ID | Problema | Evidência | Estado |
 |---|---|---|---|
-| A1 | Travamentos totais com reinício pelo watchdog | 3 boots encerrados sem desligamento em 30/11; "Purging" do Panfrost e início de stream logo antes | 🟢 mitigado (`vm.min_free_kbytes = 65536`), **não provado** (T42) |
+| A1 | Travamentos totais com reinício pelo watchdog | 3 boots encerrados sem desligamento em 30/11; "Purging" do Panfrost e início de stream logo antes; 2 deles segundos após uma compilação começar no SSD USB (RTL9210, UAS), com processos em estado "D" | 🟢 mitigado (`vm.min_free_kbytes = 65536` e UAS desligado para o RTL9210), **não provado** (T42) |
 | A2 | Controle por streaming sem Start/Select/ombros | O Sunshine expõe 15 botões no barramento Bluetooth; o RetroArch escolhia o perfil xpadneo de 11 botões | ✅ perfil próprio (`bigforlinx-joypad-autoconfig` pkgrel 3); log: "Remote player (Xbox 360 layout) conectado na porta 1" |
 | A3 | Controle da placa roubava o jogador 1 do celular | "Zikway HID gamepad … porta 1", Sunshine na porta 2 | ✅ reserva de dispositivo; log: "is reserved for player 1, updating" |
 | A4 | Controles USB genéricos (`BTN_TRIGGER…`) ignorados pelo launcher | `gamepad.is_gamepad` exigia `BTN_SOUTH` | ✅ aceitos, com o layout comum (banco do SDL); a tela de Controles se atualiza sozinha |
@@ -268,7 +272,7 @@ flowchart LR
 
 | ID | Título | Problema / evidência | Solução | Esforço | Aceite | Rollback |
 |---|---|---|---|---|---|---|
-| **T42** | Provar que a placa não trava | A1 | (a) `ramoops` no DTS (região reservada) para guardar o pânico; (b) script de estresse: jogo pesado + 30 inícios e fins de stream + capas baixando, com `free`, PSI e temperatura a cada 5 s; (c) se travar de novo, ler o pstore e atacar a causa (shrinker do Panfrost, captura KMS) | 1–2 dias | 30/30 ciclos sem reinício; pstore lido em qualquer falha | remover o sysctl |
+| **T42** | Provar que a placa não trava | A1 | (a) `ramoops` no DTS (região reservada) para guardar o pânico; (b) script de estresse: escrita contínua no SSD (o antigo gatilho), jogo pesado, 30 inícios e fins de stream e capas baixando, com `free`, PSI e temperatura a cada 5 s; (c) se travar de novo, ler o pstore e atacar a causa (shrinker do Panfrost, captura KMS) | 1–2 dias | 30/30 ciclos sem reinício; pstore lido em qualquer falha | remover o sysctl |
 | **T43** | PS2 jogável | A8 | testar o ARMSX2 2.9.7 (AppImage, Vulkan com `PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1`, resolução 1x, MTVU, `taskset -c 4-7`), **com a autorização do dono para executar o binário**; comparar FPS médio e mínimo com o Play! no mesmo trecho; empacotar o vencedor (`bigforlinx-armsx2`) e torná-lo padrão do PS2 | 1–2 dias | tabela Play! × ARMSX2 em [25](25-COMPATIBILITY-MATRIX.md); o padrão é o mais fluido | o Play! continua como alternativa no menu do jogo |
 | **T44** | Pacotes na CI ARM64 | builds de 1 GB na placa causaram travamentos | job `ubuntu-24.04-arm` + contêiner Arch Linux ARM rodando `build/build-packages.sh`; artefato = repositório `repo/aarch64` (depois assinado, T09) | 1–2 dias | MangoHud, Sunshine e `bigforlinx-home` construídos na CI | job manual |
 | **T45** | Controles físicos | só sintéticos validados | roteiro com Xbox (xpad), DualSense, 8BitDo e genérico: teste, assistente, vibração, jogador 1 com e sem celular | 2 h por controle | relatório por controle | — |

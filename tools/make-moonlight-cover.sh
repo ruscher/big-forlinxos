@@ -13,7 +13,7 @@ regular=/usr/share/fonts/noto/NotoSans-Regular.ttf
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 # the medallion of the wallpaper sits left of centre: crop around it
 magick "$TOP/branding/wallpaper.jpg" -resize x830 -gravity center -crop 600x830+0+0 +repage "$tmp/bg.png"
-magick -size 600x830 gradient:"rgba(8,10,28,0.15)"-"rgba(8,10,28,0.92)" "$tmp/fade.png"
+magick -size 600x830 "gradient:rgba(8,10,28,0.15)-rgba(8,10,28,0.92)" "$tmp/fade.png"
 magick "$TOP/branding/logo.png" -resize 300x300 \( +clone -background "#22d3ee" -shadow 70x18+0+0 \) +swap \
 	-background none -layers merge +repage "$tmp/logo.png"
 magick "$tmp/bg.png" "$tmp/fade.png" -composite \

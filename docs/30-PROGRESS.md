@@ -251,7 +251,7 @@ Xbox, Switch) ficaram em `Outros sistemas (não rodam na placa)/`, fora da busca
 | Controles USB genéricos (`BTN_TRIGGER…`) navegam e aparecem em Controles | "Controle conectado: USB Gamepad" na placa |
 | Sair do jogo volta ao sistema (RetroArch e PPSSPP) | `quit_on_close_content`, `PauseMenuExitsEmulator` |
 | Compartilhamento lembrado após reiniciar | voltou sozinho após reinício da placa |
-| `vm.min_free_kbytes` 64 MiB após 3 travamentos com reinício pelo watchdog | prova pendente: T42 do [planejamento](PLANEJAMENTO-ESTRATEGICO.md) |
+| `vm.min_free_kbytes` 64 MiB e UAS desligado para o SSD RTL9210 (`usb-storage.quirks=0bda:9210:u`) após 3 travamentos com reinício pelo watchdog | SSD em `usb-storage` após reiniciar; exFAT limpo; prova pendente: T42 do [planejamento](PLANEJAMENTO-ESTRATEGICO.md) |
 | PS2 medido: Black a 8,4 FPS no Play! (1 núcleo a 98 %) | [25](25-COMPATIBILITY-MATRIX.md); ARMSX2 a testar (T43) |
 | TV por Wi-Fi: rádio mudo ~260 ms a cada ~500 ms | `ping -D -i 0.01`; recomendação: cabo |
 | Pacote `bigforlinx-home` 0.2.0 e PKGBUILD do MangoHud | build do MangoHud pendente (T44) |
