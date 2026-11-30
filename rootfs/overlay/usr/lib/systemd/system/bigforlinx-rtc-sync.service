@@ -1,0 +1,13 @@
+[Unit]
+Description=Big ForlinxOS - write the NTP-synchronised time to the hardware clock
+# The Arch kernel has no CONFIG_RTC_SYSTOHC and timesyncd never writes the
+# RTC: the RX8010 kept "frequency stop" (VLF) set forever, so every boot
+# started with the last shutdown's time until NTP answered, and with no
+# network the date stayed wrong. Writing the RTC also clears VLF.
+ConditionPathExists=/dev/rtc0
+
+[Service]
+Type=oneshot
+# only a clock that NTP has actually synchronised is worth keeping
+ExecCondition=/bin/sh -c 'test "$(timedatectl show -p NTPSynchronized --value)" = yes'
+ExecStart=/usr/bin/hwclock --systohc --utc

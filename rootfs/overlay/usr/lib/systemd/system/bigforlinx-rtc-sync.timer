@@ -1,0 +1,9 @@
+[Unit]
+Description=Big ForlinxOS - keep the hardware clock in step with NTP
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=1h
+
+[Install]
+WantedBy=timers.target
