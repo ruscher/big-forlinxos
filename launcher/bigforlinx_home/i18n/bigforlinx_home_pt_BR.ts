@@ -820,64 +820,69 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
 <context>
     <name>ConsoleShare</name>
     <message>
-        <location filename="../share.py" line="220" />
+        <location filename="../share.py" line="279" />
         <source>Sharing this console. In Moonlight, add this console by its address.</source>
         <translation>Compartilhando este console. No Moonlight, adicione este console pelo endereço.</translation>
     </message>
     <message>
-        <location filename="../share.py" line="221" />
+        <location filename="../share.py" line="280" />
         <source>Sharing stopped</source>
         <translation>Compartilhamento desligado</translation>
     </message>
     <message>
-        <location filename="../share.py" line="222" />
+        <location filename="../share.py" line="281" />
         <source>Could not start sharing (Sunshine)</source>
         <translation>Não foi possível compartilhar (Sunshine)</translation>
     </message>
     <message>
-        <location filename="../share.py" line="223" />
+        <location filename="../share.py" line="282" />
         <source>Sunshine is not installed</source>
         <translation>O Sunshine não está instalado</translation>
     </message>
     <message>
-        <location filename="../share.py" line="224" />
+        <location filename="../share.py" line="283" />
         <source>Another Sunshine is already running (Big Remote Play?). Stop it there first.</source>
         <translation>Já existe outro Sunshine rodando (Big Remote Play?). Pare-o lá primeiro.</translation>
     </message>
     <message>
-        <location filename="../share.py" line="225" />
+        <location filename="../share.py" line="284" />
         <source>Paired. The device can now see this console.</source>
         <translation>Pareado. O aparelho já pode ver este console.</translation>
     </message>
     <message>
-        <location filename="../share.py" line="226" />
+        <location filename="../share.py" line="285" />
         <source>The PIN did not match. Start pairing again on the device.</source>
         <translation>O PIN não confere. Comece o pareamento de novo no aparelho.</translation>
     </message>
     <message>
-        <location filename="../share.py" line="227" />
+        <location filename="../share.py" line="286" />
         <source>No device is waiting for a PIN</source>
         <translation>Nenhum aparelho está esperando um PIN</translation>
     </message>
     <message>
-        <location filename="../share.py" line="228" />
+        <location filename="../share.py" line="287" />
         <source>The PIN has 4 digits</source>
         <translation>O PIN tem 4 dígitos</translation>
     </message>
     <message>
-        <location filename="../share.py" line="229" />
+        <location filename="../share.py" line="288" />
         <source>Sunshine did not accept the PIN</source>
         <translation>O Sunshine não aceitou o PIN</translation>
     </message>
     <message>
-        <location filename="../share.py" line="230" />
+        <location filename="../share.py" line="289" />
         <source>Stream ended: any paired device can connect now</source>
         <translation>Transmissão encerrada: qualquer aparelho pareado já pode conectar</translation>
     </message>
     <message>
-        <location filename="../share.py" line="231" />
+        <location filename="../share.py" line="290" />
         <source>Could not end the stream</source>
         <translation>Não foi possível encerrar a transmissão</translation>
+    </message>
+    <message>
+        <location filename="../share.py" line="291" />
+        <source>A device stopped watching: its controller was removed</source>
+        <translation>Um aparelho parou de assistir: o controle dele foi removido</translation>
     </message>
 </context>
 <context>

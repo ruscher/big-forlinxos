@@ -25,6 +25,8 @@ import secrets
 import socket
 import subprocess
 import threading
+import time
+import urllib.request
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -37,6 +39,9 @@ CONF_DIR = Path.home() / ".config/bigforlinx/sunshine"
 # A user service: a stream survives switching between game and desktop mode
 UNIT = "bigforlinx-share.service"
 POLL_MS = 2000
+SUNSHINE_PORT = 47989                  # sunshine.conf keeps Sunshine's default port
+CONTROL_PORT = SUNSHINE_PORT + 10      # UDP, open only while a device streams
+LEFT_GRACE = 20.0                      # seconds without a stream before the app is ended
 PIN_RE = re.compile(r"^\d{4}$")
 VIRTUAL_IFACES = ("docker", "br-", "virbr", "veth", "vnet", "lxc", "podman", "cni")
 
@@ -215,6 +220,60 @@ def local_addresses(run=subprocess.run) -> list[str]:
     return sorted(out, key=lambda ip: ip.startswith("100."))
 
 
+def app_running(port: int = SUNSHINE_PORT, opener=urllib.request.urlopen) -> bool | None:
+    """Is Sunshine's app (the "Desktop" stream) running? serverinfo's
+    currentgame, which needs no login; None when Sunshine does not answer."""
+    try:
+        with opener(f"http://127.0.0.1:{port}/serverinfo", timeout=3) as r:
+            body = r.read(65536).decode(errors="replace")
+    except (OSError, ValueError):
+        return None
+    m = re.search(r"<currentgame>(\d+)</currentgame>", body)
+    return bool(m and int(m.group(1)) > 0)
+
+
+def streaming(port: int = CONTROL_PORT, proc_net: Path = Path("/proc/net")) -> bool:
+    """Is a device streaming? Sunshine opens its UDP control, video and audio
+    sockets with the first session and closes them with the last one
+    (stream.cpp start_broadcast/end_broadcast)."""
+    want = f":{port:04X}"
+    for name in ("udp", "udp6"):
+        try:
+            lines = (proc_net / name).read_text().splitlines()[1:]
+        except OSError:
+            continue
+        if any(len(f := line.split()) > 1 and f[1].endswith(want) for line in lines):
+            return True
+    return False
+
+
+class LeftBehind:
+    """A device left without quitting the stream: Sunshine keeps the app
+    running and that device's virtual controller (to resume where it was),
+    which then sits in the games beside the people playing, as a dead player
+    or a twin of the next one. After LEFT_GRACE seconds with the app running
+    and nobody streaming, the app is ended: Sunshine removes the controller,
+    the TV goes back to its resolution and the next device starts afresh,
+    with a new controller. The game on the TV is not touched."""
+
+    def __init__(self, grace: float = LEFT_GRACE) -> None:
+        self.grace = grace
+        self.since: float | None = None
+
+    def update(self, app: bool | None, stream: bool, now: float) -> bool:
+        """True when the app must be ended now."""
+        if not app or stream:
+            self.since = None              # nothing running, or someone watches
+            return False
+        if self.since is None:
+            self.since = now               # also covers launch -> first session
+            return False
+        if now - self.since < self.grace:
+            return False
+        self.since = None
+        return True
+
+
 def notice(code: str) -> str:
     return {
         "share:started": QCoreApplication.translate("ConsoleShare", "Sharing this console. In Moonlight, add this console by its address."),
@@ -229,6 +288,7 @@ def notice(code: str) -> str:
         "pin:failed": QCoreApplication.translate("ConsoleShare", "Sunshine did not accept the PIN"),
         "session:closed": QCoreApplication.translate("ConsoleShare", "Stream ended: any paired device can connect now"),
         "session:failed": QCoreApplication.translate("ConsoleShare", "Could not end the stream"),
+        "session:left": QCoreApplication.translate("ConsoleShare", "A device stopped watching: its controller was removed"),
     }.get(code, code)
 
 
@@ -252,6 +312,8 @@ class ConsoleShare(QObject):
         self._pending: list[dict] = []
         self._asked: set[str] = set()           # pairing ids already prompted
         self._addresses: list[str] = []
+        self._left = LeftBehind()
+        self._polling = False                   # a poll thread is still running
         self._lock = threading.Lock()
         self._done.connect(self._apply, Qt.ConnectionType.QueuedConnection)
         self._timer = QTimer(self)
@@ -456,15 +518,30 @@ class ConsoleShare(QObject):
     def _poll(self) -> None:
         if self._busy or self._host is None:
             return
+        with self._lock:
+            if self._polling:                    # Sunshine slow to answer: no pile-up
+                return
+            self._polling = True
         host, auth = self._host, self._auth()
 
         def check() -> None:
-            if not self._owned():
-                self._done.emit({"running": False})
-                return
-            items, _status = host.pending_pairings(auth)
-            self._done.emit({"pending": [{"id": p.pairing_id, "name": p.name or "Moonlight",
-                                          "address": p.address} for p in items or []]})
+            try:
+                if not self._owned():
+                    self._done.emit({"running": False})
+                    return
+                items, _status = host.pending_pairings(auth)
+                result = {"pending": [{"id": p.pairing_id, "name": p.name or "Moonlight",
+                                       "address": p.address} for p in items or []]}
+                if self._left.update(app_running(), streaming(), time.monotonic()):
+                    ok = host.close_app(auth)
+                    print(f"[share] a device left without quitting: stream app ended "
+                          f"({'its controller removed' if ok else 'Sunshine refused'})", flush=True)
+                    if ok:
+                        result["toast"] = ("info", "session:left")
+                self._done.emit(result)
+            finally:
+                with self._lock:
+                    self._polling = False
         threading.Thread(target=check, name="console-share-poll", daemon=True).start()
 
     @Slot(str)

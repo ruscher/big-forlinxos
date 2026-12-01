@@ -9,7 +9,7 @@
 # hides mapped controllers from games come with it
 # (launcher/system), so boards already installed get them with pacman.
 pkgname=bigforlinx-home
-pkgver=0.3.1
+pkgver=0.3.2
 pkgrel=1
 pkgdesc='Big ForlinxOS Home - TV and controller launcher (games, Remote Play, media, settings)'
 arch=('any')

@@ -240,6 +240,12 @@ Shenmue foi convertido de 3 × `.7z` (cue/bin) para 3 CHDs verificados
 (3,6 → 1,2 GB) com `.m3u`. Sistemas sem emulador viável nesta placa (PS3,
 Xbox, Switch) ficaram em `Outros sistemas (não rodam na placa)/`, fora da busca.
 
+## 01/12/2026 (noite) — 0.3.2: o controle virtual sai junto com o aparelho
+
+| Entrega | Evidência |
+|---|---|
+| O Sunshine guarda o app "Desktop" e o controle virtual de quem sai sem encerrar (`input::terminate_gamepads` só roda sem app aberto). Controles "fantasma" se acumulavam (2 às 16:53) e disputavam o jogador 1. O launcher agora vê "app aberto e nenhuma sessão" (`serverinfo` → `currentgame`; porta UDP de controle 47999 fechada) e, após 20 s, encerra o app pela API: controle removido, TV volta à resolução, Sunshine livre | na placa: os 2 controles sobrando sumiram; transmissão do PC por 34 s não foi interrompida; Moonlight morto à força → app encerrado 23 s depois (`[share] a device left…`, "Executing Undo Cmd"); `tests/test_share.py` |
+
 ## 01/12/2026 (tarde) — 0.3.1: acesso remoto e controles
 
 | Entrega | Evidência |
