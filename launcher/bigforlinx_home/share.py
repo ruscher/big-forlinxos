@@ -452,6 +452,10 @@ class ConsoleShare(QObject):
                 self._busy = False
         if "running" in result:
             was, self._running = self._running, result["running"]
+            if self._running != was:
+                # a new sharing lifecycle: no grace period started in the last
+                # one may end the app the next device opens
+                self._left = LeftBehind(self._left.grace)
             if self._running and not was:
                 # running is what the user sees as "on": remembered for the next
                 # boot even when it was started before this launcher (a sharing

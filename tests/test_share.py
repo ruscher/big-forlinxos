@@ -210,6 +210,24 @@ class ConsoleShareTest(unittest.TestCase):
         self.assertEqual(self.s._host.closed, 1)
         self.assertEqual(self.toasts[-1], "info")
 
+    def test_grace_starts_again_when_sharing_is_turned_back_on(self):
+        """A grace period started before sharing was turned off must not end
+        the app the next device opens (CodeRabbit, #6)."""
+        self.turn_on()
+        self.s._left.grace = 0.05
+        self.app.update(running=True, streaming=False)
+        self.poll_once()                                       # grace starts
+        self.s.setSharing(False)
+        self.assertTrue(wait(lambda: not self.s.running and not self.s.busy))
+        time.sleep(0.06)                                       # it would have expired
+        self.turn_on()
+        self.assertEqual(self.s._left.grace, 0.05)
+        self.poll_once()                                       # a fresh launch: grace again
+        self.assertEqual(self.s._host.closed, 0)
+        time.sleep(0.06)
+        self.poll_once()
+        self.assertEqual(self.s._host.closed, 1)
+
     def test_polls_do_not_pile_up_when_sunshine_is_slow(self):
         self.turn_on()
         gate = __import__("threading").Event()
