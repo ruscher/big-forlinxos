@@ -50,9 +50,19 @@ Item {
                 GradientStop { position: 0; color: Qt.lighter(card.tint, 1.35) }
                 GradientStop { position: 1; color: Qt.darker(card.tint, 2.4) }
             }
-            // generated cover
+            // generated cover (a Linux game: its own icon on it)
+            Image {
+                id: appIcon
+                visible: !cover.visible && status === Image.Ready
+                anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: Theme.px(46) }
+                width: Theme.px(104); height: width
+                source: card.game.icon || ""
+                sourceSize: Qt.size(width * 2, height * 2)
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+            }
             Text {
-                visible: !cover.visible
+                visible: !cover.visible && !appIcon.visible
                 anchors { right: parent.right; bottom: parent.bottom; rightMargin: -Theme.px(10); bottomMargin: -Theme.px(30) }
                 text: card.initials
                 color: Qt.rgba(1, 1, 1, 0.13)

@@ -50,7 +50,7 @@
 | LB / RB | PgUp / PgDn | trocar de seção |
 | Start | Menu | menu rápido (Desktop, reiniciar, desligar) |
 | Home / PS / Guide | Home | voltar ao início |
-| SELECT+START ou HOME por 1 s **durante o jogo** | — | fechar o jogo e voltar |
+| START por 3 s, ou SELECT+START ou HOME por 1 s, **durante o jogo** | — | fechar o jogo e voltar (START sozinho é o que todo cliente tem: no Xbox, o botão guia é do console e o SELECT abre o menu do Moonlight) |
 
 A barra inferior mostra, em cada tela, quais botões valem ali.
 

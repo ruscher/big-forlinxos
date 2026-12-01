@@ -212,7 +212,7 @@ FocusScope {
                 }
                 Repeater {
                     model: [qsTr("Menu (≡) opens power, desktop mode and settings."),
-                            qsTr("In a game, hold SELECT + START (or the guide button) for 1 second to return here."),
+                            qsTr("In a game, hold START for 3 seconds (or SELECT + START, or the guide button, for 1 second) to return here."),
                             qsTr("Change the password later in Settings › Administrator password.")]
                     Text {
                         required property string modelData

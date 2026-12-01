@@ -240,6 +240,20 @@ Shenmue foi convertido de 3 × `.7z` (cue/bin) para 3 CHDs verificados
 (3,6 → 1,2 GB) com `.m3u`. Sistemas sem emulador viável nesta placa (PS3,
 Xbox, Switch) ficaram em `Outros sistemas (não rodam na placa)/`, fora da busca.
 
+## 01/12/2026 — 0.3.0: Loja, Navegador, controle como mouse, boot com splash, PS1/PSP fluidos
+
+| Entrega | Evidência |
+|---|---|
+| Loja (catálogo AppStream "Game", instalação pelo pacman com downloads num dispositivo), Jogos › Linux | Campo Minado baixado no SSD exFAT e listado sozinho; recusas e regra do PolicyKit conferidas com `pkcheck`; [27](27-LOJA-NAVEGADOR-CONTROLE.md) |
+| Navegador (Firefox), controle como mouse/teclado (`bigforlinx-padmouse`), teclado virtual com acentos | `tests/test_browser_padmouse.py`; uso real pela TV ainda a conferir |
+| Controles virtuais (ativo/inativo, data, apagar, apagar todos e religar) | `tests/test_virtualpads.py` |
+| Apagar jogo, PC por endereço IPv4/IPv6 + porta, ponteiro com *fade*, saída do jogo direto para Jogos | testes; [27](27-LOJA-NAVEGADOR-CONTROLE.md) |
+| *Rescanear biblioteca* procura também nos dispositivos conectados | Shadow of the Colossus apareceu; `tests/test_rescan_devices.py` |
+| PS1: `bigforlinx-libretro-pcsx` (PCSX-ReARMed atual) | Driver: 936 × 104 quadros/s sem limite; o núcleo antigo recusava o `.cue` e caía; [28](28-BOOT-E-DESEMPENHO.md) |
+| PSP: ajuste único do PPSSPP para a Mali-G52 | God of War CoO: 48 → 60 FPS (MangoHud); GPU fixa no máximo não mudou nada e foi descartada |
+| Tela de boot: Plymouth (tema `bigforlinx`), driver de vídeo cedo, EDID por firmware (1080p desde o início), splash continuado pelo launcher | vídeo zerado aos 3,1 s (era 5,2 s); tela preta antes do launcher 1,6 s (era ~6 s); [28](28-BOOT-E-DESEMPENHO.md) |
+| `bigforlinx-rtc-sync.path` falhava em todo boot (`PathExists` em laço) | `PathChanged`; 0 unidades com falha |
+
 ## 30/11/2026 — 0.2.0: interface nova, controles universais, estabilidade
 
 | Entrega | Evidência |

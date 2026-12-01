@@ -23,6 +23,8 @@ ApplicationWindow {
             Qt.callLater(() => { if (welcome.shown) welcome.forceActiveFocus() })
         else if (firstRunLoader.active && firstRunLoader.item && !firstRunLoader.item.activeFocus)
             Qt.callLater(() => { if (firstRunLoader.item) firstRunLoader.item.forceActiveFocus() })
+        else if (choicePrompt.shown && !choicePrompt.activeFocus)
+            Qt.callLater(() => { if (choicePrompt.shown) choicePrompt.forceActiveFocus() })
         else if (mediaPrompt.shown && !mediaPrompt.activeFocus)
             Qt.callLater(() => { if (mediaPrompt.shown) mediaPrompt.forceActiveFocus() })
     }
@@ -203,7 +205,23 @@ ApplicationWindow {
     Connections {
         target: home
         function onRepairNeeded(info) { repairPrompt.open(info) }
+        function onGameEnded(path) { win.showGame(path) }
     }
+
+    // a question with a few answers (a game's options, "delete for good?"...)
+    ChoicePrompt {
+        id: choicePrompt
+        anchors.fill: parent
+        z: 270
+        onShownChanged: {
+            if (shown) forceActiveFocus()
+            else Qt.callLater(() => repairPrompt.shown ? repairPrompt.forceActiveFocus()
+                                   : mediaPrompt.shown ? mediaPrompt.forceActiveFocus()
+                                   : stack.currentItem ? stack.currentItem.forceActiveFocus() : stack.forceActiveFocus())
+        }
+    }
+    // opts: {title, subtitle, text, warning, icon, actions: [{id, label, danger, detail}], choice}
+    function ask(opts, callback) { choicePrompt.ask(opts, callback) }
 
     Toast { id: toast; z: 300 }
 
@@ -232,18 +250,40 @@ ApplicationWindow {
         }
     }
 
-    // TV first: hide the pointer after 3 s without mouse movement; it comes
-    // back as soon as the mouse moves (clicks pass through untouched)
+    // TV first: the pointer fades out after 10 s without mouse movement and
+    // is back at once when the mouse moves (clicks pass through untouched).
+    // A system cursor can only be shown or hidden, so over the launcher it is
+    // always blank and this one is drawn in its place.
     MouseArea {
         id: pointer
         anchors.fill: parent
         z: 1000
         acceptedButtons: Qt.NoButton
         hoverEnabled: true
-        property bool moving: false
-        cursorShape: moving ? Qt.ArrowCursor : Qt.BlankCursor
-        onPositionChanged: { moving = true; pointerIdle.restart() }
-        Timer { id: pointerIdle; interval: 3000; onTriggered: pointer.moving = false }
+        cursorShape: Qt.BlankCursor
+        // the first position is where the pointer already was (the window
+        // appearing under it): only real movement shows it
+        property point last: Qt.point(-1, -1)
+        onPositionChanged: (m) => {
+            const moved = last.x >= 0 && (Math.abs(m.x - last.x) > 1 || Math.abs(m.y - last.y) > 1)
+            last = Qt.point(m.x, m.y)
+            arrow.x = m.x; arrow.y = m.y
+            if (!moved) return
+            pointerFade.stop()
+            arrow.opacity = 1
+            pointerIdle.restart()
+        }
+        Timer { id: pointerIdle; interval: 10000; onTriggered: pointerFade.start() }
+        NumberAnimation { id: pointerFade; target: arrow; property: "opacity"; to: 0; duration: 900; easing.type: Easing.InOutQuad }
+    }
+    Image {
+        id: arrow
+        z: 1001
+        width: Math.round(24 * Math.max(1, win.height / 1080)); height: Math.round(width * 1.5)
+        source: "cursor.svg"
+        sourceSize: Qt.size(width, height)
+        opacity: 0
+        visible: opacity > 0
     }
     ControlCenter { id: controlCenter; z: 90; anchors.fill: parent }
     Sounds { id: sounds }
@@ -277,14 +317,22 @@ ApplicationWindow {
         controlCenter.close()
         while (stack.depth > 1) stack.pop(null, StackView.Immediate)
     }
+    // a game closed: the launcher comes back in Games, on that game, wherever
+    // it was started from (home screen, search, store...)
+    function showGame(path) {
+        controlCenter.close()
+        if (stack.currentItem && stack.currentItem.showGame) { stack.currentItem.showGame(path); return }
+        while (stack.depth > 1) stack.pop(null, StackView.Immediate)
+        stack.push(Qt.resolvedUrl("pages/GamesPage.qml"), {focusPath: path}, StackView.Immediate)
+    }
 
     // Qt.ApplicationShortcut: the launcher is the session's only window. With
     // the default (WindowShortcut) these keys - B, Guide and START on a
     // controller - did nothing whenever the window was not the active one
     // (e.g. a game that did not hand the focus back; also under Xvfb).
-    Shortcut { context: Qt.ApplicationShortcut; sequences: ["Esc", "Back", "Backspace"]; enabled: !win.textEntryActive && !mediaPrompt.shown && !repairPrompt.shown && !welcome.shown; onActivated: win.back() }
-    Shortcut { context: Qt.ApplicationShortcut; sequence: "Home"; enabled: !firstRunLoader.active && !mediaPrompt.shown && !welcome.shown; onActivated: win.goHome() }
-    Shortcut { context: Qt.ApplicationShortcut; sequences: ["Menu", "Ctrl+Q"]; enabled: !firstRunLoader.active && !mediaPrompt.shown && !welcome.shown
+    Shortcut { context: Qt.ApplicationShortcut; sequences: ["Esc", "Back", "Backspace"]; enabled: !win.textEntryActive && !mediaPrompt.shown && !repairPrompt.shown && !choicePrompt.shown && !welcome.shown; onActivated: win.back() }
+    Shortcut { context: Qt.ApplicationShortcut; sequence: "Home"; enabled: !firstRunLoader.active && !mediaPrompt.shown && !choicePrompt.shown && !welcome.shown; onActivated: win.goHome() }
+    Shortcut { context: Qt.ApplicationShortcut; sequences: ["Menu", "Ctrl+Q"]; enabled: !firstRunLoader.active && !mediaPrompt.shown && !choicePrompt.shown && !welcome.shown
                onActivated: controlCenter.opened ? controlCenter.close() : controlCenter.open() }
     Shortcut { context: Qt.ApplicationShortcut; sequence: "F11"; onActivated: win.windowed = !win.windowed }
 }

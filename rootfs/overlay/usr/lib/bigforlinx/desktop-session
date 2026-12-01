@@ -21,4 +21,8 @@ command -v dunst >/dev/null && dunst &
 command -v nm-applet >/dev/null && nm-applet --indicator &
 # ask before looking for games on drives plugged in while on the desktop
 QT_QPA_PLATFORM=xcb /usr/lib/bigforlinx/media-prompt &
+# the controller is the mouse (A/B click, X keyboard; HOME turns it off for
+# games) and the pointer hides after 10 s still
+command -v bigforlinx-padmouse >/dev/null && QT_QPA_PLATFORM=xcb bigforlinx-padmouse --profile desktop &
+command -v unclutter >/dev/null && unclutter --timeout 10 --jitter 2 --ignore-scrolling &
 exec wmaker

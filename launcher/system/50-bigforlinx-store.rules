@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Big ForlinxOS - the Store in the game-mode launcher
+// (/usr/share/polkit-1/rules.d, from the bigforlinx-home package).
+//
+// The game mode (cage) has no PolicyKit authentication agent, so installing
+// a game would always fail there. This allows exactly the Store's helper,
+// without a password, only to the device user ("big") at the console
+// (local, active session), with the only two command lines it accepts:
+//   store-helper install <package> <folder under /run/media/big/>
+//   store-helper remove <package>
+// The helper checks again, as root, that the package is a game of the
+// catalog (or one it installed, to remove it) and that the folder is on a
+// mounted storage device. Nothing else: no other program, no other user,
+// not over SSH.
+polkit.addRule(function (action, subject) {
+    if (action.id != "org.freedesktop.policykit.exec")
+        return polkit.Result.NOT_HANDLED;
+    if (subject.user != "big" || !subject.local || !subject.active)
+        return polkit.Result.NOT_HANDLED;
+    if (action.lookup("program") != "/usr/lib/bigforlinx/store-helper")
+        return polkit.Result.NOT_HANDLED;
+    var cmd = action.lookup("command_line");
+    if (/^\/usr\/lib\/bigforlinx\/store-helper install [a-z0-9@_+][a-z0-9@._+-]{0,127} \/run\/media\/big\/[^\n]+$/.test(cmd) ||
+        /^\/usr\/lib\/bigforlinx\/store-helper remove [a-z0-9@_+][a-z0-9@._+-]{0,127}$/.test(cmd))
+        return polkit.Result.YES;
+    return polkit.Result.NOT_HANDLED;
+});

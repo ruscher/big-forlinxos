@@ -28,6 +28,8 @@ def pad():
     p.game_running = False
     p.suspended = False
     p.last_name = ""
+    p.last_path = ""
+    p.last_input = {}
     p._held, p._dir_state, p._next_repeat = {}, {}, {}
     p.keys, p.exits = [], []
     p.key.connect(p.keys.append)
@@ -53,9 +55,11 @@ class GamepadTests(unittest.TestCase):
 
     def test_last_controller_pressed_is_remembered(self):
         p = pad()
-        p._handle(SimpleNamespace(name="Sunshine (libvirtualhid) X-Box 360 Controller", absinfo=DEV.absinfo),
+        p._handle(SimpleNamespace(name="Sunshine (libvirtualhid) X-Box 360 Controller",
+                                  path="/dev/input/event12", absinfo=DEV.absinfo),
                   ev(E.EV_KEY, E.BTN_SOUTH, 1))
         self.assertEqual(p.last_name, "Sunshine (libvirtualhid) X-Box 360 Controller")
+        self.assertEqual(p.last_path, "/dev/input/event12")
 
     def test_generic_usb_pad_navigates(self):
         self.assertTrue(gamepad.is_gamepad({E.BTN_TRIGGER, E.BTN_THUMB, E.BTN_THUMB2}))
@@ -110,6 +114,26 @@ class GamepadTests(unittest.TestCase):
         p = pad()
         p.game_running = True
         p._held[E.BTN_MODE] = time.monotonic() - 1.2
+        p._check_combo()
+        self.assertEqual(p.exits, [True])
+
+    def test_start_alone_held_three_seconds_exits(self):
+        # an Xbox streaming the board: the guide button is the console's and
+        # SELECT opens Moonlight's menu; START is the button left to it
+        p = pad()
+        p.game_running = True
+        p._held[E.BTN_START] = time.monotonic() - 1.5        # a pause, not an exit
+        p._check_combo()
+        self.assertEqual(p.exits, [])
+        p._held[E.BTN_START] = time.monotonic() - 3.2
+        p._check_combo()
+        self.assertEqual(p.exits, [True])
+        self.assertEqual(p._held, {})
+
+    def test_generic_pad_start_held_also_exits(self):
+        p = pad()
+        p.game_running = True
+        p._held[E.BTN_BASE4] = time.monotonic() - 3.2
         p._check_combo()
         self.assertEqual(p.exits, [True])
 

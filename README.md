@@ -8,7 +8,7 @@ Um console de TV aberto para a Forlinx OK3576-C (Rockchip RK3576), sobre Arch Li
 
 <p align="center">
   <a href="https://github.com/ruscher/big-forlinxos/actions/workflows/ci.yml"><img src="https://github.com/ruscher/big-forlinxos/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/vers%C3%A3o-0.2.0-22d3ee" alt="versão 0.2.0">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-0.3.0-22d3ee" alt="versão 0.3.0">
   <img src="https://img.shields.io/badge/estado-pr%C3%A9--alfa-f59e0b" alt="pré-alfa">
   <img src="https://img.shields.io/badge/placa-OK3576--C%20(RK3576)-a78bfa" alt="OK3576-C">
   <img src="https://img.shields.io/badge/Linux-7.3%20mainline-34d399" alt="Linux 7.3">
@@ -18,7 +18,7 @@ Um console de TV aberto para a Forlinx OK3576-C (Rockchip RK3576), sobre Arch Li
 ![Big ForlinxOS: tela inicial](docs/img/home-pt_BR.jpg)
 
 > [!NOTE]
-> **Pré-alfa (0.2.0).** A interface, o pipeline de build e o device tree mainline
+> **Pré-alfa (0.3.0).** A interface, o pipeline de build e o device tree mainline
 > funcionam na placa; a validação de longa duração ainda está em curso. Nada aqui
 > é apresentado como testado sem evidência: veja
 > [docs/30-PROGRESS.md](docs/30-PROGRESS.md) e o
@@ -32,8 +32,10 @@ Um console de TV aberto para a Forlinx OK3576-C (Rockchip RK3576), sobre Arch Li
 | 🃏 **Tela inicial viva** | Cards que se expandem ao serem selecionados, desenhados na linguagem do papel de parede (hexágonos metálicos com neon), com uma luz que percorre a borda do card escolhido. |
 | 🕹️ **Biblioteca com capas** | Os jogos são organizados por console e ganham capas automaticamente (libretro-thumbnails); a sua própria capa sempre tem prioridade. |
 | 🎛️ **Um mapeamento, todos os emuladores** | Teste e configure os botões em *Configurações › Controles*; o controle passa a ser visto como um Xbox 360 com o seu layout por RetroArch, PPSSPP, Moonlight e os demais, com vibração. |
+| 🛒 **Loja e Navegador** | Jogos para Linux da categoria "Jogos" do Pamac (AppStream), baixados direto para pendrive, HD, SSD ou cartão; Firefox navegável pelo controle, com teclado virtual no estilo do Steam Deck. |
 | 📡 **Remote Play e Compartilhar** | Jogue os jogos do PC na TV com o vídeo decodificado pela VPU do RK3576, ou transmita este console para um celular ou TV (Sunshine), com FEC adaptativo. |
 | 📊 **Números à vista** | Barra superior com latência, FPS e aparelhos assistindo; MangoHud opcional dentro dos jogos. |
+| 🚀 **Boot com a cara do sistema** | Tela de boot (Plymouth) com logo, animação e barra de progresso, que o launcher continua enquanto carrega: sem lixo de vídeo, sem tela preta longa. |
 | 🛡️ **Base aberta e atual** | Linux 7.3 mainline, Mesa Panfrost, PipeWire, systemd e pacman; recuperação por MaskROM documentada. |
 
 ## 📸 Capturas
@@ -51,16 +53,23 @@ Capturas reais da placa (1080p), exceto o tema claro (Xvfb).
 ### 🎮 Modo Jogo
 - Interface de TV em PySide6/QML, cinco temas (escuro, claro, gamer, retrô e alto contraste), sons e animações opcionais.
 - **Biblioteca** por console, com favoritos, busca, "Continue jogando", reparo inteligente (explica por que um jogo não abriu) e importação de pendrive, cartão ou SSD.
-- Ao sair de um jogo você volta direto ao Big ForlinxOS, nunca ao menu do emulador.
+- Ao sair de um jogo (ou segurando START por 3 s) você volta direto à página **Jogos**, no jogo que estava rodando, nunca ao menu do emulador.
+- **Apagar um jogo** (SELECT na biblioteca): para a lixeira ou permanentemente, com confirmação. *Configurações › Rescanear biblioteca* procura também jogos novos nos dispositivos já conectados.
+- **Jogos › Linux**: os jogos instalados (categoria `Game`), sem emuladores nem lançadores.
+- **Loja**: o catálogo de jogos do AppStream (o mesmo do Pamac, que não existe para aarch64), instalado pelo pacman com os downloads num dispositivo de armazenamento.
+- **Navegador**: Firefox com perfil próprio, downloads sempre num dispositivo de armazenamento, controle como mouse e teclado virtual.
+- O ponteiro do mouse some com um *fade* depois de 10 s parado e volta na hora.
 - Quem aperta o botão para abrir o jogo é o **jogador 1**, inclusive um celular conectado por streaming.
 
 ### 🎛️ Controles
 - **Testar os botões**: um desenho do controle acende ao vivo (segure B para sair).
 - **Configurar os botões**: um assistente pede cada botão, direcional, gatilho e analógico; o que o controle não tiver é pulado sozinho.
 - O mapeamento é aplicado pelo serviço `bigforlinx-padmap`, que troca o controle por um Xbox 360 virtual idêntico ao do driver `xpad`, de modo que todos os emuladores o reconhecem sem configuração.
+- **Controles virtuais**: lista os controles criados por software (gêmeos Xbox 360, jogadores remotos do Sunshine), ativos ou inativos, com a data do último uso; apaga um a um ou todos de uma vez.
+- **Modo Desktop**: o controle vira mouse (cliques esquerdo e direito, rolagem) e abre o teclado virtual.
 
 ### 📡 Streaming
-- **Remote Play**: Moonlight compilado com FFmpeg V4L2 Request (decodificação na VPU, cópia zero para a GPU).
+- **Remote Play**: Moonlight compilado com FFmpeg V4L2 Request (decodificação na VPU, cópia zero para a GPU). Um PC fora da busca automática entra por endereço IPv4, IPv6 ou nome, com porta.
 - **Compartilhar este console**: Sunshine para aarch64 com captura KMS, áudio que continua na TV, 60 FPS / 8 Mbps e FEC que aumenta quando o cliente perde quadros. A escolha é lembrada depois de reiniciar.
 
 ### ⚙️ Configurações
@@ -74,8 +83,9 @@ A [matriz de compatibilidade](docs/25-COMPATIBILITY-MATRIX.md) separa o que é *
 |---|---|
 | Mega Drive, Master System, SNES, GBA, arcade (MAME) | abrem pelo launcher e chegam ao jogo |
 | Nintendo DS, Dreamcast | abrem e chegam ao jogo; desempenho ainda não medido |
-| PSP | chega ao menu dos jogos testados |
-| PlayStation, Nintendo 64, GameCube | ainda não testados neste hardware |
+| PlayStation | **roda**: *Driver* a 936 quadros/s sem limite (15× a velocidade real) com o PCSX-ReARMed novo (`bigforlinx-libretro-pcsx`) |
+| PSP | **60 FPS** no *God of War: Chains of Olympus* com o ajuste do launcher (resolução 1×) |
+| Nintendo 64, GameCube | ainda não testados neste hardware |
 | PlayStation 2 | **insuficiente** com o Play! (Black: 8,4 FPS, um núcleo saturado); avaliação do ARMSX2 (JIT ARM64 + Vulkan/PanVK) em andamento |
 
 ## 🏗️ Estrutura
@@ -87,9 +97,9 @@ A [matriz de compatibilidade](docs/25-COMPATIBILITY-MATRIX.md) separa o que é *
 | `profiles/` | listas de pacotes: base, hw-rk3576, gaming, desktop, dev |
 | `rootfs/overlay/` | configurações de sistema: segurança, rede, zram, sessão, boot, serviços |
 | `launcher/` | Big ForlinxOS Home (PySide6/QML) |
-| `packages/` | PKGBUILDs próprios: `bigforlinx-home`, Moonlight, Sunshine, MangoHud, cores GLES, perfis de controle… |
+| `packages/` | PKGBUILDs próprios: `bigforlinx-home`, Moonlight, Sunshine, MangoHud, cores GLES, PCSX-ReARMed, perfis de controle… |
 | `recovery/` | pendrive de resgate do U-Boot |
-| `tools/` | capturas de tela, shaders, arte dos cards, EDID, boot.scr |
+| `tools/` | capturas de tela, shaders, arte dos cards, tema do Plymouth, EDID, boot.scr |
 | `branding/` | logo e papel de parede (CC-BY-SA-4.0) |
 | `docs/` | planejamento, decisões, progresso |
 

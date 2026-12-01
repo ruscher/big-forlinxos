@@ -105,7 +105,7 @@ FocusScope {
                        : modelData.id === "network" ? qsTr("Wi-Fi networks, cable, fixed IP, DNS")
                        : modelData.id === "covers" ? qsTr("Box art from libretro-thumbnails (sends the game names)") : "")
             onActivated: {
-                if (modelData.id === "rescan") home.rescan()
+                if (modelData.id === "rescan") home.rescanAll()
                 else if (modelData.id === "about" || modelData.id === "bios") win.open("SystemPage")
                 else if (modelData.id === "password") win.open("PasswordPage")
                 else if (modelData.id === "storage") win.open("StoragePage")

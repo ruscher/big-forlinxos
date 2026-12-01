@@ -1,0 +1,52 @@
+# Maintainer: Big ForlinxOS <https://github.com/ruscher/big-forlinxos>
+#
+# PCSX-ReARMed (PlayStation) libretro core, current, for aarch64. Arch Linux
+# ARM's libretro-pcsx-rearmed is a 2016 build (r15-542): on the RK3576 it
+# refused a .cue in a long path, crashed (SIGSEGV) in Driver and ran it at
+# 104 frames/s headless; this build runs it at 936 (docs/28). It has the
+# ari64 dynarec (with its compiler on a thread of its own), the NEON GPU
+# renderer and threaded GPU rendering - upstream's defaults on aarch64
+# (Makefile.libretro).
+# Pinned to a commit and checked by SHA-256. No BIOS is included: the core
+# takes one from ~/Jogos/bios (scph5501.bin...) and emulates it otherwise.
+pkgname=bigforlinx-libretro-pcsx
+pkgver=20261101
+pkgrel=1
+_commit=7838055e892061f3f5775ff9f6bb3d3d9c7fe742
+# git submodules the libretro build uses (commits pinned by pcsx_rearmed at
+# $_commit; GitHub's archive leaves submodule folders empty)
+_libchdr=9ccd3a78e239246ee6e1166e1be82ab0ff0dcddb
+_lrcommon=f0173cc9c0d354c0a97ab4c4d075dc560ccc5988
+pkgdesc='PCSX-ReARMed (PlayStation) libretro core with the ARM64 dynarec (Big ForlinxOS)'
+arch=('aarch64')
+url='https://github.com/libretro/pcsx_rearmed'
+license=('GPL-2.0-or-later')
+depends=('glibc' 'zlib' 'libretro-core-info')
+makedepends=('make')
+provides=('libretro-pcsx-rearmed')
+conflicts=('libretro-pcsx-rearmed')
+replaces=('libretro-pcsx-rearmed')
+options=('!lto' '!debug')
+source=("pcsx_rearmed-$_commit.tar.gz::https://github.com/libretro/pcsx_rearmed/archive/$_commit.tar.gz"
+        "libchdr-$_libchdr.tar.gz::https://github.com/rtissera/libchdr/archive/$_libchdr.tar.gz"
+        "libretro-common-$_lrcommon.tar.gz::https://github.com/libretro/libretro-common/archive/$_lrcommon.tar.gz")
+sha256sums=('0232464435cb7664420242f477caf3214eba19fff82e5d4070678357a2c639cd'
+            '55d0ffdf90bb937e5e9088c0a71bc5280f5dcc51249df2f72af23fe75acfc601'
+            '47212e2bd1243897ce63b9b0b20639bafe85e6f90a987c54e0812acb3fd3a513')
+
+prepare() {
+	cd "$srcdir/pcsx_rearmed-$_commit/deps"
+	rmdir libchdr libretro-common
+	ln -s "$srcdir/libchdr-$_libchdr" libchdr
+	ln -s "$srcdir/libretro-common-$_lrcommon" libretro-common
+}
+
+build() {
+	make -C "$srcdir/pcsx_rearmed-$_commit" -f Makefile.libretro platform=unix
+}
+
+package() {
+	cd "$srcdir/pcsx_rearmed-$_commit"
+	install -Dm755 pcsx_rearmed_libretro.so "$pkgdir/usr/lib/libretro/pcsx_rearmed_libretro.so"
+	install -Dm644 COPYING "$pkgdir/usr/share/licenses/$pkgname/COPYING"
+}

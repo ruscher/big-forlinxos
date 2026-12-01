@@ -20,6 +20,7 @@ import time
 from PySide6.QtCore import Property, QCoreApplication, QObject, QTimer, Signal, Slot
 
 from . import padmap as pm
+from . import virtualpads
 
 try:
     import evdev
@@ -59,6 +60,10 @@ MESSAGES = {
     "saved": lambda: tr("Buttons saved: they work in every game and emulator"),
     "discarded": lambda: tr("Nothing changed"),
     "unplugged": lambda: tr("The controller was disconnected"),
+    "forgotten": lambda: tr("Saved buttons deleted: the controller is back to its default buttons"),
+    "restarted": lambda: tr("Virtual controllers removed: only the controllers really connected come back"),
+    "restart-failed": lambda: tr("Could not restart: %1"),
+    "session": lambda: tr("Remote players' controllers released (the stream was ended)"),
 }
 STEP_DEFAULT = 8.0
 EXIT_HOLD = 2.0
@@ -66,15 +71,22 @@ EXIT_HOLD = 2.0
 
 class ControllerSetup(QObject):
     devicesChanged = Signal()
+    virtualChanged = Signal()
+    _restarted = Signal(list)                 # from the worker thread
     modeChanged = Signal()
     stateChanged = Signal()
     stepChanged = Signal()
     notice = Signal(str, str)                # level, text (the launcher's toast)
 
-    def __init__(self, gamepads=None, parent: QObject | None = None) -> None:
+    def __init__(self, gamepads=None, parent: QObject | None = None, share=None) -> None:
         super().__init__(parent)
         self._gamepads = gamepads
+        self._share = share
         self._devices: list[dict] = []
+        self._virtual: list[dict] = []
+        self._saved: list[dict] = []
+        self._restarting = False
+        self._restarted.connect(self._after_restart)
         self._wrong_mode: list[str] = []
         self._mode = ""                      # "" | test | wizard | review
         self._key = self._name = ""
@@ -127,6 +139,20 @@ class ControllerSetup(QObject):
     @Property("QStringList", notify=devicesChanged)
     def wrongMode(self):
         return self._wrong_mode
+
+    @Property("QVariantList", notify=virtualChanged)
+    def virtualPads(self):
+        """[{path, name, kind, active, last}] - the software-made controllers."""
+        return self._virtual
+
+    @Property("QVariantList", notify=virtualChanged)
+    def savedMappings(self):
+        """[{key, name, saved, connected}] - buttons saved for a controller."""
+        return self._saved
+
+    @Property(bool, notify=virtualChanged)
+    def restarting(self) -> bool:
+        return self._restarting
 
     @Property(str, notify=modeChanged)
     def mode(self) -> str:
@@ -189,7 +215,7 @@ class ControllerSetup(QObject):
                     key = pm.device_key(dev.info.vendor, dev.info.product, dev.name)
                     if any(d["key"] == key for d in out):
                         continue
-                    out.append({"key": key, "name": dev.name, "path": path,
+                    out.append({"key": key, "name": dev.name, "path": path, "phys": dev.phys or "",
                                 "custom": pm.load_mapping(key) is not None})
                 finally:
                     dev.close()
@@ -198,6 +224,73 @@ class ControllerSetup(QObject):
         if out != self._devices or wrong != self._wrong_mode:
             self._devices, self._wrong_mode = out, wrong
             self.devicesChanged.emit()
+        self._refresh_virtual()
+
+    def _refresh_virtual(self) -> None:
+        last = dict(getattr(self._gamepads, "last_input", {}) or {})
+        pads = virtualpads.describe(virtualpads.scan(), last, time.time())
+        connected = {d["key"] for d in self._devices}
+        saved = []
+        for key, name, when in pm.saved_mappings():
+            saved.append({"key": key, "name": name, "saved": when, "connected": key in connected})
+        if pads != self._virtual or saved != self._saved:
+            self._virtual, self._saved = pads, saved
+            self.virtualChanged.emit()
+
+    @Slot(str)
+    def forgetMapping(self, key: str) -> None:
+        """Delete a controller's saved buttons (its virtual twin goes away)."""
+        pm.delete_mapping(key)
+        self.refresh()
+        self.notice.emit("info", MESSAGES["forgotten"]())
+
+    @Slot(str)
+    def removeVirtual(self, path: str) -> None:
+        """Remove one virtual controller: a twin by deleting its controller's
+        saved buttons; a remote player's by ending Sunshine's session (it
+        frees them all: Sunshine cannot drop one)."""
+        pad = next((p for p in self._virtual if p["path"] == path), None)
+        if pad is None:
+            return
+        if pad["kind"] == "padmap":
+            tail = pad["phys"].split("/", 1)[-1]          # the real controller's phys (or node), cut at 63
+            real = next((d for d in self._devices
+                         if tail and ((d["phys"] and d["phys"].startswith(tail)) or d["path"] == tail)), None)
+            if real is not None:
+                self.forgetMapping(real["key"])
+                return
+            self.restartAll()                   # its controller is gone: start padmapd over
+        elif pad["kind"] == "sunshine" and self._share is not None and self._share.running:
+            self._share.closeSession()
+            self.notice.emit("info", MESSAGES["session"]())
+            QTimer.singleShot(3000, self.refresh)
+        else:
+            self.restartAll()
+
+    @Slot()
+    def restartAll(self) -> None:
+        """Remove every virtual controller: padmapd and Sunshine start over and
+        make them again only for the controllers really there."""
+        if self._restarting:
+            return
+        units = [virtualpads.PADMAP_UNIT]
+        if virtualpads.unit_active(virtualpads.SHARE_UNIT):
+            units.append(virtualpads.SHARE_UNIT)
+        self._restarting = True
+        self.virtualChanged.emit()
+        if self._gamepads is not None:
+            self._gamepads.last_input.clear()
+        threading.Thread(target=lambda: self._restarted.emit(virtualpads.restart(units)),
+                         name="virtual-pads", daemon=True).start()
+
+    def _after_restart(self, failed: list) -> None:
+        self._restarting = False
+        self.virtualChanged.emit()
+        if failed:
+            self.notice.emit("error", MESSAGES["restart-failed"]().replace("%1", ", ".join(failed)))
+        else:
+            self.notice.emit("ok", MESSAGES["restarted"]())
+        QTimer.singleShot(2500, self.refresh)    # the pads come back within a scan
 
     @Slot(str)
     def resetMapping(self, key: str) -> None:

@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Big ForlinxOS
+Description=Logo do Big ForlinxOS, animação de carregamento e barra de progresso
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/bigforlinx
+ScriptFile=/usr/share/plymouth/themes/bigforlinx/bigforlinx.script

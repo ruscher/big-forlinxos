@@ -28,10 +28,10 @@ insuficiente · Incompatível · **Não testado**.
 | Sega CD / 32X | PicoDrive, Genesis Plus GX | — | Jogável | Não testado |
 | PC Engine / CD | Beetle PCE Fast, Beetle PCE | — | Excelente | Não testado |
 | Arcade / Neo Geo | MAME (libretro e standalone) | GLES | Jogável (varia por jogo) | **Inicia** (29/11): Robocop, Robocop 2 (MAME 0.289) |
-| PlayStation | PCSX-ReARMed (dynarec ARM), DuckStation, Beetle PSX HW | GLES/Vulkan | Excelente (PCSX-ReARMed) | Não testado |
+| PlayStation | PCSX-ReARMed (`bigforlinx-libretro-pcsx`, dynarec ARM64), DuckStation, Beetle PSX HW | GLES/Vulkan | Excelente (PCSX-ReARMed) | **Roda** (01/12): Driver (USA), sem tela e sem limite **936 FPS** de média em 5 min de jogo (o `libretro-pcsx-rearmed` do ALARM, de 2016: 104 FPS, recusa o `.cue` num caminho longo e caiu com falha de segmentação). BIOS emulada (HLE) quando não há `scph5501.bin` em `Jogos/bios` |
 | Nintendo 64 | Mupen64Plus-Next, ParaLLEl N64 | GLES 3 | Jogável com ajustes | Não testado |
 | Nintendo DS | melonDS, DeSmuME | — | Jogável | **Inicia** (29/11) com a FreeBIOS: Duke Nukem Critical Mass, TMNT. Toque pelo controle: analógico direito + R3 (`melonds_touch_mode = Joystick`, posto pelo launcher) |
-| PSP | PPSSPP (standalone) | OpenGL (o Vulkan não abre na Mali-G52) | Jogável com ajustes | **Chega ao menu** (29/11): God of War Chains of Olympus e Ghost of Sparta, Dante's Inferno, Def Jam Fight for NY |
+| PSP | PPSSPP (standalone) | OpenGL (o Vulkan não abre na Mali-G52) | Jogável com ajustes | **Chega ao menu** (29/11): God of War Chains of Olympus e Ghost of Sparta, Dante's Inferno, Def Jam Fight for NY. **60 FPS** (01/12) no God of War CoO com o ajuste do launcher (resolução 1×, sem filtro anisotrópico); 48 FPS com 2× + AF 4× |
 | Dreamcast / Naomi | Flycast (**bigforlinx-libretro-gles**) | GLES 3 | Jogável com ajustes | **Inicia** (29/11): Shenmue (3 discos em CHD + .m3u), sem BIOS (reios). O `libretro-flycast` do ALARM **não inicia**: pede OpenGL de desktop, e o RetroArch do ALARM é GLES |
 | Sega Saturn | Yabause, Kronos | GLES | Experimental | Não testado |
 | GameCube / Wii | Dolphin (libretro) | GLES 3/Vulkan | Experimental (jogos 2D/leves) | Não testado |

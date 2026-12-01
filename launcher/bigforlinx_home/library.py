@@ -23,6 +23,7 @@ from . import mamedb, systems
 GAMES_DIR = Path(os.environ.get("BIGFORLINX_GAMES", Path.home() / "Jogos"))
 STATE_FILE = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "bigforlinx/library.json"
 _TAGS = re.compile(r"\s*[\(\[][^\)\]]*[\)\]]")
+NATIVE = "linux"            # Games > Linux: installed Linux games (.desktop of category Game)
 
 
 @dataclass
@@ -63,9 +64,11 @@ def ensure_layout(base: Path = GAMES_DIR) -> None:
 
 
 class Library:
-    def __init__(self, base: Path = GAMES_DIR, state_file: Path = STATE_FILE):
+    def __init__(self, base: Path = GAMES_DIR, state_file: Path = STATE_FILE, native=None):
         self.base = base
         self.state_file = state_file
+        # Games > Linux: a callable giving [(.desktop path, title)] (store.native_games)
+        self.native = native
         self.games: dict[str, Game] = {}
         self.history: dict[str, Game] = {}     # unreachable games' favourites/stats
         self._load()
@@ -127,6 +130,11 @@ class Library:
                         g.title = title
                         g.size = entry.stat().st_size
                         found[key] = g
+        # Linux games: their .desktop file is the "path"; installed, so no size
+        for key, title in (self.native() if self.native else []):
+            g = self.games.get(key) or Game(path=key, platform=NATIVE, title=title, size=0)
+            g.title, g.platform = title, NATIVE
+            found[key] = g
         # games that vanished (their device was removed): keep favourites and
         # play time aside, so they come back when the device is imported again
         for key, g in self.games.items():
@@ -170,7 +178,8 @@ class Library:
         """Groups of identical files (same size, then same SHA-1)."""
         by_size: dict[int, list[Game]] = {}
         for g in self.games.values():
-            by_size.setdefault(g.size, []).append(g)
+            if g.platform != NATIVE:              # a .desktop file is no game file
+                by_size.setdefault(g.size, []).append(g)
         groups: list[list[Game]] = []
         for same in by_size.values():
             if len(same) < 2:

@@ -9,7 +9,7 @@
 #                        picture, POST_BUF_EMPTY storm, IOMMU stalls)
 pkgname=bigforlinx-ok3576c-dkms
 pkgver=7.3
-pkgrel=2
+pkgrel=3
 pkgdesc='Big ForlinxOS: RX8010 RTC, Rockchip OTP (upstream Linux) and VOP handover DKMS modules'
 arch=('any')
 url='https://kernel.org'
@@ -26,7 +26,8 @@ sha256sums=('edbf4ad9793774661d557d3624a38f900e63c49c7e800f8ef043cfabd1f6c4f3' '
 package() {
 	local d="$pkgdir/usr/src/bigforlinx-ok3576c-$pkgver"
 	install -Dm644 -t "$d" rtc-rx8010.c rockchip-otp.c bigforlinx-vop-reset.c Makefile dkms.conf
-	# load the OTP driver early so the thermal driver gets its calibration
+	# load the OTP driver early so the thermal driver gets its calibration,
+	# and the display driver early (boot splash)
 	install -Dm644 bigforlinx-ok3576c.conf "$pkgdir/usr/lib/modules-load.d/bigforlinx-ok3576c.conf"
 	# reset the VOP before the display driver binds
 	install -Dm644 bigforlinx-vop-reset.modprobe.conf "$pkgdir/usr/lib/modprobe.d/bigforlinx-vop-reset.conf"

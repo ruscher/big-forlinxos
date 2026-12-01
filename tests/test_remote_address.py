@@ -58,5 +58,83 @@ class ReachableAddress(unittest.TestCase):
             self.assertEqual(remote.tailscale_address("ruscher-wmaker"), "")
 
 
+class TypedAddress(unittest.TestCase):
+    """Settings > Remote Play > Add a computer by address."""
+
+    def ok(self, address, port=""):
+        target, err = remote.parse_host(address, port)
+        self.assertEqual(err, "", (address, port))
+        return target
+
+    def bad(self, address, port=""):
+        target, err = remote.parse_host(address, port)
+        self.assertEqual(target, "", (address, port))
+        return err
+
+    def test_ipv4_default_port_left_out(self):
+        self.assertEqual(self.ok("192.168.0.10"), "192.168.0.10")
+        self.assertEqual(self.ok("192.168.0.10", "47989"), "192.168.0.10")
+
+    def test_ipv4_other_port(self):
+        self.assertEqual(self.ok("192.168.0.10", "48010"), "192.168.0.10:48010")
+        self.assertEqual(self.ok(" 192.168.0.10:48010 "), "192.168.0.10:48010")
+
+    def test_ipv6_gets_brackets(self):
+        self.assertEqual(self.ok("fd7a:115c:a1e0::1"), "[fd7a:115c:a1e0::1]")
+        self.assertEqual(self.ok("[fd7a::1]"), "[fd7a::1]")
+        self.assertEqual(self.ok("fd7a::1", "48010"), "[fd7a::1]:48010")
+        self.assertEqual(self.ok("[fd7a::1]:48010"), "[fd7a::1]:48010")
+        self.assertEqual(self.ok("fe80::1%eth0"), "[fe80::1%eth0]")
+
+    def test_names(self):
+        self.assertEqual(self.ok("gaming-pc.local"), "gaming-pc.local")
+        self.assertEqual(self.ok("ruscher-wmaker", "50000"), "ruscher-wmaker:50000")
+
+    def test_bad_addresses(self):
+        for a in ("", "192.168.0", "999.1.1.1", "pc name", "-pc", "0.0.0.0", "::", "ff02::1", "[fd7a::1"):
+            self.assertEqual(self.bad(a), "address", a)
+
+    def test_bad_ports(self):
+        for a, p in (("192.168.0.10", "0"), ("192.168.0.10", "65536"), ("192.168.0.10", "abc"),
+                     ("192.168.0.10:99999", ""), ("192.168.0.10:48010", "47989"), ("[fd7a::1]:x", "")):
+            self.assertIn(self.bad(a, p), ("port", "address"), (a, p))
+        self.assertEqual(self.bad("192.168.0.10", "70000"), "port")
+
+
+class MoonlightPorts(unittest.TestCase):
+    def test_ports_and_ipv6_from_moonlight_settings(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as t:
+            conf = Path(t) / "Moonlight.conf"
+            conf.write_text(
+                "[hosts]\n1\\hostname=PC\n1\\manualaddress=100.109.119.104\n1\\manualport=47989\n"
+                "1\\localaddress=192.168.0.235\n1\\localport=48010\n"
+                "1\\ipv6address=2804:14c::1\n1\\ipv6port=47989\n1\\remoteaddress=\n1\\remoteport=0\n"
+                "2\\hostname=OLD\n2\\localaddress=10.0.0.5:48010\n")
+            with mock.patch.object(remote, "CONF_CANDIDATES", (conf,)):
+                hosts = remote.paired_hosts()
+        self.assertEqual(hosts[0]["addresses"], ["100.109.119.104", "192.168.0.235:48010", "[2804:14c::1]"])
+        self.assertEqual(hosts[1]["address"], "10.0.0.5:48010")
+
+    def test_probe_uses_the_port(self):
+        seen = []
+
+        class Conn:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+        def connect(addr, timeout):
+            seen.append(addr)
+            return Conn()
+
+        with mock.patch.object(remote.socket, "create_connection", connect):
+            self.assertTrue(remote._answers("[fd7a::1]:48010"))
+            self.assertTrue(remote._answers("192.168.0.10"))
+        self.assertEqual(seen, [("fd7a::1", 48010), ("192.168.0.10", 47989)])
+
+
 if __name__ == "__main__":
     unittest.main()

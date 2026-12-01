@@ -36,7 +36,7 @@ Item {
                         border.width: area.containsMouse ? Theme.px(3) : 1
                         Text {
                             anchors.centerIn: parent
-                            text: hint.modelData.btn === "MENU" ? "≡" : (hint.modelData.btn === "LB/RB" ? "⇆" : hint.modelData.btn)
+                            text: ({"MENU": "≡", "LB/RB": "⇆", "SELECT": "⧉"})[hint.modelData.btn] || hint.modelData.btn
                             color: "#0b1020"
                             font { family: Theme.font; pixelSize: Theme.px(20); weight: Font.Black }
                         }
@@ -58,7 +58,7 @@ Item {
                     onClicked: (m) => {
                         const first = m.x < width / 2
                         const keys = {"A": Qt.Key_Return, "B": Qt.Key_Escape, "X": Qt.Key_F3, "Y": Qt.Key_F2,
-                                      "MENU": Qt.Key_Menu, "LB/RB": first ? Qt.Key_PageUp : Qt.Key_PageDown,
+                                      "MENU": Qt.Key_Menu, "SELECT": Qt.Key_F1, "LB/RB": first ? Qt.Key_PageUp : Qt.Key_PageDown,
                                       "◀▶": first ? Qt.Key_Left : Qt.Key_Right, "▲▼": first ? Qt.Key_Up : Qt.Key_Down}
                         const k = keys[hint.modelData.btn]
                         if (k !== undefined && typeof controllerKeys !== "undefined") controllerKeys.press(k)

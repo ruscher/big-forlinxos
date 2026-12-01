@@ -92,4 +92,4 @@ RK3576 decodifica HEVC 4K (136 fps medidos no MPP de fábrica).
 | Latência ponta a ponta | medida com câmera de 240 fps (tela do PC × TV) |
 | 4K60 | experimental, documentar o resultado real |
 | Controles | Xbox (xpad), DualSense (hid-playstation), 8BitDo e genéricos repassados ao host |
-| Sair do stream | SELECT+START (ou HOME) por 1 s, pelo launcher |
+| Sair do stream | START por 3 s, ou SELECT+START (ou HOME) por 1 s, pelo launcher |

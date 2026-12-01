@@ -33,4 +33,6 @@ wget
 avahi
 nss-mdns
 uboot-tools
+# boot splash (theme in rootfs/overlay/usr/share/plymouth/themes/bigforlinx)
+plymouth
 dtc

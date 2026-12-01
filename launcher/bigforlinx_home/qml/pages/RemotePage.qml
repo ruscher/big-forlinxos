@@ -119,6 +119,8 @@ FocusScope {
             }
             r.push({icon: "refresh", title: home.appAvailable("remoteplay") ? qsTr("Pair a computer with Big Remote Play") : qsTr("Pair a computer with Moonlight"),
                     subtitle: qsTr("Find PCs on your network, enter the PIN on the PC"), act: "pair"})
+            r.push({icon: "ethernet", title: qsTr("Add a computer by address"),
+                    subtitle: qsTr("IPv4, IPv6 or name, and the port: for PCs the search does not find"), act: "add-host"})
             r.push({icon: "play", title: qsTr("Open Moonlight"), subtitle: qsTr("Full Moonlight interface: apps, settings, statistics"), act: "moonlight"})
             break
         case "net":
@@ -180,6 +182,7 @@ FocusScope {
         case "stream": home.streamApp(r.host, r.app); break
         case "pair": home.openApp(home.appAvailable("remoteplay") ? "remoteplay" : "moonlight"); break
         case "moonlight": home.openApp("moonlight"); break
+        case "add-host": win.open("RemoteEntryPage", {mode: "host"}); break
         case "ts-connect": remoteplay.tailscaleConnect(); break
         case "ts-pause": remoteplay.tailscalePause(); break
         case "ts-off": remoteplay.tailscaleService(false); break
@@ -320,7 +323,7 @@ FocusScope {
                     font { family: Theme.font; pixelSize: Theme.fontSmall }
                     text: {
                         switch (page.sid) {
-                        case "pc": return qsTr("Paired computers and the games they share (as Moonlight last saw them) are listed on the left. The video is decoded by the RK3576 video engine (HEVC/H.264), not by the CPU. Hold SELECT + START (or HOME) for 1 s to leave the stream.")
+                        case "pc": return qsTr("Paired computers and the games they share (as Moonlight last saw them) are listed on the left. The video is decoded by the RK3576 video engine (HEVC/H.264), not by the CPU. Hold START for 3 s (or SELECT + START, or HOME, for 1 s) to leave the stream.")
                         case "net":
                             if (remoteplay.tailscale.authUrl)
                                 return qsTr("Open the camera, scan the code and sign in to Tailscale on the official page. This console notices by itself when you finish. Nothing is typed here.")

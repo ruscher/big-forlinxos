@@ -1,0 +1,133 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Big ForlinxOS boot splash: the logo fading in, a spinning arc and a
+# progress bar that only moves forward. Images: tools/make-plymouth-theme.py
+# (drawn for 1080p, scaled here to the screen).
+
+Window.SetBackgroundTopColor(0.016, 0.027, 0.055);     # the launcher's night blue
+Window.SetBackgroundBottomColor(0.0, 0.0, 0.0);
+
+W = Window.GetWidth();
+H = Window.GetHeight();
+scale = Math.Min(W / 1920, H / 1080);
+if (scale <= 0) scale = 1;
+
+fun scaled(name) {
+    img = Image(name);
+    return img.Scale(Math.Int(img.GetWidth() * global.scale + 0.5),
+                     Math.Int(img.GetHeight() * global.scale + 0.5));
+}
+
+mode = Plymouth.GetMode();
+booting = (mode == "boot" || mode == "resume");
+
+# -- logo ---------------------------------------------------------------------
+logo.image = scaled("logo.png");
+logo.sprite = Sprite(logo.image);
+logo.x = Math.Int(W / 2 - logo.image.GetWidth() / 2);
+logo.y = Math.Int(H * 0.42 - logo.image.GetHeight() / 2);
+logo.sprite.SetPosition(logo.x, logo.y, 10);
+logo.sprite.SetOpacity(0);
+logo.opacity = 0;
+
+# -- progress bar (boot only) -------------------------------------------------
+bar.track = scaled("bar-track.png");
+bar.fill = scaled("bar-fill.png");
+bar.w = bar.track.GetWidth();
+bar.h = bar.track.GetHeight();
+bar.x = Math.Int(W / 2 - bar.w / 2);
+bar.y = Math.Int(logo.y + logo.image.GetHeight() + 28 * scale);
+bar.track_sprite = Sprite(bar.track);
+bar.track_sprite.SetPosition(bar.x, bar.y, 10);
+bar.fill_sprite = Sprite();
+bar.fill_sprite.SetPosition(bar.x, bar.y, 11);
+bar.shown = 0;          # what is drawn: eases towards bar.target
+bar.target = 0;
+bar.drawn_w = -1;
+if (!booting) {
+    bar.track_sprite.SetOpacity(0);
+    bar.fill_sprite.SetOpacity(0);
+}
+
+# -- spinner and status line --------------------------------------------------
+spin.count = 30;
+for (i = 0; i < spin.count; i++) {
+    if (i < 10) name = "spinner-0" + i + ".png";
+    else name = "spinner-" + i + ".png";
+    spin.frames[i] = scaled(name);
+}
+spin.size = spin.frames[0].GetWidth();
+spin.sprite = Sprite(spin.frames[0]);
+spin.tick = 0;
+
+if (mode == "shutdown") status_text = "Desligando…";
+else if (mode == "reboot") status_text = "Reiniciando…";
+else if (mode == "updates" || mode == "system-upgrade") status_text = "Atualizando o sistema…";
+else status_text = "Iniciando o Big ForlinxOS";
+
+font = "Sans " + Math.Int(Math.Max(11, 17 * scale));
+status.image = Image.Text(status_text, 0.80, 0.84, 0.90, 1, font);
+status.sprite = Sprite(status.image);
+
+fun place_status() {
+    gap = Math.Int(14 * global.scale);
+    total = global.spin.size + gap + global.status.image.GetWidth();
+    left = Math.Int(global.W / 2 - total / 2);
+    if (global.booting) top = global.bar.y + global.bar.h + Math.Int(30 * global.scale);
+    else top = global.logo.y + global.logo.image.GetHeight() + Math.Int(28 * global.scale);
+    global.spin.sprite.SetPosition(left, top, 10);
+    global.status.sprite.SetPosition(left + global.spin.size + gap,
+        Math.Int(top + global.spin.size / 2 - global.status.image.GetHeight() / 2), 10);
+}
+place_status();
+
+# -- messages from the system (e.g. "plymouth message --text=...") ------------
+message.sprite = Sprite();
+message.sprite.SetPosition(0, Math.Int(H * 0.90), 10);
+fun show_message(text) {
+    img = Image.Text(text, 0.6, 0.65, 0.72, 1, global.font);
+    global.message.sprite.SetImage(img);
+    global.message.sprite.SetX(Math.Int(global.W / 2 - img.GetWidth() / 2));
+}
+Plymouth.SetMessageFunction(show_message);
+
+# -- animation ------------------------------------------------------------------
+fun draw_bar() {
+    w = Math.Int(global.bar.w * global.bar.shown + 0.5);
+    if (w < global.bar.h) w = 0;              # below its own height: nothing yet
+    if (w != global.bar.drawn_w) {
+        if (w > 0) global.bar.fill_sprite.SetImage(global.bar.fill.Scale(w, global.bar.h));
+        global.bar.fill_sprite.SetOpacity(w > 0 && global.booting);
+        global.bar.drawn_w = w;
+    }
+}
+
+fun refresh() {
+    if (global.logo.opacity < 1) {
+        global.logo.opacity = Math.Min(1, global.logo.opacity + 0.06);
+        global.logo.sprite.SetOpacity(global.logo.opacity);
+    }
+    global.spin.tick++;
+    frame = Math.Int(global.spin.tick / 2) % global.spin.count;   # ~25 frames/s
+    global.spin.sprite.SetImage(global.spin.frames[frame]);
+    if (global.bar.shown < global.bar.target) {
+        global.bar.shown += Math.Max(0.004, (global.bar.target - global.bar.shown) * 0.12);
+        if (global.bar.shown > global.bar.target) global.bar.shown = global.bar.target;
+        draw_bar();
+    }
+}
+Plymouth.SetRefreshFunction(refresh);
+
+fun boot_progress(duration, progress) {
+    # systemd's estimate from previous boots; never backwards
+    if (progress > global.bar.target) global.bar.target = Math.Min(progress, 1);
+}
+Plymouth.SetBootProgressFunction(boot_progress);
+
+fun quit() {
+    # the last frame stays on screen (--retain-splash) while the launcher starts
+    global.bar.target = 1;
+    global.bar.shown = 1;
+    draw_bar();
+    global.logo.sprite.SetOpacity(1);
+}
+Plymouth.SetQuitFunction(quit);

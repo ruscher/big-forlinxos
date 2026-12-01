@@ -12,6 +12,8 @@
 | [19-SECURITY](19-SECURITY.md) | linha de base de segurança |
 | [25-COMPATIBILITY-MATRIX](25-COMPATIBILITY-MATRIX.md) | emuladores disponíveis, expectativas e o que já foi medido |
 | [26-JOGOS-BIBLIOTECA](26-JOGOS-BIBLIOTECA.md) | biblioteca de jogos e importação de SD/USB |
+| [27-LOJA-NAVEGADOR-CONTROLE](27-LOJA-NAVEGADOR-CONTROLE.md) | Loja de jogos, Navegador, controle como mouse/teclado, controles virtuais, ponteiro |
+| [28-BOOT-E-DESEMPENHO](28-BOOT-E-DESEMPENHO.md) | Tela de boot (Plymouth), PS1/PSP fluidos, medições |
 | [30-PROGRESS](30-PROGRESS.md) | o que foi feito, testado, bloqueado e próximos passos |
 | [PLANEJAMENTO-ESTRATEGICO](PLANEJAMENTO-ESTRATEGICO.md) | **índice central**: auditoria de 30/11, notas de maturidade, prioridades e roadmap |
 | [historico/](historico/) | planejamentos anteriores (29/11: primeira auditoria do Big ForlinxOS; 28/11: sistema de fábrica) |

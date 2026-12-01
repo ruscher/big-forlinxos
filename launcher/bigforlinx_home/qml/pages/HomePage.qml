@@ -17,6 +17,8 @@ FocusScope {
     readonly property var modes: [
         {id: "games", icon: "home-games", title: qsTr("Games"), tint: "#22d3ee", tint2: "#2563eb"},
         {id: "remote", icon: "home-remote", title: qsTr("Remote Play"), tint: "#a78bfa", tint2: "#7c3aed"},
+        {id: "store", icon: "home-store", title: qsTr("Store"), tint: "#fb923c", tint2: "#c2410c"},
+        {id: "browser", icon: "home-browser", title: qsTr("Browser"), tint: "#38bdf8", tint2: "#0369a1"},
         {id: "media", icon: "home-media", title: qsTr("Media"), tint: "#fb7185", tint2: "#be123c"},
         {id: "desktop", icon: "home-desktop", title: qsTr("Desktop"), tint: "#34d399", tint2: "#047857"},
         {id: "system", icon: "home-system", title: qsTr("System"), tint: "#fbbf24", tint2: "#c2410c"},
@@ -28,8 +30,10 @@ FocusScope {
                            : (home.gameCount === 1 ? qsTr("1 game in your library") : qsTr("%1 games in your library").arg(home.gameCount))
         case "remote": return home.hosts.length === 0 ? qsTr("Play your PC games on this screen")
                            : (home.hosts.length === 1 ? qsTr("1 computer paired") : qsTr("%1 computers paired").arg(home.hosts.length))
+        case "store": return qsTr("Games for Linux, downloaded to your USB drive or disk")
+        case "browser": return qsTr("Firefox with the controller as mouse and keyboard")
         case "media": return qsTr("Videos and music with hardware decoding")
-        case "desktop": return qsTr("Full Linux desktop")
+        case "desktop": return qsTr("Full Linux desktop · the controller is the mouse")
         case "system": return qsTr("Live hardware status")
         case "settings": return qsTr("Appearance, streaming, sessions")
         }
@@ -40,11 +44,37 @@ FocusScope {
         switch (id) {
         case "games": win.open("GamesPage"); break
         case "remote": win.open("RemotePage"); break
+        case "store": win.open("StorePage"); break
+        case "browser": openBrowser(); break
         case "media": win.open("MediaPage"); break
         case "desktop": home.switchSession("desktop"); break
         case "system": win.open("SystemPage"); break
         case "settings": win.open("SettingsPage"); break
         }
+    }
+
+    // Browser: where downloads go (a storage device, never the internal
+    // memory) and how the controller works, before Firefox takes the screen
+    function openBrowser() {
+        if (!home.browserAvailable) { home.openBrowser(""); return }
+        const devs = store.devices()
+        const help = qsTr("Left stick: pointer · A: click · right stick: scroll · B: back · X: keyboard · SELECT: address bar · LB/RB: tabs. Hold START for 3 s to close the browser.")
+        if (devs.length === 0) {
+            win.ask({title: qsTr("Browser"), icon: "browser", text: help,
+                     warning: qsTr("No storage device: downloads are blocked. Connect a USB drive, HDD, SSD or SD card to download files."),
+                     actions: [{id: "open", label: qsTr("Open without downloads")}, {id: "", label: qsTr("Cancel")}]},
+                    (id) => { if (id) home.openBrowser("") })
+            return
+        }
+        const last = settings.get("browserDevice") || ""
+        devs.sort((a, b) => (b.path === last) - (a.path === last))
+        const acts = devs.map(d => ({id: d.path, label: qsTr("Downloads to %1").arg(d.name), detail: qsTr("%1 free").arg(d.freeText)}))
+        acts.push({id: "", label: qsTr("Cancel")})
+        win.ask({title: qsTr("Browser"), icon: "browser", text: help, actions: acts}, (id) => {
+            if (!id) return
+            settings.set("browserDevice", id)
+            home.openBrowser(id)
+        })
     }
 
     Flickable {
@@ -86,9 +116,10 @@ FocusScope {
                 id: modeRow
                 spacing: Theme.gap
                 Layout.preferredHeight: Theme.px(400)
-                readonly property real ratio: 2.9
-                readonly property real narrowW: Math.floor((content.width - 5 * Theme.gap) / (5 + ratio))
-                readonly property real wideW: content.width - 5 * Theme.gap - 5 * narrowW
+                readonly property real ratio: 2.6
+                readonly property int others: page.modes.length - 1
+                readonly property real narrowW: Math.floor((content.width - others * Theme.gap) / (others + ratio))
+                readonly property real wideW: content.width - others * Theme.gap - others * narrowW
                 Repeater {
                     id: tiles
                     model: page.modes

@@ -22,3 +22,8 @@ polkit-gnome
 xdg-user-dirs
 xdg-utils
 firefox
+# The controller as mouse and keyboard (bigforlinx-padmouse): xdotool types
+# any character; unclutter hides the idle pointer; notify-send for its notices
+xdotool
+unclutter
+libnotify

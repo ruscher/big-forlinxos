@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import secrets
 import shutil
 import subprocess
 import sys
@@ -14,11 +15,11 @@ from PySide6.QtCore import (
     QCoreApplication,
     QEvent,
     QFileSystemWatcher,
-    QLocale,
     QObject,
+    QProcess,
+    QProcessEnvironment,
     Qt,
     QTimer,
-    QTranslator,
     QUrl,
     Signal,
     Slot,
@@ -28,6 +29,7 @@ from PySide6.QtQml import QQmlApplicationEngine
 
 from . import (
     __version__,
+    browser,
     covers,
     emuconfig,
     library,
@@ -35,6 +37,8 @@ from . import (
     reasons,
     remote,
     repair,
+    splash,
+    store,
     systems,
 )
 from .controllers import ControllerSetup
@@ -84,13 +88,15 @@ class Home(QObject):
     gameRunningChanged = Signal()
     volumeChanged = Signal()
     repairNeeded = Signal("QVariantMap")   # a game did not start: why, and what can be done
+    gameEnded = Signal(str)                # a game closed: the launcher shows it in Games
 
     def __init__(self, engine: QQmlApplicationEngine, settings: Settings, runner: Runner,
                  pad: GamepadInput, parent=None):
         super().__init__(parent)
         self.engine, self.settings, self.runner, self.pad = engine, settings, runner, pad
         library.ensure_layout()
-        self.lib = library.Library()
+        self.lib = library.Library(native=store.native_games)
+        self.store: store.Store | None = None          # set by main(): Games > Linux uninstalls
         self._hosts: list[dict] = []
         self._game_started = 0.0
         self._game_emulator = ""               # the emulator the running game was started with
@@ -117,6 +123,7 @@ class Home(QObject):
         # /run/media/<user>: a card being mounted brings its linked games back
         media = Path("/run/media") / Path.home().name
         dirs = [str(library.GAMES_DIR), str(media)] + [str(library.GAMES_DIR / p.folders[0]) for p in systems.PLATFORMS]
+        dirs += [str(d) for d in store.application_dirs()]     # Games > Linux: a game installed or removed
         self._watcher.addPaths([d for d in dirs if Path(d).is_dir()])
         self._watcher.directoryChanged.connect(lambda _: self._rescan_later.start())
         if os.environ.get("BIGFORLINX_REPAIR_PREVIEW") == "1":     # UI tests / screenshots
@@ -151,16 +158,40 @@ class Home(QObject):
     def _on_cover_ready(self, _path: str) -> None:
         self._covers_later.start()
 
+    rescanRequested = Signal()                 # Settings > Rescan: the storage devices too (main())
+
+    @Slot()
+    def rescanAll(self) -> None:
+        """Settings > Rescan game library: the library, and the connected
+        storage devices for games put there since they were plugged in."""
+        self._count_before = len(self.lib.visible())
+        self.rescan()
+        self.toast.emit("info", QCoreApplication.translate("Home", "Looking for new games…"))
+        self.rescanRequested.emit()
+
+    def devices_rescanned(self, searched: int) -> None:
+        self.rescan()
+        new = len(self.lib.visible()) - getattr(self, "_count_before", 0)
+        if new > 0:
+            self.toast.emit("ok", (QCoreApplication.translate("Home", "1 new game") if new == 1 else
+                                   QCoreApplication.translate("Home", "%1 new games").replace("%1", str(new))))
+        else:
+            self.toast.emit("info", QCoreApplication.translate("Home", "No new games found"))
+
     @Slot()
     def rescan(self) -> None:
         n = self.lib.scan()
         print(f"[library] {n} games in {library.GAMES_DIR}", flush=True)
         self.libraryChanged.emit()
+        if self.store is not None:
+            self.store.refresh_desktops()
         for g in self.lib.visible():
-            if not library.cover_art(Path(g.path), g.platform):
+            if g.platform != library.NATIVE and not library.cover_art(Path(g.path), g.platform):
                 self.covers.want(g.path, g.platform, Path(g.path).stem, g.title)
 
     def _game_dict(self, g: library.Game, emu_cache: dict | None = None) -> dict:
+        if g.platform == library.NATIVE:
+            return self._native_dict(g)
         plat = systems.BY_ID.get(g.platform)
         cache = emu_cache if emu_cache is not None else {}
         if g.platform not in cache:            # one lookup per platform, not per game
@@ -178,10 +209,23 @@ class Home(QObject):
                 "problem": g.problem, "problemText": reasons.repair_text(g.problem) if g.problem else "",
                 "untested": not g.worked}
 
+    def _native_dict(self, g: library.Game) -> dict:
+        """A Games > Linux entry: its icon instead of a cover, no emulator."""
+        entry = store.parse_desktop(Path(g.path)) or {}
+        return {"path": g.path, "title": g.title, "platform": library.NATIVE, "platformName": "Linux",
+                "maker": "Linux", "color": NATIVE_COLOR, "favorite": g.favorite,
+                "playSeconds": int(g.play_seconds), "lastPlayed": g.last_played, "playCount": g.play_count,
+                "size": 0, "emulator": "", "art": "", "icon": _file_url(store.icon_file(entry.get("icon", ""))),
+                "problem": "", "problemText": "", "untested": False,
+                "removable": bool(self.store and self.store.removable(g.path))}
+
     @Property("QVariantList", notify=libraryChanged)
     def platforms(self):
         counts = {k: len(v) for k, v in self.lib.by_platform().items()}
-        out = []
+        # Games > Linux first: the games installed from the Store (or by hand)
+        out = [{"id": library.NATIVE, "name": "Linux", "maker": "Linux", "color": NATIVE_COLOR, "folder": "",
+                "count": counts.get(library.NATIVE, 0), "emulators": ["Linux"], "ready": True,
+                "packages": [], "expectation": "native"}]
         for p in systems.PLATFORMS:
             emus = p.available_emulators()
             out.append({"id": p.id, "name": p.name, "maker": p.maker, "color": p.color,
@@ -232,6 +276,9 @@ class Home(QObject):
         g = self.lib.games.get(path)
         if not g:
             return
+        if g.platform == library.NATIVE:
+            self._launch_native(g)
+            return
         plat = systems.BY_ID[g.platform]
         if not os.path.exists(path):
             # a game on a device that is not connected (the link points nowhere)
@@ -254,8 +301,10 @@ class Home(QObject):
         if emus[0].core and "--appendconfig" in argv:
             # player 1 = the controller that started the game (RetroArch gives
             # it to whichever was connected first otherwise: a phone streaming
-            # the console was player 2 behind a pad plugged into the board)
-            extra = emuconfig.retroarch_player1(self.pad.last_name if self.pad else "")
+            # the console was player 2 behind a pad plugged into the board;
+            # and Sunshine keeps a gone client's pad, same name as the live one)
+            extra = emuconfig.retroarch_player1(self.pad.last_name if self.pad else "",
+                                                self.pad.last_path if self.pad else "")
             if extra:
                 i = argv.index("--appendconfig") + 1
                 argv[i] = argv[i] + "|" + str(extra)
@@ -267,6 +316,27 @@ class Home(QObject):
             env["MANGOHUD"] = "1"
         self._game_started = time.time()
         self._game_emulator = emus[0].id
+        self.runner.run(argv, g.title, context=g.path, env=env)
+
+    @Slot(str, result=str)
+    def storeDesktop(self, pkg: str) -> str:
+        """The Games > Linux entry of a package the Store installed ("" if none)."""
+        if self.store is None:
+            return ""
+        return next((d for d in self.store.desktop_of(pkg) if d in self.lib.games), "")
+
+    def _launch_native(self, g: library.Game) -> None:
+        entry = store.parse_desktop(Path(g.path))
+        argv = store.launch_argv(entry["exec"]) if entry else []
+        if not argv or shutil.which(argv[0]) is None:
+            self.toast.emit("warn", QCoreApplication.translate("Home", "%1 is not installed any more").replace("%1", g.title))
+            return
+        env = _game_env()
+        if self.settings.get("mangohud") and shutil.which("mangohud"):
+            argv = ["mangohud", *argv]
+            env["MANGOHUD"] = "1"
+        self._game_started = time.time()
+        self._game_emulator = ""
         self.runner.run(argv, g.title, context=g.path, env=env)
 
     # -- remote play ----------------------------------------------------------
@@ -282,6 +352,25 @@ class Home(QObject):
     @Property("QVariantList", constant=True)
     def streamProfiles(self):
         return [{"id": k, **v} for k, v in STREAM_PROFILES.items()]
+
+    @Slot(str, str, result=str)
+    def addHost(self, address: str, port: str) -> str:
+        """Pair a computer typed by hand (IPv4, IPv6 or name, and its port):
+        Moonlight shows the PIN to type on the PC (Sunshine's web page > PIN).
+        Returns why the address was refused, "" when pairing started."""
+        target, err = remote.parse_host(address, port)
+        if err == "address":
+            return QCoreApplication.translate("Home", "Type an IPv4 or IPv6 address, or the computer's name")
+        if err == "port":
+            return QCoreApplication.translate("Home", "The port is a number from 1 to 65535 (Sunshine uses 47989)")
+        exe = next((x for x in ("moonlight-bf", "moonlight") if shutil.which(x)), None)
+        if exe is None:
+            return QCoreApplication.translate("Home", "Moonlight is not installed (package bigforlinx-moonlight)")
+        pin = f"{secrets.randbelow(10000):04d}"
+        if not self.runner.run([exe, "pair", target, "--pin", pin], target, env=_game_env()):
+            return QCoreApplication.translate("Home", "Another application is already running")
+        print(f"[remote] pairing {target}", flush=True)
+        return ""
 
     @Slot(str)
     def streamHost(self, address: str) -> None:
@@ -301,6 +390,60 @@ class Home(QObject):
                 "--bitrate", str(prof["kbps"]), "--display-mode", "fullscreen",
                 "--video-decoder", "hardware", "--video-codec", "HEVC", "--frame-pacing"]
         self.runner.run(argv, address, env=_game_env())
+
+    # -- browser -----------------------------------------------------------------
+    @Property(bool, constant=True)
+    def browserAvailable(self) -> bool:
+        return browser.executable() is not None
+
+    @Slot(str)
+    def openBrowser(self, volume: str) -> None:
+        """Firefox with the controller as mouse and keyboard; downloads to
+        <volume>/Downloads ("" = no storage device: downloads are refused)."""
+        exe = browser.executable()
+        if exe is None:
+            self.toast.emit("warn", QCoreApplication.translate("Home", "Not installed. Package: %1").replace("%1", "firefox"))
+            return
+        screen = QGuiApplication.primaryScreen()
+        height = screen.size().height() * screen.devicePixelRatio() if screen else 1080
+        try:
+            target = browser.prepare(volume or None, int(height))
+        except OSError as e:
+            self.toast.emit("error", QCoreApplication.translate("Home", "Cannot write to the device: %1").replace("%1", str(e)))
+            return
+        print(f"[browser] downloads: {target}", flush=True)
+        self._start_companion("browser")
+        env = _game_env()
+        env.update({"MOZ_ENABLE_WAYLAND": "1", "GDK_BACKEND": "wayland,x11"})
+        if not self.runner.run(browser.command(exe), "browser", env=env):
+            self._stop_companion()
+
+    # the controller as mouse and keyboard while an application needs one
+    _companion: QProcess | None = None
+
+    def _start_companion(self, profile: str) -> None:
+        self._stop_companion()
+        proc = QProcess(self)
+        proc.setProgram(sys.executable)
+        code = ("import sys; sys.path.insert(0, sys.argv[1]); "
+                "from bigforlinx_home.padmouse import main; sys.exit(main(sys.argv[2:]))")
+        proc.setArguments(["-I", "-c", code, str(HERE.parent), "--profile", profile])
+        proc.setProcessChannelMode(QProcess.ProcessChannelMode.ForwardedChannels)
+        penv = QProcessEnvironment.systemEnvironment()
+        for k, v in _game_env().items():
+            penv.insert(k, v)
+        proc.setProcessEnvironment(penv)
+        proc.start()
+        self._companion = proc
+
+    def _stop_companion(self) -> None:
+        proc, self._companion = self._companion, None
+        if proc is not None:
+            proc.terminate()
+            if not proc.waitForFinished(1500):
+                proc.kill()
+                proc.waitForFinished(500)
+            proc.deleteLater()
 
     # -- media -----------------------------------------------------------------
     @Slot(str, result="QVariantList")
@@ -408,9 +551,12 @@ class Home(QObject):
         self.gameRunningChanged.emit()
 
     def _on_app_finished(self, label: str, code: int, secs: float) -> None:
+        self._stop_companion()
         ctx = self.runner.context
         if ctx and ctx in self.lib.games and self._game_started:
             self._game_started = 0.0
+            # straight back to Games, on this game: never the emulator's own menu
+            self.gameEnded.emit(ctx)
             if self._diagnose(ctx, code, secs):
                 return                         # the repair prompt tells what happened
             self.lib.record_session(ctx, time.time() - secs)
@@ -426,6 +572,11 @@ class Home(QObject):
     def _diagnose(self, path: str, code: int, secs: float) -> bool:
         """True when the game did not start (the repair prompt was asked)."""
         g = self.lib.games[path]
+        if g.platform == library.NATIVE:            # no emulator to diagnose
+            if code not in (0, 15, -15) and secs < 5 and not self.runner.user_quit:
+                self.toast.emit("error", QCoreApplication.translate("Home", "%1 closed unexpectedly (code %2)")
+                                .replace("%1", g.title).replace("%2", str(code)))
+            return False
         plat = systems.BY_ID[g.platform]
         d = repair.diagnose(path, g.platform, code, secs, self.runner.user_quit, self.runner.log_tail(),
                             len(plat.available_emulators()))
@@ -445,7 +596,7 @@ class Home(QObject):
     @Slot(str, str)
     def repairAction(self, path: str, action: str) -> None:
         g = self.lib.games.get(path)
-        if g is None:
+        if g is None or g.platform == library.NATIVE:      # Linux games: uninstalled by the Store
             return
         plat = systems.BY_ID[g.platform]
         if action == "retry":
@@ -480,6 +631,12 @@ class Home(QObject):
             else:
                 self.toast.emit("error", err)
 
+    @Slot(str, bool)
+    def removeGame(self, path: str, permanent: bool) -> None:
+        """Games > SELECT > move to the trash / delete permanently."""
+        if path in self.lib.games:
+            self.repairAction(path, "delete" if permanent else "trash")
+
     @Slot(str)
     def unhideGame(self, path: str) -> None:
         self.lib.set_hidden(path, False)
@@ -504,6 +661,13 @@ def _emulator_stamp(emu: systems.Emulator | None) -> float:
     except OSError:
         pass
     return 0.0
+
+
+NATIVE_COLOR = "#f59e0b"
+
+
+def _file_url(path: str) -> str:
+    return QUrl.fromLocalFile(path).toString() if path else ""
 
 
 def remove_game(path: Path, g: library.Game, permanent: bool = False) -> tuple[bool, str]:
@@ -611,9 +775,14 @@ def read_volume() -> int:
         return -1
 
 
+HIDDEN_CURSORS = "bigforlinx-hidden"     # cage's theme (bigforlinx-session): no pointer in the middle of the TV
+
+
 def _game_env() -> dict[str, str]:
     """Environment for games: Wayland first, SDL on Wayland, no compositor vsync doubling."""
     env = {"SDL_VIDEODRIVER": "wayland,x11", "QT_QPA_PLATFORM": "wayland;xcb"}
+    if os.environ.get("XCURSOR_THEME") == HIDDEN_CURSORS:
+        env["XCURSOR_THEME"] = "default"     # the system's theme (Adwaita): the browser needs a pointer
     if shutil.which("gamemoderun"):
         env["LD_PRELOAD"] = ":".join(filter(None, [os.environ.get("LD_PRELOAD", ""), "libgamemodeauto.so.0"]))
     return env
@@ -695,16 +864,9 @@ class FrameStats:
 
 
 def main() -> int:
-    os.environ.setdefault("QT_QUICK_CONTROLS_STYLE", "Basic")
-    QGuiApplication.setApplicationName("Big ForlinxOS Home")
-    QGuiApplication.setOrganizationName("bigforlinx")
-    QGuiApplication.setDesktopFileName("bigforlinx-home")
-    app = QGuiApplication(sys.argv)
-
-    translator = QTranslator()
-    lang = Settings().get("language") or QLocale.system().name()
-    if translator.load(f"bigforlinx_home_{lang}", str(HERE / "i18n")):
-        app.installTranslator(translator)
+    app = splash.application()             # identity and translation; maybe made by splash.early()
+    # the boot splash goes on while the rest loads (never in screenshots/windowed)
+    boot_splash = splash.current or (splash.BootSplash() if splash.wanted() else None)
 
     engine = QQmlApplicationEngine()
     settings = Settings()
@@ -730,6 +892,8 @@ def main() -> int:
     date_time = DateTimeSettings()
     date_time.message.connect(home.toast)
     ctx.setContextProperty("datetime", date_time)
+    home.rescanRequested.connect(media.rescanDevices)
+    media.devicesRescanned.connect(home.devices_rescanned)
     storage = StorageCenter(media, home)
     storage.message.connect(home.toast)
     ctx.setContextProperty("storage", storage)
@@ -746,12 +910,19 @@ def main() -> int:
     if settings.get("sharing") and share.available and not os.environ.get("BIGFORLINX_SCREENSHOT"):
         # it was on before the board restarted (or the session crashed)
         QTimer.singleShot(3000, lambda: share.setSharing(True))
+    # the Store: games for Linux, downloaded to a storage device
+    game_store = store.Store()
+    game_store.message.connect(home.toast)
+    game_store.installedGame.connect(home.rescan)
+    home.store = game_store
+    game_store.refresh_desktops()
+    ctx.setContextProperty("store", game_store)
     # Settings > Network and Wi-Fi (NetworkManager)
     net = NetworkSettings()
     net.notice.connect(home.toast)
     ctx.setContextProperty("network", net)
     # Settings > Controllers; the mappings are applied by bigforlinx-padmap
-    controllers = ControllerSetup(pad)
+    controllers = ControllerSetup(pad, share=share)
     controllers.notice.connect(home.toast)
     ctx.setContextProperty("controllers", controllers)
     if not os.environ.get("BIGFORLINX_SCREENSHOT"):
@@ -761,12 +932,15 @@ def main() -> int:
     ctx.setContextProperty("welcomeAllowed", not os.environ.get("BIGFORLINX_SCREENSHOT")
                            or os.environ.get("BIGFORLINX_WELCOME") == "1")
     engine.load(QUrl.fromLocalFile(str(HERE / "qml" / "Main.qml")))
+    if boot_splash:
+        boot_splash.close_after_first_frame(engine.rootObjects()[0] if engine.rootObjects() else None)
     if not engine.rootObjects():
         return 1
     if os.environ.get("BIGFORLINX_FPS") == "1":
         stats = FrameStats(engine.rootObjects()[0])  # noqa: F841 (kept alive until exit)
     _setup_screenshot(engine, fwd)
     code = app.exec()
+    home._stop_companion()                      # the controller is a controller again
     share.stop()                                # the server itself outlives the session
     controllers.shutdown()                      # never leave a controller paused
     pad.shutdown()

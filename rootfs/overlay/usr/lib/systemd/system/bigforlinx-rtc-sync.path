@@ -3,9 +3,13 @@ Description=Big ForlinxOS - keep the hardware clock as soon as NTP synchronises
 # systemd-timesyncd creates this file at its first synchronisation: write the
 # RTC right then (the timer only checks 3 min after boot, then hourly, so a
 # slow network meant waiting an hour).
+# PathChanged, not PathExists: PathExists starts the (oneshot) service again
+# every time it finishes while the file exists - 5 runs in a second, then
+# systemd's start limit failed both units at every boot. A file that already
+# exists when this starts is left to the timer.
 
 [Path]
-PathExists=/run/systemd/timesync/synchronized
+PathChanged=/run/systemd/timesync/synchronized
 Unit=bigforlinx-rtc-sync.service
 
 [Install]

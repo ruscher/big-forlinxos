@@ -15,8 +15,8 @@ FocusScope {
     id: page
     property string pageTitle: qsTr("Games")
     property var hints: row === "games" && currentGames.length > 0
-        ? [{btn: "A", text: qsTr("Play")}, {btn: "Y", text: qsTr("Favorite")}, {btn: "X", text: qsTr("Search")},
-           {btn: "LB/RB", text: qsTr("Console")}, {btn: "B", text: qsTr("Back")}]
+        ? [{btn: "A", text: qsTr("Play")}, {btn: "Y", text: qsTr("Favorite")}, {btn: "SELECT", text: qsTr("Options")},
+           {btn: "X", text: qsTr("Search")}, {btn: "LB/RB", text: qsTr("Console")}, {btn: "B", text: qsTr("Back")}]
         : [{btn: "A", text: qsTr("Open")}, {btn: "X", text: qsTr("Search")},
            {btn: "LB/RB", text: qsTr("Console")}, {btn: "B", text: qsTr("Back")}]
     focus: true
@@ -35,6 +35,8 @@ FocusScope {
     property string row: "games"                 // "pills" | "games"
     property bool launching: false
 
+    // the game to show when the page opens (the one just closed)
+    property string focusPath: ""
     // selection memory across visits (win.nav lives as long as the launcher)
     Component.onCompleted: {
         const mem = win.nav.games || {}
@@ -42,6 +44,25 @@ FocusScope {
         platIndex = i >= 0 ? i : 0
         restoreGame()
         row = currentGames.length > 0 ? "games" : "pills"
+        if (focusPath) showGame(focusPath)
+    }
+    // select this game (its console, then its card)
+    function showGame(path) {
+        for (let i = 0; i < sortedPlatforms.length; i++) {
+            if (sortedPlatforms[i].count === 0) continue
+            const k = home.games(sortedPlatforms[i].id).findIndex(g => g.path === path)
+            if (k < 0) continue
+            const mem = win.nav.games || {platform: "", index: {}}
+            mem.platform = sortedPlatforms[i].id
+            mem.index = mem.index || {}
+            mem.index[mem.platform] = k
+            win.nav.games = mem
+            platIndex = i
+            row = "games"
+            restoreGame()
+            Qt.callLater(restoreGame)         // after the carousel took the new console's games
+            return
+        }
     }
     function remember() {
         if (!current) return
@@ -73,6 +94,39 @@ FocusScope {
         home.launchGame(game.path)
     }
 
+    // SELECT on a game: favorite, delete (to the trash or for good)
+    function options(toDelete) {
+        const g = game
+        if (!g) return
+        remember()
+        const acts = [{id: "favorite", label: g.favorite ? qsTr("Remove from favorites") : qsTr("Add to favorites")}]
+        if (g.platform === "linux") {
+            if (g.removable) acts.push({id: "uninstall", label: qsTr("Uninstall"), danger: true})
+        } else {
+            acts.push({id: "trash", label: qsTr("Move to the trash"), detail: qsTr("Can be restored in Settings › Storage")})
+            acts.push({id: "delete", label: qsTr("Delete permanently"), danger: true})
+        }
+        acts.push({id: "cancel", label: qsTr("Cancel")})
+        const start = toDelete ? Math.max(0, acts.findIndex(a => a.id === "trash" || a.id === "uninstall")) : 0
+        win.ask({title: g.title, subtitle: g.platformName, icon: "games", actions: acts, choice: start}, (id) => {
+            if (id === "favorite") home.toggleFavorite(g.path)
+            else if (id === "trash") home.removeGame(g.path, false)
+            else if (id === "delete" || id === "uninstall") confirmDelete(g, id)
+        })
+    }
+    function confirmDelete(g, how) {
+        win.ask({title: how === "uninstall" ? qsTr("Uninstall %1?").arg(g.title) : qsTr("Delete this game for good?"),
+                 subtitle: g.title + "  ·  " + g.platformName, icon: "info",
+                 warning: how === "uninstall" ? qsTr("The game is removed from this console. Its saves in your home folder stay.")
+                                              : qsTr("The files are deleted and cannot be recovered. Moving to the trash keeps them until you empty it."),
+                 actions: [{id: "yes", label: how === "uninstall" ? qsTr("Uninstall") : qsTr("Delete permanently"), danger: true},
+                           {id: "cancel", label: qsTr("Cancel")}], choice: 1}, (id) => {
+            if (id !== "yes") return
+            if (how === "uninstall") store.uninstall(g.path)
+            else home.removeGame(g.path, true)
+        })
+    }
+
     Keys.onPressed: (e) => {
         if (launching) { e.accepted = true; return }
         switch (e.key) {
@@ -93,6 +147,7 @@ FocusScope {
             else launch()
             break
         case Qt.Key_F2: if (row === "games" && game) home.toggleFavorite(game.path); break
+        case Qt.Key_F1: case Qt.Key_Delete: if (row === "games" && game) options(e.key === Qt.Key_Delete); break
         case Qt.Key_F3: remember(); win.open("SearchPage"); break
         default: return
         }
@@ -182,7 +237,8 @@ FocusScope {
             Text {   // console · emulator
                 Layout.fillWidth: true
                 text: !page.current ? "" : (page.current.name + "  ·  " +
-                      (page.current.ready ? page.current.emulators[0] : qsTr("Emulator not installed")))
+                      (page.current.id === "linux" ? qsTr("Native games")
+                       : page.current.ready ? page.current.emulators[0] : qsTr("Emulator not installed")))
                 color: Theme.accent
                 font { family: Theme.font; pixelSize: Theme.fontSmall; weight: Font.Bold; letterSpacing: Theme.px(2); capitalization: Font.AllUppercase }
                 elide: Text.ElideRight
@@ -205,6 +261,8 @@ FocusScope {
                 text: {
                     if (!page.current) return ""
                     if (page.game) return page.gameMeta(page.game)
+                    if (page.current.id === "linux")
+                        return qsTr("No Linux games installed yet") + "\n" + qsTr("Get games in the Store (home screen › Store): they show up here.")
                     if (!page.current.ready) return qsTr("Install one of: %1").arg(page.current.packages.join(", "))
                     return qsTr("No games for this console yet") + "\n" +
                         qsTr("Copy your own game files (%1) to %2/%3, then choose Rescan in Settings.")
@@ -283,9 +341,11 @@ FocusScope {
             anchors.verticalCenter: parent ? parent.verticalCenter : undefined
             MouseArea {
                 anchors.fill: parent
-                onClicked: {
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                onClicked: (m) => {
                     page.row = "games"
-                    if (carousel.currentIndex === index) page.launch()
+                    if (m.button === Qt.RightButton) { carousel.currentIndex = index; page.options(false) }
+                    else if (carousel.currentIndex === index) page.launch()
                     else carousel.currentIndex = index
                 }
             }
@@ -320,7 +380,7 @@ FocusScope {
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: page.current && page.current.ready ? page.current.emulators[0] : ""
+                text: page.current && page.current.ready && page.current.id !== "linux" ? page.current.emulators[0] : ""
                 color: Theme.textDim
                 font { family: Theme.font; pixelSize: Theme.fontSmall }
             }

@@ -107,6 +107,11 @@ def accepts(platform: Platform, ext: str) -> bool:
 CORE_OPTION_DEFAULTS: dict[str, tuple[str, dict[str, str]]] = {
     # DS games need the touch screen: right stick moves the stylus, R3 touches
     "melonds_libretro.so": ("melonDS", {"melonds_touch_mode": "Joystick"}),
+    # PlayStation: the ARM64 dynarec and GPU commands on their own thread
+    # (bigforlinx-libretro-pcsx); a real BIOS from ~/Jogos/bios when there is one
+    "pcsx_rearmed_libretro.so": ("PCSX-ReARMed", {"pcsx_rearmed_drc": "enabled",
+                                                  "pcsx_rearmed_gpu_thread_rendering": "auto",
+                                                  "pcsx_rearmed_bios": "auto"}),
 }
 RETROARCH_CONFIG = Path.home() / ".config/retroarch"
 
@@ -205,7 +210,7 @@ PLATFORMS: tuple[Platform, ...] = (
              (_ra("flycast_libretro.so", "Flycast", "libretro-flycast"),), "#ff6f00", device_folder="Dreamcast"),
     Platform("psx", "PlayStation", "Sony", ("psx", "ps1", "playstation"),
              (".chd", ".cue", ".pbp", ".m3u", ".ccd", ".exe"),
-             (_ra("pcsx_rearmed_libretro.so", "PCSX-ReARMed", "libretro-pcsx-rearmed"),
+             (_ra("pcsx_rearmed_libretro.so", "PCSX-ReARMed", "bigforlinx-libretro-pcsx"),
               _ra("duckstation_libretro.so", "DuckStation", "libretro-duckstation"),
               _ra("mednafen_psx_hw_libretro.so", "Beetle PSX HW", "libretro-beetle-psx-hw")), "#003087",
              bios=(("scph5501.bin", "490f666e1afb15b7362b406ed1cea246"),), device_folder="PlayStation"),

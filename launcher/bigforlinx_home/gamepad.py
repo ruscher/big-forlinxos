@@ -6,8 +6,11 @@ standard Linux gamepad codes (BTN_SOUTH, ABS_HAT0X, ...), so no per-model
 mapping is needed for navigation. Events become key presses delivered to the
 focused QML item, so keyboard, remote and controller share one code path.
 
-While a game runs the launcher ignores the pad, except for the exit combo
-(SELECT + START held for 1 s, or the HOME/guide button held for 1 s).
+While a game runs the launcher ignores the pad, except for the exit combo:
+START alone held for 3 s, SELECT + START held for 1 s, or the HOME/guide
+button held for 1 s. START alone is the one every client has: an Xbox
+streaming the board keeps the guide button for itself and opens Moonlight's
+menu on SELECT.
 """
 from __future__ import annotations
 
@@ -25,6 +28,7 @@ except ImportError:  # development hosts without python-evdev
 
 AXIS_THRESHOLD = 0.6
 REPEAT_DELAY, REPEAT_RATE = 0.40, 0.11
+COMBO_HOLD, START_HOLD = 1.0, 3.0      # seconds
 
 
 def is_gamepad(keys) -> bool:
@@ -70,6 +74,10 @@ class GamepadInput(QObject):
         # game becomes player 1 in it: a phone streaming the console, a pad
         # plugged in later...)
         self.last_name = ""
+        self.last_path = ""     # its event node: two streamed pads can share a name
+        # event node -> when it was last used (Settings > Controllers tells
+        # the virtual pads in use from the idle ones)
+        self.last_input: dict[str, float] = {}
         self._devices: dict[str, evdev.InputDevice] = {}
         self._names: list[str] = []
         self._held: dict[int, float] = {}
@@ -171,6 +179,8 @@ class GamepadInput(QObject):
         if ev.type == E.EV_KEY:
             if ev.value == 1:
                 self.last_name = getattr(dev, "name", "")
+                self.last_path = getattr(dev, "path", "")
+                self.last_input[self.last_path] = time.time()
                 self._held[ev.code] = time.monotonic()
                 k = BUTTONS.get(ev.code)
                 if k:
@@ -197,6 +207,7 @@ class GamepadInput(QObject):
                     self._next_repeat.pop(neg if old < 0 else pos, None)
                 self._dir_state[name] = state
                 if state:
+                    self.last_input[getattr(dev, "path", "")] = time.time()
                     k = neg if state < 0 else pos
                     self._emit_key(k)
                     self._next_repeat[k] = time.monotonic() + REPEAT_DELAY
@@ -212,10 +223,13 @@ class GamepadInput(QObject):
         if not self.game_running:
             return
         now = time.monotonic()
-        combo = any(a in self._held and b in self._held and now - max(self._held[a], self._held[b]) > 1.0
+        held = self._held
+        combo = any(a in held and b in held and now - max(held[a], held[b]) > COMBO_HOLD
                     for a, b in ((E.BTN_SELECT, E.BTN_START), (E.BTN_BASE3, E.BTN_BASE4)))  # generic pads
-        home = E.BTN_MODE in self._held and now - self._held[E.BTN_MODE] > 1.0
-        if combo or home:
+        home = E.BTN_MODE in held and now - held[E.BTN_MODE] > COMBO_HOLD
+        start = any(b in held and now - held[b] > START_HOLD
+                    for b in (E.BTN_START, E.BTN_BASE4))              # BASE4: a generic pad's START
+        if combo or home or start:
             self._held.clear()
             self.exitCombo.emit()
 
