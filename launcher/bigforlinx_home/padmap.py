@@ -92,6 +92,38 @@ def is_virtual(name: str, phys: str) -> bool:
     return phys.startswith(VIRTUAL_PHYS) or "Sunshine" in name or "libvirtualhid" in name
 
 
+UDEV_REFRESH = Path("/run/bigforlinx-padmap")   # bigforlinx-padmap-udev.path watches it
+
+
+def hidden_from_games(name: str, phys: str, vendor: int, product: int,
+                      config: Path | None) -> bool:
+    """A controller bigforlinx-padmap takes over (a mapping is saved for it in
+    the config folder of the user on the seat, whose padmapd grabs it): games
+    must not count it as a joystick.
+
+    padmapd grabs it and games get the virtual Xbox 360 controller instead,
+    but RetroArch and SDL list joysticks from udev and kept the grabbed one:
+    a dead pad on a port of its own (player 2), the real one on the next
+    (player 3: no one in a two-player game). 75-bigforlinx-padmap.rules asks
+    this through /usr/lib/bigforlinx/padmap-hidden. No user on the seat
+    (config None): nothing is grabbed, nothing is hidden."""
+    if config is None or is_virtual(name, phys):
+        return False
+    return load_mapping(device_key(vendor, product, name), config) is not None
+
+
+def request_udev_refresh(folder: Path = UDEV_REFRESH) -> bool:
+    """Ask udev to look at the controllers again (padmapd started, a mapping
+    was saved or deleted): a controller already plugged in is hidden from
+    games, or shown again, without a replug. The system unit
+    bigforlinx-padmap-udev watches this folder; only root can trigger udev."""
+    try:
+        (folder / f"user-{os.getuid()}").write_text(f"{time.time():.3f}\n")
+        return True
+    except OSError:
+        return False                     # not installed (development host)
+
+
 def load_mapping(key: str, config: Path = CONFIG) -> dict | None:
     try:
         data = json.loads((config / f"{key}.json").read_text())

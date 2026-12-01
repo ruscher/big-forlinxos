@@ -308,7 +308,7 @@ class Home(QObject):
             if extra:
                 i = argv.index("--appendconfig") + 1
                 argv[i] = argv[i] + "|" + str(extra)
-        env = _game_env()
+        env = _game_env(pointer=False)
         env.update(dict(emus[0].env))
         if self.settings.get("mangohud") and shutil.which("mangohud"):
             # the overlay for OpenGL/Vulkan games: FPS, frame time, CPU/GPU load
@@ -778,11 +778,25 @@ def read_volume() -> int:
 HIDDEN_CURSORS = "bigforlinx-hidden"     # cage's theme (bigforlinx-session): no pointer in the middle of the TV
 
 
-def _game_env() -> dict[str, str]:
-    """Environment for games: Wayland first, SDL on Wayland, no compositor vsync doubling."""
+# "default" and the usual theme names, all pointing at bigforlinx-hidden:
+# RetroArch loads the theme "default" whatever XCURSOR_THEME says, so only
+# the search path can give it the invisible one
+HIDDEN_CURSOR_PATH = Path("/usr/share/bigforlinx/cursors-hidden")
+
+
+def _game_env(pointer: bool = True) -> dict[str, str]:
+    """Environment for games: Wayland first, SDL on Wayland, no compositor vsync doubling.
+
+    pointer: the program needs the mouse pointer (browser, Linux games,
+    Moonlight). Emulators do not: a mouse moved once (a phone streaming the
+    board sends one) left RetroArch's pointer in the middle of the game for
+    good, so they get the invisible theme."""
     env = {"SDL_VIDEODRIVER": "wayland,x11", "QT_QPA_PLATFORM": "wayland;xcb"}
     if os.environ.get("XCURSOR_THEME") == HIDDEN_CURSORS:
-        env["XCURSOR_THEME"] = "default"     # the system's theme (Adwaita): the browser needs a pointer
+        if pointer:
+            env["XCURSOR_THEME"] = "default"     # the system's theme (Adwaita): the browser needs a pointer
+        elif HIDDEN_CURSOR_PATH.is_dir():
+            env["XCURSOR_PATH"] = str(HIDDEN_CURSOR_PATH)   # SDL keeps XCURSOR_THEME=bigforlinx-hidden
     if shutil.which("gamemoderun"):
         env["LD_PRELOAD"] = ":".join(filter(None, [os.environ.get("LD_PRELOAD", ""), "libgamemodeauto.so.0"]))
     return env
@@ -907,9 +921,14 @@ def main() -> int:
     ctx.setContextProperty("share", share)
     share.resumeTv()                            # 720p again if a device is watching
     share.wanted.connect(lambda on: settings.set("sharing", bool(on)))
-    if settings.get("sharing") and share.available and not os.environ.get("BIGFORLINX_SCREENSHOT"):
-        # it was on before the board restarted (or the session crashed)
-        QTimer.singleShot(3000, lambda: share.setSharing(True))
+    if share.available and not os.environ.get("BIGFORLINX_SCREENSHOT"):
+        if settings.get("sharing"):
+            # it was on before the board restarted (or the session crashed)
+            QTimer.singleShot(3000, lambda: share.setSharing(True))
+        else:
+            # already running (started before this launcher): it is then on,
+            # and is remembered so for the next boot
+            QTimer.singleShot(3000, share.refresh)
     # the Store: games for Linux, downloaded to a storage device
     game_store = store.Store()
     game_store.message.connect(home.toast)

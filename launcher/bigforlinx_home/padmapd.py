@@ -132,6 +132,10 @@ class Daemon:
             if now_paused and not self.was_paused:
                 log("paused (Settings reads the controllers)")
             self.release_all()                   # mappings changed: start over
+            if stamp != self.stamp:
+                # this daemon started or a mapping was saved/deleted: games
+                # must see the controllers it grabs from now on, and only those
+                pm.request_udev_refresh()
             self.stamp, self.was_paused = stamp, now_paused
         if now_paused:
             return

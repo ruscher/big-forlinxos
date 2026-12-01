@@ -231,6 +231,26 @@ class MediaScanTests(unittest.TestCase):
             self.assertEqual(len(list(app._walk_files(top, True, [10]))), 10)    # budget
 
 
+class PointerTests(unittest.TestCase):
+    def test_emulators_get_no_pointer_the_browser_does(self):
+        """A mouse moved once left RetroArch's pointer in the middle of the game."""
+        from unittest import mock
+
+        from bigforlinx_home import app
+        overlay = Path(__file__).resolve().parents[1] / "rootfs/overlay"
+        with mock.patch.dict("os.environ", {"XCURSOR_THEME": app.HIDDEN_CURSORS}), \
+             mock.patch.object(app, "HIDDEN_CURSOR_PATH", overlay / "usr/share/bigforlinx/cursors-hidden"):
+            emulator, browser = app._game_env(pointer=False), app._game_env()
+        self.assertEqual(browser["XCURSOR_THEME"], "default")
+        self.assertNotIn("XCURSOR_PATH", browser)
+        self.assertNotIn("XCURSOR_THEME", emulator)          # stays bigforlinx-hidden (SDL)
+        path = Path(emulator["XCURSOR_PATH"])
+        hidden = (overlay / "usr/share/icons/bigforlinx-hidden").resolve()
+        for theme in ("default", "Adwaita", "bigforlinx-hidden"):   # RetroArch loads "default"
+            self.assertEqual((path / theme).resolve(), hidden)
+        self.assertTrue((path / "default/cursors/left_ptr").is_file())
+
+
 class CoverArtTests(unittest.TestCase):
     def test_sidecar_and_covers_folder(self):
         with tempfile.TemporaryDirectory() as t:

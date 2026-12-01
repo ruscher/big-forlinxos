@@ -389,7 +389,12 @@ class ConsoleShare(QObject):
             with self._lock:
                 self._busy = False
         if "running" in result:
-            self._running = result["running"]
+            was, self._running = self._running, result["running"]
+            if self._running and not was:
+                # running is what the user sees as "on": remembered for the next
+                # boot even when it was started before this launcher (a sharing
+                # left running while the setting said off never came back)
+                self.wanted.emit(True)
             if self._running:
                 self._timer.start()
             else:

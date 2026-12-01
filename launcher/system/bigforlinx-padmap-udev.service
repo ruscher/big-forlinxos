@@ -1,0 +1,6 @@
+[Unit]
+Description=Big ForlinxOS: controllers hidden from games follow the mappings
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/bigforlinx/padmap-hidden --refresh

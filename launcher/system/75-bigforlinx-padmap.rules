@@ -1,0 +1,12 @@
+# Big ForlinxOS: a controller with a mapping from Settings > Controllers is
+# grabbed by bigforlinx-padmap, and games play with its virtual Xbox 360
+# controller. Not announced as a joystick, so RetroArch and SDL do not give
+# the grabbed one a port of its own (it pushed the real player to player 3).
+# After 73-seat-late.rules: the uaccess ACL that lets padmapd open it is set.
+ACTION=="remove", GOTO="bigforlinx_padmap_end"
+SUBSYSTEM!="input", GOTO="bigforlinx_padmap_end"
+KERNEL!="event*|js*", GOTO="bigforlinx_padmap_end"
+ENV{ID_INPUT_JOYSTICK}!="1", GOTO="bigforlinx_padmap_end"
+IMPORT{program}="/usr/lib/bigforlinx/padmap-hidden %k"
+ENV{BIGFORLINX_PADMAP}=="1", ENV{ID_INPUT_JOYSTICK}=""
+LABEL="bigforlinx_padmap_end"

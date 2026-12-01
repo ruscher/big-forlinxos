@@ -1,0 +1,14 @@
+# Big ForlinxOS: bigforlinx-padmap (a user service) started, or a controller
+# mapping was saved or deleted: it writes a file here, and udev looks at the
+# controllers again (only root can), so a controller already plugged in is
+# hidden from games, or shown again, without a replug.
+[Unit]
+Description=Big ForlinxOS: controller mappings changed, refresh udev
+
+[Path]
+PathChanged=/run/bigforlinx-padmap
+MakeDirectory=yes
+DirectoryMode=1777
+
+[Install]
+WantedBy=multi-user.target
