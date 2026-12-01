@@ -265,6 +265,22 @@ def prune_links(games: Path = GAMES_DIR, media_root: Path = MEDIA_ROOT) -> int:
     return importer.clean_library(games, lambda p, t: t.startswith(prefix) and not os.path.exists(p))
 
 
+def linked_volumes(games: Path = GAMES_DIR, media_root: Path = MEDIA_ROOT) -> set[str]:
+    """The storage devices whose games are in the library (as links into them)."""
+    prefix = str(media_root) + "/"
+    found: set[str] = set()
+    if not games.is_dir():
+        return found
+    for dirpath, dirnames, filenames in os.walk(games):
+        for name in filenames + dirnames:
+            p = Path(dirpath, name)
+            if p.is_symlink():
+                target = os.readlink(p)
+                if target.startswith(prefix):
+                    found.add(prefix + target[len(prefix):].split("/", 1)[0])
+    return found
+
+
 class MediaMonitor(QObject):
     """Notices volumes mounted under MEDIA_ROOT, removes the library links of
     volumes that are gone, and on request scans a volume (read-only) and then
@@ -280,12 +296,15 @@ class MediaMonitor(QObject):
     organizeProgress = Signal(str, int, int, str)   # path, done, total, current game
     organizeFinished = Signal("QVariantMap")  # path, done, skipped, failed, plan, error (+ library summary)
     undoFinished = Signal("QVariantMap")      # path, undone, kept, error
+    devicesRescanned = Signal(int)            # Settings > Rescan: devices searched again
     busyChanged = Signal()
 
     def __init__(self, parent: QObject | None = None, startup_delay_ms: int = 2500) -> None:
         super().__init__(parent)
         self._known: dict[str, Volume] = {}
         self._plans: dict[str, str] = {}       # the last plan the user saw, per device
+        self._rescan_queue: list[str] = []      # Settings > Rescan: devices still to search
+        self._rescan_count = 0
         self._proc: QProcess | None = None
         self._first_refresh = True
         self._refresh_later = QTimer(self, singleShot=True, interval=1200)
@@ -464,6 +483,35 @@ class MediaMonitor(QObject):
                "error": "" if code == 0 else (err or tr("The search failed."))}
         if not self._link_after(path, lambda _link: self.undoFinished.emit(res)):
             self.undoFinished.emit(res)
+
+    @Slot()
+    def rescanDevices(self) -> None:
+        """Settings > Rescan game library: a device whose games are in the
+        library is searched again (games copied there since it was plugged in
+        - a download, a copy over the network - get their links); a device
+        never imported is asked about again (the storage prompt), never
+        imported unasked. devicesRescanned(searched) when done."""
+        self.refresh()
+        linked = linked_volumes()
+        for path, vol in self._known.items():
+            if path not in linked:
+                self.volumeAdded.emit(vol.as_map())
+        self._rescan_queue = [p for p in self._known if p in linked]
+        self._rescan_count = len(self._rescan_queue)
+        self._rescan_next()
+
+    def _rescan_next(self) -> None:
+        if not self._rescan_queue:
+            self.devicesRescanned.emit(self._rescan_count)
+            return
+        path = self._rescan_queue[0]
+        if self._link_after(path, lambda _res: (self._rescan_queue.pop(0), self._rescan_next())):
+            return
+        if self._proc is not None:               # another search is running: after it
+            QTimer.singleShot(1500, self._rescan_next)
+        else:                                    # the import tool is missing
+            self._rescan_queue.clear()
+            self.devicesRescanned.emit(0)
 
     @Slot(str)
     def relink(self, path: str) -> None:

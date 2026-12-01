@@ -58,6 +58,15 @@ FocusScope {
             color: Qt.rgba(1, 1, 1, 0.7)
             font { family: Theme.font; pixelSize: Theme.px(15); weight: Font.Bold; letterSpacing: Theme.px(1) }
         }
+        Image {             // a Linux game: its own icon
+            visible: !cover.visible && status === Image.Ready
+            anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: Theme.px(28) }
+            width: Theme.px(72); height: width
+            source: card.game.icon || ""
+            sourceSize: Qt.size(width * 2, height * 2)
+            fillMode: Image.PreserveAspectFit
+            asynchronous: true
+        }
         Icon {
             visible: card.game.favorite === true
             name: "star-filled"; size: Theme.px(28); color: "#fbbf24"

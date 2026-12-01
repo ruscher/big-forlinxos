@@ -7,4 +7,5 @@ export MALLOC_ARENA_MAX=2 QT_NO_XDG_DESKTOP_PORTAL=1
 # D-Bus activated services (portals, notifications) must find the display
 dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP \
 	XKB_DEFAULT_LAYOUT XKB_DEFAULT_VARIANT LANG 2>/dev/null
-exec /usr/bin/python3 -I -c 'import sys; sys.path.insert(0, "/usr/lib/bigforlinx/home"); from bigforlinx_home.app import main; sys.exit(main())' "$@"
+# splash.early(): Qt and the boot splash before the launcher's own imports
+exec /usr/bin/python3 -I -c 'import sys; sys.path.insert(0, "/usr/lib/bigforlinx/home"); from bigforlinx_home import splash; splash.early(); from bigforlinx_home.app import main; sys.exit(main())' "$@"

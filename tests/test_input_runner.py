@@ -29,6 +29,7 @@ def pad():
     p.suspended = False
     p.last_name = ""
     p.last_path = ""
+    p.last_input = {}
     p._held, p._dir_state, p._next_repeat = {}, {}, {}
     p.keys, p.exits = [], []
     p.key.connect(p.keys.append)

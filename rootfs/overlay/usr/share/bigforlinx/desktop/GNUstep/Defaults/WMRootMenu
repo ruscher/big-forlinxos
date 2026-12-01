@@ -4,6 +4,8 @@
   (Terminal, SHORTCUT, "Control+Mod1+t", EXEC, "xfce4-terminal || xterm"),
   (Arquivos, SHORTCUT, "Mod4+e", EXEC, "thunar"),
   (Navegador, EXEC, "firefox"),
+  ("Teclado virtual", EXEC, "pkill -USR2 -f bigforlinx_home.padmouse"),
+  ("Controle como mouse (liga/desliga)", EXEC, "pkill -USR1 -f bigforlinx_home.padmouse"),
   (
     Aplicativos,
     ("Editor de texto", EXEC, "mousepad"),

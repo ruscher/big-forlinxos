@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // On-screen keyboard for the TV: D-pad moves, A types, B erases, Y shifts,
 // X adds a space, START confirms, LB/RB switch fields. A physical keyboard types directly.
-// It edits `target.text`; `accepted` fires on OK / Enter.
+// It edits `target.text`; `accepted` fires on OK / Enter. Without a target
+// (the controller's keyboard for other programs, padmouse.py) every key is
+// a signal instead: typed(c), erased().
 import QtQuick
 import ".."
 
@@ -12,22 +14,34 @@ FocusScope {
     property var charFilter: null     // RegExp a typed character must match
     property bool lowercase: false    // type letters in lowercase (host names)
     property string okLabel: qsTr("OK")
+    property bool accents: false      // a layer with á ç ñ...: typing Portuguese in other programs
+    property bool showCursor: false   // highlight the key without the focus (a window that never takes it)
     signal accepted()
+    signal typed(string c)            // no target: a character to type
+    signal erased()                   // no target: erase one character
     signal previousField()
     signal nextField()
     signal cancel()          // B / Esc with an empty field
 
-    property int mode: 0     // 0 lower, 1 upper, 2 symbols
+    property int mode: 0     // 0 lower, 1 upper, 2 symbols, 3 accents
     property int row: 1
     property int col: 0
 
     readonly property var layouts: [
         ["1234567890", "qwertyuiop", "asdfghjkl-", "zxcvbnm._@"],
         ["1234567890", "QWERTYUIOP", "ASDFGHJKL-", "ZXCVBNM._@"],
-        ["1234567890", "!#$%&*()+=", "[]{};:'\"/\\", "?,<>|~^`_@"]
+        ["1234567890", "!#$%&*()+=", "[]{};:'\"/\\", "?,<>|~^`_@"],
+        ["áàâãäéèêëí", "ìîïóòôõöúù", "ûüçñÁÀÂÃÉÊ", "ÍÓÔÕÚÇÑ¿¡€"]
     ]
     // bottom row: special keys
-    readonly property var specials: [
+    readonly property var specials: accents ? [
+        {id: "shift", label: "⇧", w: 2},
+        {id: "sym", label: mode === 2 ? "abc" : "#+=", w: 1},
+        {id: "acc", label: mode === 3 ? "abc" : "áç", w: 1},
+        {id: "space", label: qsTr("space"), w: 4},
+        {id: "back", label: "⌫", w: 2},
+        {id: "ok", label: kb.okLabel, w: 2}
+    ] : [
         {id: "shift", label: "⇧", w: 2},
         {id: "sym", label: mode === 2 ? "abc" : "#+=", w: 2},
         {id: "space", label: qsTr("space"), w: 4},
@@ -46,15 +60,16 @@ FocusScope {
     implicitHeight: rows.length * unit + (rows.length - 1) * keyGap
 
     function type(c) {
-        if (!target) return
         if (lowercase) c = c.toLowerCase()
         if (c === " " && !allowSpace) return
         if (charFilter && !charFilter.test(c)) { sounds.back(); return }
-        target.text += c
+        if (target) target.text += c
+        else typed(c)
         if (mode === 1) mode = 0          // one-shot shift, like phones
     }
     function erase() {
-        if (target && target.text.length > 0) target.text = target.text.slice(0, -1)
+        if (!target) erased()
+        else if (target.text.length > 0) target.text = target.text.slice(0, -1)
         else cancel()
     }
     function press(k) {
@@ -63,6 +78,7 @@ FocusScope {
         case "char": type(k.label); break
         case "shift": mode = mode === 1 ? 0 : 1; break
         case "sym": mode = mode === 2 ? 0 : 2; break
+        case "acc": mode = mode === 3 ? 0 : 3; break
         case "space": type(" "); break
         case "back": erase(); break
         case "ok": accepted(); break
@@ -84,7 +100,10 @@ FocusScope {
         return acc + rows[r][c].w / 2
     }
 
-    Keys.onPressed: (e) => {
+    Keys.onPressed: (e) => { e.accepted = handle(e.key, e.text) }
+    // one key (Qt.Key_*): the controller's buttons arrive as keys without text
+    function handle(key, text) {
+        const e = {key: key, text: text || ""}
         switch (e.key) {
         case Qt.Key_Left: col = (col - 1 + rows[row].length) % rows[row].length; sounds.move(); break
         case Qt.Key_Right: col = (col + 1) % rows[row].length; sounds.move(); break
@@ -104,9 +123,9 @@ FocusScope {
         case Qt.Key_PageDown: case Qt.Key_Tab: nextField(); break
         default:
             if (e.text.length === 1 && e.text >= " " && e.text !== "\x7f") type(e.text)
-            else return
+            else return false
         }
-        e.accepted = true
+        return true
     }
 
     Column {
@@ -124,7 +143,7 @@ FocusScope {
                     Rectangle {
                         required property var modelData
                         required property int index
-                        readonly property bool current: kb.activeFocus && kb.row === rowItem.index && kb.col === index
+                        readonly property bool current: (kb.activeFocus || kb.showCursor) && kb.row === rowItem.index && kb.col === index
                         width: modelData.w * kb.unit + (modelData.w - 1) * kb.keyGap
                         height: kb.unit
                         radius: Theme.radiusSmall

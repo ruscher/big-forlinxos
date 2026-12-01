@@ -18,7 +18,7 @@ TOP=$(cd "$HERE/.." && pwd)
 REPO=$TOP/repo/aarch64
 # dependency order
 ALL=(bigforlinx-ffmpeg-v4l2request bigforlinx-moonlight bigforlinx-ok3576c-dkms bigforlinx-ok3576c-dtb
-     bigforlinx-joypad-autoconfig bigforlinx-dolphin-sys bigforlinx-libretro-cores bigforlinx-libretro-gles sunshine
+     bigforlinx-joypad-autoconfig bigforlinx-dolphin-sys bigforlinx-libretro-cores bigforlinx-libretro-gles bigforlinx-libretro-pcsx sunshine
      mangohud bigforlinx-home armsx2)
 
 die() { echo "build-packages: $*" >&2; exit 1; }

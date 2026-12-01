@@ -791,4 +791,270 @@ PT_BR = {
         'Transmissão encerrada: qualquer aparelho pareado já pode conectar',
     'Could not end the stream':
         'Não foi possível encerrar a transmissão',
+    'In a game, hold START for 3 seconds (or SELECT + START, or the guide button, for 1 second) to return here.':
+        'Durante um jogo, segure START por 3 segundos (ou SELECT + START, ou o botão guia, por 1 segundo) para voltar aqui.',
+    'Paired computers and the games they share (as Moonlight last saw them) are listed on the left. The video is decoded by the RK3576 video engine (HEVC/H.264), not by the CPU. Hold START for 3 s (or SELECT + START, or HOME, for 1 s) to leave the stream.':
+        'À esquerda estão os computadores pareados e os jogos que eles compartilham (como o Moonlight os viu da última vez). O vídeo é decodificado pelo motor de vídeo do RK3576 (HEVC/H.264), não pelo processador. Segure START por 3 s (ou SELECT + START, ou HOME, por 1 s) para sair do streaming.',
+    'Add a computer by address':
+        'Adicionar PC por endereço',
+    'IPv4, IPv6 or name, and the port: for PCs the search does not find':
+        'IPv4, IPv6 ou nome, e a porta: para PCs que a busca não encontra',
+    "For a PC the search does not find (another network, Tailscale, a VPN). Type its IPv4 (192.168.0.10), IPv6 (fd7a::1) or name; the port is only needed if Sunshine does not use the default 47989. Moonlight then shows a PIN: type it on the PC, in Sunshine's web page (PIN tab).":
+        'Para um PC que a busca não encontra (outra rede, Tailscale, VPN). Digite o IPv4 (192.168.0.10), o IPv6 (fd7a::1) ou o nome; a porta só é necessária se o Sunshine não usar a padrão 47989. Depois o Moonlight mostra um PIN: digite-o no PC, na página web do Sunshine (aba PIN).',
+    'Address (IPv4, IPv6 or name)':
+        'Endereço (IPv4, IPv6 ou nome)',
+    'Port (optional)':
+        'Porta (opcional)',
+    "Type an IPv4 or IPv6 address, or the computer's name":
+        'Digite um endereço IPv4 ou IPv6, ou o nome do computador',
+    'The port is a number from 1 to 65535 (Sunshine uses 47989)':
+        'A porta é um número de 1 a 65535 (o Sunshine usa 47989)',
+    'Moonlight is not installed (package bigforlinx-moonlight)':
+        'O Moonlight não está instalado (pacote bigforlinx-moonlight)',
+    'Store':
+        'Loja',
+    'Browser':
+        'Navegador',
+    'Games for Linux, downloaded to your USB drive or disk':
+        'Jogos para Linux, baixados no seu pendrive ou disco',
+    'Firefox with the controller as mouse and keyboard':
+        'Firefox com o controle como mouse e teclado',
+    'Full Linux desktop · the controller is the mouse':
+        'Desktop Linux completo · o controle é o mouse',
+    'Left stick: pointer · A: click · right stick: scroll · B: back · X: keyboard · SELECT: address bar · LB/RB: tabs. Hold START for 3 s to close the browser.':
+        'Analógico esquerdo: ponteiro · A: clique · analógico direito: rolar · B: voltar · X: teclado · SELECT: barra de endereço · LB/RB: abas. Segure START por 3 s para fechar o navegador.',
+    'No storage device: downloads are blocked. Connect a USB drive, HDD, SSD or SD card to download files.':
+        'Nenhum dispositivo de armazenamento: os downloads ficam bloqueados. Conecte um pendrive, HD, SSD ou cartão SD para baixar arquivos.',
+    'Open without downloads':
+        'Abrir sem downloads',
+    'Downloads to %1':
+        'Downloads em %1',
+    '%1 free':
+        '%1 livres',
+    'Keyboard':
+        'Teclado',
+    'Address or search':
+        'Endereço ou pesquisa',
+    'Text to type':
+        'Texto a digitar',
+    'Send':
+        'Enviar',
+    'A type · B erase · Y shift · LB/RB move the cursor · START Enter · X close':
+        'A digita · B apaga · Y maiúsculas · LB/RB movem o cursor · START Enter · X fecha',
+    'A type · B erase · Y shift · START send · X close without sending':
+        'A digita · B apaga · Y maiúsculas · START envia · X fecha sem enviar',
+    'Controller as mouse: on':
+        'Controle como mouse: ligado',
+    'Controller as mouse: off (HOME or SELECT + START turns it on)':
+        'Controle como mouse: desligado (HOME ou SELECT + START liga de novo)',
+    'Options':
+        'Opções',
+    'Remove from favorites':
+        'Remover dos favoritos',
+    'Add to favorites':
+        'Adicionar aos favoritos',
+    'Uninstall':
+        'Desinstalar',
+    'Can be restored in Settings › Storage':
+        'Pode ser restaurado em Configurações › Armazenamento',
+    'Uninstall %1?':
+        'Desinstalar %1?',
+    'The game is removed from this console. Its saves in your home folder stay.':
+        'O jogo é removido deste console. Os jogos salvos na sua pasta pessoal ficam.',
+    'Native games':
+        'Jogos nativos',
+    'No Linux games installed yet':
+        'Nenhum jogo Linux instalado ainda',
+    'Get games in the Store (home screen › Store): they show up here.':
+        'Pegue jogos na Loja (tela inicial › Loja): eles aparecem aqui.',
+    '%1 is not installed any more':
+        '%1 não está mais instalado',
+    'Cannot write to the device: %1':
+        'Não foi possível gravar no dispositivo: %1',
+    'Install':
+        'Instalar',
+    'Action':
+        'Ação',
+    'Adventure':
+        'Aventura',
+    'Arcade':
+        'Arcade',
+    'Board':
+        'Tabuleiro',
+    'Blocks':
+        'Blocos',
+    'Cards':
+        'Cartas',
+    'Kids':
+        'Infantis',
+    'Logic':
+        'Lógica',
+    'Role-playing':
+        'RPG',
+    'Shooter':
+        'Tiro',
+    'Simulation':
+        'Simulação',
+    'Sports':
+        'Esportes',
+    'Strategy':
+        'Estratégia',
+    'All':
+        'Todos',
+    'Installed':
+        'Instalados',
+    'Calculating size…':
+        'Calculando o tamanho…',
+    'Download %1 · installed %2':
+        'Download de %1 · instalado ocupa %2',
+    'Wait a moment':
+        'Aguarde um momento',
+    'Connect a storage device':
+        'Conecte um dispositivo de armazenamento',
+    'Downloads always go to a storage device: plug in a USB drive, HDD, SSD or SD card and try again. The internal memory is kept for the system.':
+        'Os downloads vão sempre para um dispositivo de armazenamento: conecte um pendrive, HD, SSD ou cartão SD e tente de novo. A memória interna fica para o sistema.',
+    'Download %1 to which device?':
+        'Baixar %1 em qual dispositivo?',
+    'The downloaded files are kept in BigForlinxOS/Loja on the device; the game is installed in the system.':
+        'Os arquivos baixados ficam em BigForlinxOS/Loja no dispositivo; o jogo é instalado no sistema.',
+    '%1: %2':
+        '%1: %2',
+    'Reading the games catalog…':
+        'Lendo o catálogo de jogos…',
+    'Search: “%1” · %2 games (B clears)':
+        'Busca: “%1” · %2 jogos (B limpa)',
+    'The Store is not installed':
+        'A Loja não está instalada',
+    'The games catalog is missing':
+        'Falta o catálogo de jogos',
+    'Could not read the package repositories':
+        'Não foi possível ler os repositórios de pacotes',
+    'No game installed from the Store yet':
+        'Nenhum jogo instalado pela Loja ainda',
+    'No game found':
+        'Nenhum jogo encontrado',
+    'Update the system: the Store comes with the package bigforlinx-home.':
+        'Atualize o sistema: a Loja vem no pacote bigforlinx-home.',
+    'Press A to download it (about 25 MB) to a storage device and install it.':
+        'Aperte A para baixá-lo (cerca de 25 MB) num dispositivo de armazenamento e instalá-lo.',
+    "Check the internet connection and the system's repositories.":
+        'Confira a conexão com a internet e os repositórios do sistema.',
+    'Installed · in Games › Linux':
+        'Instalado · em Jogos › Linux',
+    'Package: %1 %2':
+        'Pacote: %1 %2',
+    'License: %1':
+        'Licença: %1',
+    'the games catalog':
+        'o catálogo de jogos',
+    'Search the Store':
+        'Buscar na Loja',
+    'game name':
+        'nome do jogo',
+    'Wait: another installation is running':
+        'Aguarde: outra instalação está em andamento',
+    "The Store's helper is not installed (package bigforlinx-home)":
+        'O auxiliar da Loja não está instalado (pacote bigforlinx-home)',
+    'Connect a USB drive, HDD, SSD or SD card: downloads go to a storage device':
+        'Conecte um pendrive, HD, SSD ou cartão SD: os downloads vão para um dispositivo de armazenamento',
+    'Not enough free space in the internal memory: %1 needed':
+        'Espaço livre insuficiente na memória interna: são necessários %1',
+    'Only games installed by the Store can be removed here':
+        'Só os jogos instalados pela Loja podem ser removidos aqui',
+    'Downloading to %1…':
+        'Baixando em %1…',
+    'Removing…':
+        'Removendo…',
+    'Installing…':
+        'Instalando…',
+    '%1 installed: it is in Games › Linux':
+        '%1 instalado: está em Jogos › Linux',
+    '%1 removed':
+        '%1 removido',
+    'the system is installing something else; try again in a moment':
+        'o sistema está instalando outra coisa; tente de novo daqui a pouco',
+    'not enough free space in the internal memory':
+        'espaço livre insuficiente na memória interna',
+    'the download failed: check the internet, or update the system':
+        'o download falhou: confira a internet ou atualize o sistema',
+    'permission refused':
+        'permissão recusada',
+    'other programs need it':
+        'outros programas precisam dele',
+    '%1 was not installed':
+        '%1 não foi instalado',
+    '%1 was not removed':
+        '%1 não foi removido',
+    'Saved buttons deleted: the controller is back to its default buttons':
+        'Botões salvos apagados: o controle voltou aos botões padrão',
+    'Virtual controllers removed: only the controllers really connected come back':
+        'Controles virtuais removidos: só voltam os controles realmente conectados',
+    'Could not restart: %1':
+        'Não foi possível reiniciar: %1',
+    "Remote players' controllers released (the stream was ended)":
+        'Controles dos jogadores remotos liberados (a transmissão foi encerrada)',
+    'Virtual controllers':
+        'Controles virtuais',
+    'Made by the system: your saved buttons, and the players of Share this console':
+        'Criados pelo sistema: seus botões salvos e os jogadores de Compartilhar este console',
+    'last used %1':
+        'último uso %1',
+    'created %1':
+        'criado %1',
+    'Active':
+        'Ativo',
+    'Inactive':
+        'Inativo',
+    'No virtual controller now':
+        'Nenhum controle virtual agora',
+    'Saved buttons: %1':
+        'Botões salvos: %1',
+    'Controller connected':
+        'Controle conectado',
+    'Controller not connected':
+        'Controle não conectado',
+    'saved %1':
+        'salvo %1',
+    'Delete all and reconnect':
+        'Apagar todos e religar',
+    'Removes every virtual controller; only the controllers really connected come back':
+        'Remove todos os controles virtuais; só voltam os controles realmente conectados',
+    'Disconnected and connected again, a controller is created again':
+        'Desconectado e conectado de novo, o controle é criado novamente',
+    'Its virtual controller comes back by itself; saved buttons stay until you delete them.':
+        'O controle virtual dele volta sozinho; os botões salvos ficam até você apagá-los.',
+    'Your saved buttons (Xbox 360 twin)':
+        'Seus botões salvos (gêmeo Xbox 360)',
+    'Remote player (Share this console)':
+        'Jogador remoto (Compartilhar este console)',
+    'Made by another program':
+        'Criado por outro programa',
+    'Delete this virtual controller?':
+        'Apagar este controle virtual?',
+    'It carries the buttons you saved for a controller. Deleting it deletes those buttons: that controller goes back to its default buttons.':
+        'Ele leva os botões que você salvou para um controle. Apagá-lo apaga esses botões: aquele controle volta aos botões padrão.',
+    'Sunshine cannot drop one remote player: their controllers are all freed together, and whoever plays over the network connects again.':
+        'O Sunshine não consegue remover só um jogador remoto: os controles deles são liberados juntos, e quem joga pela rede conecta de novo.',
+    'Another program made it: the controller services start over and only what is really connected comes back.':
+        'Outro programa o criou: os serviços de controle recomeçam e só volta o que está realmente conectado.',
+    'Delete the saved buttons?':
+        'Apagar os botões salvos?',
+    'The controller goes back to its default buttons. You can set them up again at any time.':
+        'O controle volta aos botões padrão. Você pode configurá-los de novo quando quiser.',
+    'Delete all virtual controllers and reconnect?':
+        'Apagar todos os controles virtuais e religar?',
+    'Every virtual controller is removed and made again only for the controllers connected now. Saved buttons are kept. Whoever plays over the network connects again.':
+        'Todos os controles virtuais são removidos e criados de novo só para os controles conectados agora. Os botões salvos são mantidos. Quem joga pela rede conecta de novo.',
+    'Disconnected and connected again, a controller is created again.':
+        'Desconectado e conectado de novo, o controle é criado novamente.',
+    'Looking for new games…':
+        'Procurando jogos novos…',
+    '1 new game':
+        '1 jogo novo',
+    '%1 new games':
+        '%1 jogos novos',
+    'No new games found':
+        'Nenhum jogo novo encontrado',
+    'Starting Big ForlinxOS':
+        'Iniciando o Big ForlinxOS',
 }

@@ -75,6 +75,9 @@ class GamepadInput(QObject):
         # plugged in later...)
         self.last_name = ""
         self.last_path = ""     # its event node: two streamed pads can share a name
+        # event node -> when it was last used (Settings > Controllers tells
+        # the virtual pads in use from the idle ones)
+        self.last_input: dict[str, float] = {}
         self._devices: dict[str, evdev.InputDevice] = {}
         self._names: list[str] = []
         self._held: dict[int, float] = {}
@@ -177,6 +180,7 @@ class GamepadInput(QObject):
             if ev.value == 1:
                 self.last_name = getattr(dev, "name", "")
                 self.last_path = getattr(dev, "path", "")
+                self.last_input[self.last_path] = time.time()
                 self._held[ev.code] = time.monotonic()
                 k = BUTTONS.get(ev.code)
                 if k:
@@ -203,6 +207,7 @@ class GamepadInput(QObject):
                     self._next_repeat.pop(neg if old < 0 else pos, None)
                 self._dir_state[name] = state
                 if state:
+                    self.last_input[getattr(dev, "path", "")] = time.time()
                     k = neg if state < 0 else pos
                     self._emit_key(k)
                     self._next_repeat[k] = time.monotonic() + REPEAT_DELAY

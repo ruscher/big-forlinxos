@@ -1,0 +1,4 @@
+#!/bin/sh
+# Big ForlinxOS: the controller as mouse and keyboard (desktop mode, browser).
+#   bigforlinx-padmouse [--profile desktop|browser]
+exec /usr/bin/python3 -I -c 'import sys; sys.path.insert(0, "/usr/lib/bigforlinx/home"); from bigforlinx_home.padmouse import main; sys.exit(main(sys.argv[1:]))' "$@"

@@ -9,6 +9,7 @@ changed in the emulator stays as it is).
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 import tempfile
@@ -38,6 +39,48 @@ SETTINGS: dict[str, tuple[Path, dict[str, dict[str, str]]]] = {
         "UI": {"ConfirmShutdown": "false"},
     }),
 }
+
+
+# Performance for the RK3576 (Mali-G52 MC3, 4x A72 + 4x A53), measured
+# (docs/25-COMPATIBILITY-MATRIX.md): applied ONCE per version, then the
+# emulator's own menus are the user's - a later change there is kept.
+TUNING_VERSION = 1
+TUNING_FILE = CONFIG / "bigforlinx" / "emulator-tuning.json"
+TUNING: dict[str, tuple[Path, dict[str, dict[str, str]]]] = {
+    # PSP: the GPU is the limit. Native resolution (the TV scales it), no
+    # anisotropic filtering, lazy texture caching (PPSSPP's own speed-up),
+    # light curves, and frame skipping only when a frame would be late.
+    "ppsspp": (PPSSPP_INI, {"Graphics": {
+        "InternalResolution": "1", "AnisotropyLevel": "0", "TextureBackoffCache": "True",
+        "SplineBezierQuality": "0", "MultiSampleLevel": "0", "TexScalingLevel": "1",
+        "FrameSkip": "1", "AutoFrameSkip": "True", "FrameSkipType": "0"}}),
+}
+
+
+def tune_once(emulator_id: str, state: Path | None = None, version: int = TUNING_VERSION) -> bool:
+    """Apply this hardware's performance settings to an emulator the first
+    time (and again only when TUNING_VERSION grows). True when applied."""
+    entry = TUNING.get(emulator_id)
+    if not entry:
+        return False
+    state = state or TUNING_FILE
+    try:
+        done = json.loads(state.read_text())
+    except (OSError, ValueError):
+        done = {}
+    if not isinstance(done, dict) or done.get(emulator_id, 0) >= version:
+        return False
+    path, values = entry
+    try:
+        old = path.read_text(errors="replace") if path.is_file() else ""
+        _write_if_changed(path, old, set_ini(old, values))
+        done[emulator_id] = version
+        _write_if_changed(state, "", json.dumps(done, indent=1) + "\n")
+    except OSError as e:
+        print(f"[emuconfig] tuning {emulator_id}: {e}", flush=True)
+        return False
+    print(f"[emuconfig] {emulator_id}: performance settings for this hardware (v{version})", flush=True)
+    return True
 
 
 def set_ini(text: str, values: dict[str, dict[str, str]]) -> str:
@@ -172,6 +215,7 @@ def _write_if_changed(path: Path, old: str, new: str) -> None:
 def prepare(emulator_id: str) -> None:
     """Apply the launcher's settings for this emulator (no error is fatal:
     the game starts anyway)."""
+    tune_once(emulator_id)
     entry = SETTINGS.get(emulator_id)
     if not entry:
         return

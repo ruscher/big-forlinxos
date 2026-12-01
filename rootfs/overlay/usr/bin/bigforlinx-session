@@ -58,6 +58,10 @@ desktop)
 		exit 1
 	fi
 	export XDG_CURRENT_DESKTOP=bigforlinx QT_QPA_PLATFORM=wayland SDL_VIDEODRIVER=wayland
+	# cage draws its own cursor in the middle of the TV until a program takes
+	# the pointer: an invisible theme for it; the launcher draws a pointer that
+	# fades out, and games and the browser get the normal theme back (app.py)
+	[[ -d /usr/share/icons/bigforlinx-hidden ]] && export XCURSOR_THEME=bigforlinx-hidden
 	rotate gaming
 	start=$(date +%s)
 	cage -d -s -- /usr/bin/bigforlinx-home >"$logdir/gaming.log" 2>&1

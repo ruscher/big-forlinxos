@@ -25,6 +25,8 @@ CARDS = {
     "desktop": ("#34d399", (0.15, 0.1), (0, 3)),
     "system": ("#fbbf24", (-0.1, -0.05), (1, 4)),
     "settings": ("#60a5fa", (0.2, 0.0), (5, 2)),
+    "store": ("#fb923c", (-0.15, 0.1), (2, 5)),
+    "browser": ("#38bdf8", (0.1, -0.1), (3, 0)),
 }
 BIG = 250.0                         # big hexagon apothem (px)
 FRAME = 9.0                         # its metal frame (px)

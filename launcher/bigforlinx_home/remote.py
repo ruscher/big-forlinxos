@@ -59,7 +59,10 @@ def paired_hosts() -> list[dict]:
     out = []
     for idx in sorted(hosts, key=int):
         h = hosts[idx]
-        addrs = [_strip_port(h.get(k, "")) for k in ("manualaddress", "localaddress", "remoteaddress")]
+        # Moonlight keeps each address with its own port (manualport...);
+        # a port that is not GameStream's default travels with the address
+        addrs = [_with_port(h.get(f"{k}address", ""), h.get(f"{k}port", ""))
+                 for k in ("manual", "local", "ipv6", "remote")]
         addrs = [a for i, a in enumerate(addrs) if a and a not in addrs[:i]]
         if not addrs:
             continue
@@ -76,9 +79,88 @@ def paired_hosts() -> list[dict]:
     return out
 
 
-def _strip_port(address: str) -> str:
+def _with_port(address: str, port: str | int = "") -> str:
+    """An address from Moonlight's settings as Moonlight's command line takes
+    it: "host", "host:port", "[ipv6]" or "[ipv6]:port" (the default port is
+    left out). Older settings kept "host:port" in the address itself."""
     address = address.strip()
-    return address.split(":")[0] if address.count(":") == 1 else address
+    if not address:
+        return ""
+    try:
+        host, inline = split_address(address)
+    except ValueError:
+        return ""
+    try:
+        p = int(port or 0) or inline
+    except ValueError:
+        p = inline
+    return format_address(host, p)
+
+
+def split_address(text: str) -> tuple[str, int]:
+    """(host, port) from "host", "host:port", "ipv6", "[ipv6]" or
+    "[ipv6]:port" (port 0 when none is given). ValueError when malformed."""
+    text = text.strip()
+    if not text:
+        raise ValueError("empty")
+    if text.startswith("["):
+        host, sep, rest = text[1:].partition("]")
+        if not sep or (rest and not rest.startswith(":")):
+            raise ValueError(text)
+        return host, _port(rest[1:]) if rest else 0
+    if text.count(":") == 1:
+        host, _, port = text.partition(":")
+        return host, _port(port)
+    return text, 0
+
+
+def _port(text: str) -> int:
+    if not text.isdigit() or not 0 < int(text) < 65536:
+        raise ValueError(text)
+    return int(text)
+
+
+def format_address(host: str, port: int = 0) -> str:
+    """The address for Moonlight: IPv6 in brackets, the port only when it is
+    not GameStream's default (47989)."""
+    shown = f"[{host}]" if ":" in host else host
+    return f"{shown}:{port}" if port and port != HTTP_PORT else shown
+
+
+HOSTNAME = re.compile(r"^(?=.{1,253}$)([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*\.?$")
+
+
+def parse_host(address: str, port: str = "") -> tuple[str, str]:
+    """A computer typed by hand: (address for Moonlight, "") or ("", error).
+
+    The address is an IPv4 ("192.168.0.10"), an IPv6 ("fd7a::1", brackets
+    optional, a zone such as "%eth0" for link-local ones) or a name
+    ("gaming-pc.local"); the port, optional, may also come in the address
+    ("192.168.0.10:47989", "[fd7a::1]:47989"). Errors: "address", "port"."""
+    address, port = address.strip(), port.strip()
+    try:
+        host, inline = split_address(address)
+    except ValueError:
+        # a bare IPv6 has many colons: split_address takes it whole
+        return "", "port" if address.count(":") == 1 else "address"
+    if port:
+        try:
+            p = _port(port)
+        except ValueError:
+            return "", "port"
+        if inline and inline != p:
+            return "", "port"
+    else:
+        p = inline
+    try:
+        ip = ipaddress.ip_address(host.split("%", 1)[0])
+    except ValueError:
+        if ":" in host or not HOSTNAME.match(host) or host.replace(".", "").isdigit():
+            return "", "address"
+        return format_address(host, p), ""
+    if ip.is_unspecified or ip.is_multicast:
+        return "", "address"
+    return format_address(host, p), ""
 
 
 def tailscale_address(hostname: str) -> str:
@@ -101,9 +183,10 @@ def tailscale_address(hostname: str) -> str:
 
 def _answers(address: str) -> bool:
     try:
-        with socket.create_connection((address, HTTP_PORT), timeout=PROBE_TIMEOUT):
+        host, port = split_address(address)
+        with socket.create_connection((host, port or HTTP_PORT), timeout=PROBE_TIMEOUT):
             return True
-    except OSError:
+    except (OSError, ValueError):
         return False
 
 
@@ -133,7 +216,7 @@ def reachable_address(address: str, hosts: list[dict] | None = None) -> str:
 def _rank(address: str) -> int:
     """0 home network (or a name), 1 Tailscale/CGNAT (encrypted: costs CPU here), 2 public."""
     try:
-        ip = ipaddress.ip_address(address)
+        ip = ipaddress.ip_address(split_address(address)[0].split("%", 1)[0])
     except ValueError:
         return 0
     if ip in ipaddress.ip_network("100.64.0.0/10"):

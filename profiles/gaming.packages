@@ -18,7 +18,9 @@ libretro-nestopia
 libretro-gambatte
 libretro-picodrive
 libretro-beetle-pce
-libretro-pcsx-rearmed
+# PlayStation: PCSX-ReARMed built current, with the ARM64 dynarec (Arch Linux
+# ARM's libretro-pcsx-rearmed is a 2016 build that interprets the CPU)
+bigforlinx-libretro-pcsx
 libretro-mupen64plus-next
 # Flycast (Dreamcast) and Play! (PS2) for OpenGL ES: Arch Linux ARM's builds ask
 # for desktop OpenGL, which this RetroArch refuses (replaces libretro-flycast)
@@ -45,3 +47,10 @@ mangohud
 # H.264) and wlr-randr (the TV switches to 720p in game mode while streaming)
 sunshine
 wlr-randr
+# The Store: the AppStream catalog (games of category Game, as Pamac's "Games")
+# and the JPEG XL reader for its icons
+archlinux-appstream-data
+kimageformats
+# The Browser (Firefox) and wtype: the controller's keyboard types into it
+firefox
+wtype

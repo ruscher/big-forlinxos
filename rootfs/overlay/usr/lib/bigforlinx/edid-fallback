@@ -10,6 +10,8 @@
 #
 # Runs at boot and on DRM hotplug events. The override is reset when the
 # display is unplugged so the next display gets probed for its real EDID.
+# It also keeps /usr/lib/firmware/edid/bigforlinx-fallback.bin, the EDID the
+# kernel uses from the start of the boot (drm.edid_firmware in boot.conf).
 set -uo pipefail
 umask 022
 
@@ -34,6 +36,15 @@ done
 edid=$RUN/fallback-$HDMI_FALLBACK_MODE.bin
 if [[ ! -s $edid ]]; then
 	python3 -I "$LIB/mkedid.py" "$edid" --preferred "$HDMI_FALLBACK_MODE" || { log "cannot build the EDID"; exit 1; }
+fi
+
+# The same EDID as kernel firmware: boot.conf's drm.edid_firmware makes the
+# display driver start in this mode, with no 1024x768 -> 1080p switch (and
+# the TV's resync) in the middle of the boot splash. Used from the next boot;
+# while the file is missing the kernel reads DDC as before.
+FW=/usr/lib/firmware/edid/bigforlinx-fallback.bin
+if ! cmp -s "$edid" "$FW"; then
+	install -Dm644 "$edid" "$FW" && log "boot EDID set to $HDMI_FALLBACK_MODE (next boot)"
 fi
 
 for conn in /sys/class/drm/card*-HDMI-A-*; do

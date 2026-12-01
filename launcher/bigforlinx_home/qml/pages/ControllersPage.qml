@@ -50,12 +50,59 @@ FocusScope {
         if (controllers.devices.length === 0 && controllers.wrongMode.length === 0)
             out.push({kind: "none", icon: "info", title: qsTr("No controller connected"),
                       subtitle: qsTr("Connect a controller by USB or Bluetooth."), value: ""})
+
+        // ---- virtual controllers: made by software, not plugged in ----
+        out.push({kind: "header", icon: "pad", title: qsTr("Virtual controllers"),
+                  subtitle: qsTr("Made by the system: your saved buttons, and the players of Share this console"), value: ""})
+        for (const v of controllers.virtualPads)
+            out.push({kind: "virtual", icon: "pad", title: "    " + v.name,
+                      subtitle: page.kindText(v.kind) + " · " + (v.lastInput ? qsTr("last used %1") : qsTr("created %1")).arg(page.when(v.last)),
+                      value: v.active ? qsTr("Active") : qsTr("Inactive"), active: v.active, data: v})
+        if (controllers.virtualPads.length === 0)
+            out.push({kind: "none", icon: "info", title: "    " + qsTr("No virtual controller now"), subtitle: "", value: ""})
+        for (const m of controllers.savedMappings)
+            out.push({kind: "saved", icon: "settings", title: "    " + qsTr("Saved buttons: %1").arg(m.name),
+                      subtitle: (m.connected ? qsTr("Controller connected") : qsTr("Controller not connected")) + " · " + qsTr("saved %1").arg(page.when(m.saved)),
+                      value: m.connected ? qsTr("Active") : qsTr("Inactive"), active: m.connected, data: m})
+        out.push({kind: "restart", icon: "refresh", title: qsTr("Delete all and reconnect"),
+                  subtitle: qsTr("Removes every virtual controller; only the controllers really connected come back"),
+                  value: controllers.restarting ? qsTr("Working…") : ""})
+        out.push({kind: "none", icon: "info", title: qsTr("Disconnected and connected again, a controller is created again"),
+                  subtitle: qsTr("Its virtual controller comes back by itself; saved buttons stay until you delete them."), value: ""})
         return out
+    }
+    function kindText(k) {
+        return k === "padmap" ? qsTr("Your saved buttons (Xbox 360 twin)")
+             : k === "sunshine" ? qsTr("Remote player (Share this console)") : qsTr("Made by another program")
+    }
+    function when(ts) {
+        return ts > 0 ? new Date(ts * 1000).toLocaleString(Qt.locale(), Locale.ShortFormat) : "—"
     }
     function activate(r) {
         if (r.kind === "test") controllers.startTest(r.data.key)
         else if (r.kind === "wizard") controllers.startWizard(r.data.key)
         else if (r.kind === "reset") controllers.resetMapping(r.data.key)
+        else if (r.kind === "virtual") {
+            const v = r.data
+            win.ask({title: qsTr("Delete this virtual controller?"), subtitle: v.name + " · " + kindText(v.kind), icon: "pad",
+                     text: v.kind === "padmap" ? qsTr("It carries the buttons you saved for a controller. Deleting it deletes those buttons: that controller goes back to its default buttons.")
+                         : v.kind === "sunshine" ? qsTr("Sunshine cannot drop one remote player: their controllers are all freed together, and whoever plays over the network connects again.")
+                         : qsTr("Another program made it: the controller services start over and only what is really connected comes back."),
+                     actions: [{id: "yes", label: qsTr("Delete"), danger: true}, {id: "cancel", label: qsTr("Cancel")}], choice: 1},
+                    (id) => { if (id === "yes") controllers.removeVirtual(v.path) })
+        } else if (r.kind === "saved") {
+            const m = r.data
+            win.ask({title: qsTr("Delete the saved buttons?"), subtitle: m.name, icon: "settings",
+                     text: qsTr("The controller goes back to its default buttons. You can set them up again at any time."),
+                     actions: [{id: "yes", label: qsTr("Delete"), danger: true}, {id: "cancel", label: qsTr("Cancel")}], choice: 1},
+                    (id) => { if (id === "yes") controllers.forgetMapping(m.key) })
+        } else if (r.kind === "restart" && !controllers.restarting) {
+            win.ask({title: qsTr("Delete all virtual controllers and reconnect?"), icon: "refresh",
+                     text: qsTr("Every virtual controller is removed and made again only for the controllers connected now. Saved buttons are kept. Whoever plays over the network connects again."),
+                     warning: qsTr("Disconnected and connected again, a controller is created again."),
+                     actions: [{id: "yes", label: qsTr("Delete all and reconnect"), danger: true}, {id: "cancel", label: qsTr("Cancel")}], choice: 1},
+                    (id) => { if (id === "yes") controllers.restartAll() })
+        }
     }
 
     // what the assistant asks for each part
@@ -109,7 +156,8 @@ FocusScope {
             title: modelData.title
             subtitle: modelData.subtitle
             value: modelData.value
-            valueColor: modelData.kind === "device" && modelData.data.custom ? Theme.ok : Theme.textDim
+            valueColor: (modelData.kind === "device" && modelData.data.custom) || modelData.active === true ? Theme.ok : Theme.textDim
+            opacity: modelData.kind === "header" ? 0.9 : 1
             focus: ListView.isCurrentItem
             onActivated: page.activate(modelData)
             MouseArea { anchors.fill: parent; onClicked: { list.currentIndex = index; page.activate(modelData) } }

@@ -118,6 +118,22 @@ def delete_mapping(key: str, config: Path = CONFIG) -> None:
         pass
 
 
+def saved_mappings(config: Path = CONFIG) -> list[tuple[str, str, int]]:
+    """(key, controller name, saved at) of every saved mapping, newest first."""
+    out = []
+    try:
+        files = list(config.glob("*.json"))
+    except OSError:
+        return []
+    for f in files:
+        try:
+            data = json.loads(f.read_text())
+            out.append((f.stem, str(data.get("name") or f.stem), int(data.get("saved") or f.stat().st_mtime)))
+        except (OSError, ValueError, TypeError, AttributeError):
+            continue
+    return sorted(out, key=lambda t: -t[2])
+
+
 def config_stamp(config: Path = CONFIG) -> tuple:
     """Changes whenever a mapping is saved or deleted."""
     try:

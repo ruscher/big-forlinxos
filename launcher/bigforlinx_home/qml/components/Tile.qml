@@ -151,14 +151,16 @@ FocusScope {
             }
         }
 
-        // narrow: the name, centered
+        // narrow: the name, centered (smaller rather than cut: eight cards)
         Text {
-            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Theme.px(16); bottomMargin: Theme.px(26) }
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Theme.px(10); bottomMargin: Theme.px(26) }
             opacity: 1 - tile.openAmount
             visible: opacity > 0.01
             horizontalAlignment: Text.AlignHCenter
             text: tile.title
             color: "#ffffff"
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Theme.px(15)
             elide: Text.ElideRight
             font { family: Theme.font; pixelSize: Theme.fontBody; weight: Font.Bold }
         }

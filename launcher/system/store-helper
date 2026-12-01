@@ -1,0 +1,154 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Big ForlinxOS Store: install or remove one game package as root.
+
+    store-helper install <package> <download folder on a storage device>
+    store-helper remove <package>
+
+Run by the launcher through pkexec; 50-bigforlinx-store.rules lets only the
+console user at the TV do it without a password. Everything is checked
+here again, as root:
+- install: the package is a game of the Store's catalog (AppStream category
+  Game, as the launcher shows it) or the catalog itself; the folder is a
+  directory on a mounted storage device under /run/media (never the internal
+  memory): pacman downloads there (--cachedir) and installs;
+- remove: only a package this helper installed (listed in
+  /var/lib/bigforlinx/store-installed), never a system package.
+Output: pacman's lines, plus "STAGE <name>" and "ERROR <reason>" lines the
+launcher reads.
+"""
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, "/usr/lib/bigforlinx/home")
+
+PKG = re.compile(r"^[a-z0-9@_+][a-z0-9@._+-]{0,127}$")
+INSTALLED = Path("/var/lib/bigforlinx/store-installed")
+MEDIA = Path("/run/media")
+CATALOG_PACKAGE = "archlinux-appstream-data"
+
+
+def say(line: str) -> None:
+    print(line, flush=True)
+
+
+def fail(reason: str, code: int = 1) -> int:
+    say(f"ERROR {reason}")
+    return code
+
+
+def is_catalog_game(pkg: str) -> bool:
+    from bigforlinx_home import store
+    return pkg in store.parse_catalog(store.catalog_files(), langs=[])
+
+
+def device_folder(path: str) -> Path | None:
+    """The folder, resolved, when it lies on a storage device mounted under
+    /run/media/<user>/<device> (no symlink leads elsewhere)."""
+    try:
+        real = Path(path).resolve(strict=True)
+    except (OSError, RuntimeError):
+        return None
+    try:
+        rel = real.relative_to(MEDIA)
+    except ValueError:
+        return None
+    if len(rel.parts) < 2 or not real.is_dir():
+        return None
+    mount = MEDIA / rel.parts[0] / rel.parts[1]
+    return real if os.path.ismount(mount) else None
+
+
+def installed_list() -> list[str]:
+    try:
+        return [ln.strip() for ln in INSTALLED.read_text().splitlines() if ln.strip()]
+    except OSError:
+        return []
+
+
+def save_list(names: list[str]) -> None:
+    INSTALLED.parent.mkdir(parents=True, exist_ok=True)
+    tmp = INSTALLED.with_suffix(".tmp")
+    tmp.write_text("".join(f"{n}\n" for n in sorted(set(names))))
+    os.replace(tmp, INSTALLED)
+
+
+def download_config() -> Path:
+    """pacman.conf without DownloadUser: pacman 7 downloads as the "alpm"
+    user, who cannot write to a FAT/exFAT/NTFS device (its files all belong
+    to the console user). Root downloads there instead; the signatures are
+    still checked as always."""
+    text = Path("/etc/pacman.conf").read_text()
+    lines = [("#" + ln if re.match(r"\s*DownloadUser\s*=", ln) else ln) for ln in text.splitlines()]
+    run = Path("/run/bigforlinx-store")
+    run.mkdir(mode=0o700, exist_ok=True)
+    conf = run / "pacman.conf"
+    conf.write_text("\n".join(lines) + "\n")
+    return conf
+
+
+def pacman(args: list[str]) -> tuple[int, str]:
+    """Run pacman, passing its output on; returns (exit code, why it failed)."""
+    proc = subprocess.Popen(["pacman", "--noconfirm", "--noprogressbar", *args], stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, text=True, errors="replace",
+                            env={"PATH": "/usr/bin", "LC_ALL": "C"})
+    why = ""
+    assert proc.stdout is not None
+    for line in proc.stdout:
+        line = line.rstrip()
+        say(line)
+        low = line.lower()
+        if "unable to lock database" in low:
+            why = "lock"
+        elif "not enough free disk space" in low:
+            why = "space"
+        elif "failed retrieving file" in low or "failed to retrieve some files" in low:
+            why = why or "download"
+        elif "breaks dependency" in low or "required by" in low:
+            why = "depends"
+        elif line.startswith(":: Retrieving packages"):
+            say("STAGE download")
+        elif line.startswith(":: Processing package changes") or line.startswith("checking package integrity"):
+            say("STAGE install")
+    return proc.wait(), why
+
+
+def main(argv: list[str]) -> int:
+    if os.geteuid() != 0:
+        return fail("denied", 126)
+    if len(argv) == 3 and argv[0] == "install":
+        pkg, folder = argv[1], argv[2]
+        if not PKG.match(pkg) or not (pkg == CATALOG_PACKAGE or is_catalog_game(pkg)):
+            return fail("denied", 2)
+        cache = device_folder(folder)
+        if cache is None:
+            return fail("denied", 2)
+        say("STAGE download")
+        code, why = pacman(["--config", str(download_config()), "-S", "--needed", "--cachedir", str(cache), "--", pkg])
+        if code != 0:
+            return fail(why or "failed")
+        if pkg != CATALOG_PACKAGE:
+            save_list(installed_list() + [pkg])
+        return 0
+    if len(argv) == 2 and argv[0] == "remove":
+        pkg = argv[1]
+        if not PKG.match(pkg) or pkg not in installed_list():
+            return fail("denied", 2)
+        say("STAGE remove")
+        code, why = pacman(["-Rns", "--", pkg])
+        if code != 0:
+            if subprocess.run(["pacman", "-Q", "--", pkg], capture_output=True).returncode != 0:
+                save_list([n for n in installed_list() if n != pkg])     # already gone
+                return 0
+            return fail(why or "failed")
+        save_list([n for n in installed_list() if n != pkg])
+        return 0
+    say(__doc__.strip().splitlines()[2])
+    return fail("usage", 2)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

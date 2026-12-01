@@ -28,6 +28,7 @@ DEFAULTS = {
     "topFps": True,             # top bar: frames per second of the stream
     "mangohud": False,          # MangoHud overlay in games (when installed)
     "onlineCovers": True,       # game covers from libretro-thumbnails
+    "browserDevice": "",        # Browser: the storage device chosen last for downloads
 }
 
 THEMES = ("dark", "light", "gamer", "retro", "contrast")

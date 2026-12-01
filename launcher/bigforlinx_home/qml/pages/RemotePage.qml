@@ -119,6 +119,8 @@ FocusScope {
             }
             r.push({icon: "refresh", title: home.appAvailable("remoteplay") ? qsTr("Pair a computer with Big Remote Play") : qsTr("Pair a computer with Moonlight"),
                     subtitle: qsTr("Find PCs on your network, enter the PIN on the PC"), act: "pair"})
+            r.push({icon: "ethernet", title: qsTr("Add a computer by address"),
+                    subtitle: qsTr("IPv4, IPv6 or name, and the port: for PCs the search does not find"), act: "add-host"})
             r.push({icon: "play", title: qsTr("Open Moonlight"), subtitle: qsTr("Full Moonlight interface: apps, settings, statistics"), act: "moonlight"})
             break
         case "net":
@@ -180,6 +182,7 @@ FocusScope {
         case "stream": home.streamApp(r.host, r.app); break
         case "pair": home.openApp(home.appAvailable("remoteplay") ? "remoteplay" : "moonlight"); break
         case "moonlight": home.openApp("moonlight"); break
+        case "add-host": win.open("RemoteEntryPage", {mode: "host"}); break
         case "ts-connect": remoteplay.tailscaleConnect(); break
         case "ts-pause": remoteplay.tailscalePause(); break
         case "ts-off": remoteplay.tailscaleService(false); break
