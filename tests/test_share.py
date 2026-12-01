@@ -201,6 +201,22 @@ class ConsoleShareTest(unittest.TestCase):
         self.assertNotIn(["systemctl", "--user", "stop", share.UNIT], self.calls)
         self.assertEqual(UNIT["pid"], 31337)
 
+    def test_running_sharing_is_remembered_as_on(self):
+        # Sunshine already up (left running by an earlier launcher) while the
+        # setting said off: after the next reboot nobody could connect
+        wanted = []
+        self.s.wanted.connect(wanted.append)
+        UNIT["pid"] = 31337
+        self.s.refresh()
+        self.assertTrue(wait(lambda: self.s.running and not self.s.busy))
+        self.assertEqual(wanted, [True])
+        self.s.refresh()                                   # still running: nothing new to record
+        self.assertTrue(wait(lambda: not self.s.busy))
+        self.assertEqual(wanted, [True])
+        self.s.setSharing(False)
+        self.assertTrue(wait(lambda: not self.s.running and not self.s.busy))
+        self.assertEqual(wanted, [True, False])
+
     def test_turning_off_stops_the_service(self):
         self.turn_on()
         self.s.setSharing(False)

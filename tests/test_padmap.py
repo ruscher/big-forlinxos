@@ -121,6 +121,38 @@ class Files(unittest.TestCase):
         self.assertTrue(pm.is_virtual("Sunshine (libvirtualhid) X-Box 360 Controller", ""))
         self.assertFalse(pm.is_virtual(pm.VIRTUAL_NAME, "usb-xhci-hcd.0.auto-1/input0"))
 
+    def test_mapped_controller_is_hidden_from_games(self):
+        """The grabbed controller took a RetroArch port of its own: the real
+        player ended up as player 3 in a two-player game."""
+        with tempfile.TemporaryDirectory() as d:
+            other, mine = Path(d) / "ana", Path(d) / "big"
+            key = pm.device_key(0x3537, 0x1041, "Zikway HID gamepad")
+            pm.save_mapping(key, "Zikway HID gamepad", {"a": {"t": "key", "c": 0x122}}, mine)
+            configs = [other, mine]
+            phys = "usb-xhci-hcd.6.auto-1.3/input0"
+            self.assertTrue(pm.hidden_from_games("Zikway HID gamepad", phys, 0x3537, 0x1041, configs))
+            # its virtual Xbox 360 controller, other controllers, remote players: games keep them
+            self.assertFalse(pm.hidden_from_games(pm.VIRTUAL_NAME, f"{pm.VIRTUAL_PHYS}/{phys}",
+                                                  pm.VIRTUAL_VENDOR, pm.VIRTUAL_PRODUCT, configs))
+            self.assertFalse(pm.hidden_from_games("8BitDo Pro 2", phys, 0x2DC8, 0x6006, configs))
+            self.assertFalse(pm.hidden_from_games("Sunshine (libvirtualhid) X-Box 360 Controller", "",
+                                                  0x045E, 0x028E, configs))
+            pm.delete_mapping(key, mine)
+            self.assertFalse(pm.hidden_from_games("Zikway HID gamepad", phys, 0x3537, 0x1041, configs))
+
+    def test_udev_rule_hides_mapped_controllers_after_uaccess(self):
+        tree = Path(__file__).resolve().parents[1]
+        system = tree / "launcher/system"
+        rule = (system / "75-bigforlinx-padmap.rules").read_text()
+        self.assertIn('IMPORT{program}="/usr/lib/bigforlinx/padmap-hidden %k"', rule)
+        self.assertIn('ENV{BIGFORLINX_PADMAP}=="1", ENV{ID_INPUT_JOYSTICK}=""', rule)
+        helper = system / "padmap-hidden"
+        self.assertTrue(os.access(helper, os.X_OK))
+        self.assertIn("hidden_from_games", helper.read_text())
+        pkgbuild = (tree / "packages/bigforlinx-home/PKGBUILD").read_text()
+        self.assertIn("/usr/lib/bigforlinx/padmap-hidden", pkgbuild)
+        self.assertIn("/usr/lib/udev/rules.d/75-bigforlinx-padmap.rules", pkgbuild)
+
 
 
 class Names(unittest.TestCase):

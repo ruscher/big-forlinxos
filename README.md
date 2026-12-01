@@ -8,7 +8,7 @@ Um console de TV aberto para a Forlinx OK3576-C (Rockchip RK3576), sobre Arch Li
 
 <p align="center">
   <a href="https://github.com/ruscher/big-forlinxos/actions/workflows/ci.yml"><img src="https://github.com/ruscher/big-forlinxos/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/vers%C3%A3o-0.3.0-22d3ee" alt="versão 0.3.0">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-0.3.1-22d3ee" alt="versão 0.3.1">
   <img src="https://img.shields.io/badge/estado-pr%C3%A9--alfa-f59e0b" alt="pré-alfa">
   <img src="https://img.shields.io/badge/placa-OK3576--C%20(RK3576)-a78bfa" alt="OK3576-C">
   <img src="https://img.shields.io/badge/Linux-7.3%20mainline-34d399" alt="Linux 7.3">
@@ -18,7 +18,7 @@ Um console de TV aberto para a Forlinx OK3576-C (Rockchip RK3576), sobre Arch Li
 ![Big ForlinxOS: tela inicial](docs/img/home-pt_BR.jpg)
 
 > [!NOTE]
-> **Pré-alfa (0.3.0).** A interface, o pipeline de build e o device tree mainline
+> **Pré-alfa (0.3.1).** A interface, o pipeline de build e o device tree mainline
 > funcionam na placa; a validação de longa duração ainda está em curso. Nada aqui
 > é apresentado como testado sem evidência: veja
 > [docs/30-PROGRESS.md](docs/30-PROGRESS.md) e o
@@ -64,13 +64,13 @@ Capturas reais da placa (1080p), exceto o tema claro (Xvfb).
 ### 🎛️ Controles
 - **Testar os botões**: um desenho do controle acende ao vivo (segure B para sair).
 - **Configurar os botões**: um assistente pede cada botão, direcional, gatilho e analógico; o que o controle não tiver é pulado sozinho.
-- O mapeamento é aplicado pelo serviço `bigforlinx-padmap`, que troca o controle por um Xbox 360 virtual idêntico ao do driver `xpad`, de modo que todos os emuladores o reconhecem sem configuração.
+- O mapeamento é aplicado pelo serviço `bigforlinx-padmap`, que troca o controle por um Xbox 360 virtual idêntico ao do driver `xpad`, de modo que todos os emuladores o reconhecem sem configuração. O controle original deixa de ser anunciado como joystick aos jogos (regra udev `75-bigforlinx-padmap`), então ele não ocupa uma porta "morta" no RetroArch: o jogador 2 é mesmo o segundo controle.
 - **Controles virtuais**: lista os controles criados por software (gêmeos Xbox 360, jogadores remotos do Sunshine), ativos ou inativos, com a data do último uso; apaga um a um ou todos de uma vez.
 - **Modo Desktop**: o controle vira mouse (cliques esquerdo e direito, rolagem) e abre o teclado virtual.
 
 ### 📡 Streaming
 - **Remote Play**: Moonlight compilado com FFmpeg V4L2 Request (decodificação na VPU, cópia zero para a GPU). Um PC fora da busca automática entra por endereço IPv4, IPv6 ou nome, com porta.
-- **Compartilhar este console**: Sunshine para aarch64 com captura KMS, áudio que continua na TV, 60 FPS / 8 Mbps e FEC que aumenta quando o cliente perde quadros. A escolha é lembrada depois de reiniciar.
+- **Compartilhar este console**: Sunshine para aarch64 com captura KMS, áudio que continua na TV, 60 FPS / 8 Mbps e FEC que aumenta quando o cliente perde quadros. A escolha é lembrada depois de reiniciar, e um compartilhamento que já estava ativo quando o launcher abriu também passa a ser lembrado como ligado.
 
 ### ⚙️ Configurações
 Tema, tamanho da interface, data e hora pela internet, fuso horário, barra superior, MangoHud, capas pela internet, armazenamento (lixeira, histórico de organização, jogos ocultos), controles, BIOS e senha de administrador.

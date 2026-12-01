@@ -5,10 +5,11 @@
 # of copying files by hand. Built from the tree it sits in (no download):
 # pkgver must match bigforlinx_home.__version__ (checked by tests/test_packaging.py).
 # The session scripts, units and system settings stay in rootfs/overlay; the
-# Store's helper, its PolicyKit rule and bigforlinx-padmouse come with it
+# Store's helper, its PolicyKit rule, bigforlinx-padmouse and the udev rule that
+# hides mapped controllers from games come with it
 # (launcher/system), so boards already installed get them with pacman.
 pkgname=bigforlinx-home
-pkgver=0.3.0
+pkgver=0.3.1
 pkgrel=1
 pkgdesc='Big ForlinxOS Home - TV and controller launcher (games, Remote Play, media, settings)'
 arch=('any')
@@ -43,6 +44,10 @@ package() {
 	install -Dm755 "$_tree/launcher/system/store-helper" "$pkgdir/usr/lib/bigforlinx/store-helper"
 	install -d -o root -g 102 -m 750 "$pkgdir/usr/share/polkit-1/rules.d"
 	install -m644 "$_tree/launcher/system/50-bigforlinx-store.rules" "$pkgdir/usr/share/polkit-1/rules.d/"
+	# a controller bigforlinx-padmap takes over is no joystick for games
+	# (RetroArch gave the grabbed one a port of its own: a dead player 2)
+	install -Dm755 "$_tree/launcher/system/padmap-hidden" "$pkgdir/usr/lib/bigforlinx/padmap-hidden"
+	install -Dm644 "$_tree/launcher/system/75-bigforlinx-padmap.rules" "$pkgdir/usr/lib/udev/rules.d/75-bigforlinx-padmap.rules"
 	# the controller as mouse and keyboard (Desktop mode starts it)
 	install -Dm755 "$_tree/launcher/system/bigforlinx-padmouse" "$pkgdir/usr/bin/bigforlinx-padmouse"
 	install -Dm644 "$_tree/branding/logo.png" "$pkgdir/usr/share/pixmaps/bigforlinx.png"

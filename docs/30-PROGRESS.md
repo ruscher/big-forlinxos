@@ -240,6 +240,16 @@ Shenmue foi convertido de 3 × `.7z` (cue/bin) para 3 CHDs verificados
 (3,6 → 1,2 GB) com `.m3u`. Sistemas sem emulador viável nesta placa (PS3,
 Xbox, Switch) ficaram em `Outros sistemas (não rodam na placa)/`, fora da busca.
 
+## 01/12/2026 (tarde) — 0.3.1: acesso remoto e controles
+
+| Entrega | Evidência |
+|---|---|
+| `ruscher.dpdns.org` parou de responder após reinícios: o compartilhamento estava gravado como desligado enquanto o Sunshine rodava. O launcher agora grava como ligado todo compartilhamento que encontra rodando | `tests/test_share.py`; após o reinício forçado das 14:52 o Sunshine voltou sozinho em ~15 s |
+| Pareamento de um amigo pela internet: "Falha ao se conectar" logo após o PIN. Causa do lado do cliente: uma "bigforlinx" antiga salva no Moonlight dele (certificado velho → HTTPS recusado → tratado como offline, sem pedir o PIN). Excluir o PC no Moonlight e parear de novo resolveu | log detalhado do Sunshine; pareamento conferido com um cliente de pareamento próprio pelo domínio |
+| Controle mapeado em *Controles* virava jogador 3: o RetroArch dava uma porta ao controle original capturado pelo `bigforlinx-padmap`. Regra udev `75-bigforlinx-padmap` + `padmap-hidden` (pacote `bigforlinx-home`) tiram `ID_INPUT_JOYSTICK` dele | na placa: o controle original some da lista de joysticks, o virtual e o do Sunshine continuam; Zikway virou jogador 2 no Streets of Rage 2; `tests/test_padmap.py` |
+| Controle do jogador remoto "virava mouse": opção *Usar o controle para mover o mouse* do Moonlight (segurar START ~1 s), ligada por padrão no Big Remote Play | só pacotes de mouse chegavam à placa; com o modo controle o Top Gear respondeu |
+| Dois reinícios forçados pelo watchdog (14:52 e 14:58) | o segundo registrou dezenas de `mmc0: running CQE recovery` (eMMC) durante leitura pesada; correção (desligar o CQE do eMMC) pendente de autorização |
+
 ## 01/12/2026 — 0.3.0: Loja, Navegador, controle como mouse, boot com splash, PS1/PSP fluidos
 
 | Entrega | Evidência |

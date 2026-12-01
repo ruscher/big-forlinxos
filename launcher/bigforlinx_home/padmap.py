@@ -92,6 +92,22 @@ def is_virtual(name: str, phys: str) -> bool:
     return phys.startswith(VIRTUAL_PHYS) or "Sunshine" in name or "libvirtualhid" in name
 
 
+def hidden_from_games(name: str, phys: str, vendor: int, product: int,
+                      configs: list[Path]) -> bool:
+    """A controller bigforlinx-padmap takes over (a mapping is saved for it in
+    one of these config folders): games must not count it as a joystick.
+
+    padmapd grabs it and games get the virtual Xbox 360 controller instead,
+    but RetroArch and SDL list joysticks from udev and kept the grabbed one:
+    a dead pad on a port of its own (player 2), the real one on the next
+    (player 3: no one in a two-player game). 75-bigforlinx-padmap.rules asks
+    this through /usr/lib/bigforlinx/padmap-hidden."""
+    if is_virtual(name, phys):
+        return False
+    key = device_key(vendor, product, name)
+    return any(load_mapping(key, c) for c in configs)
+
+
 def load_mapping(key: str, config: Path = CONFIG) -> dict | None:
     try:
         data = json.loads((config / f"{key}.json").read_text())

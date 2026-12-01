@@ -907,9 +907,14 @@ def main() -> int:
     ctx.setContextProperty("share", share)
     share.resumeTv()                            # 720p again if a device is watching
     share.wanted.connect(lambda on: settings.set("sharing", bool(on)))
-    if settings.get("sharing") and share.available and not os.environ.get("BIGFORLINX_SCREENSHOT"):
-        # it was on before the board restarted (or the session crashed)
-        QTimer.singleShot(3000, lambda: share.setSharing(True))
+    if share.available and not os.environ.get("BIGFORLINX_SCREENSHOT"):
+        if settings.get("sharing"):
+            # it was on before the board restarted (or the session crashed)
+            QTimer.singleShot(3000, lambda: share.setSharing(True))
+        else:
+            # already running (started before this launcher): it is then on,
+            # and is remembered so for the next boot
+            QTimer.singleShot(3000, share.refresh)
     # the Store: games for Linux, downloaded to a storage device
     game_store = store.Store()
     game_store.message.connect(home.toast)

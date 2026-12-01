@@ -1,0 +1,41 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""udev helper for 75-bigforlinx-padmap.rules: prints BIGFORLINX_PADMAP=1 for
+a controller that has a mapping saved in Settings > Controllers (in any
+user's ~/.config/bigforlinx/controllers). The rule then stops announcing it as
+a joystick: bigforlinx-padmap grabs it and games play with its virtual Xbox
+360 controller, so RetroArch and SDL must not give the grabbed one a port.
+
+The launcher, padmapd and the Settings page read controllers with evdev, not
+through this property: they still see it.
+
+Usage: padmap-hidden <kernel name, e.g. event7>"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, "/usr/lib/bigforlinx/home")
+
+
+def main() -> int:
+    from bigforlinx_home import padmap as pm
+    if len(sys.argv) != 2 or "/" in sys.argv[1]:
+        return 1
+    dev = Path("/sys/class/input") / sys.argv[1] / "device"
+
+    def attr(name: str) -> str:
+        try:
+            return (dev / name).read_text(errors="replace").strip()
+        except OSError:
+            return ""
+    try:
+        vendor, product = int(attr("id/vendor"), 16), int(attr("id/product"), 16)
+    except ValueError:
+        return 0
+    configs = [home / ".config/bigforlinx/controllers" for home in sorted(Path("/home").glob("*"))]
+    if pm.hidden_from_games(attr("name"), attr("phys"), vendor, product, configs):
+        print("BIGFORLINX_PADMAP=1")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
