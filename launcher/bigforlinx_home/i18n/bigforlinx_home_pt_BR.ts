@@ -692,12 +692,12 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
         <translation>Não foi possível mudar o país do Wi-Fi: %1</translation>
     </message>
     <message>
-        <location filename="../padmouse.py" line="468" />
+        <location filename="../padmouse.py" line="485" />
         <source>Controller as mouse: on</source>
         <translation>Controle como mouse: ligado</translation>
     </message>
     <message>
-        <location filename="../padmouse.py" line="469" />
+        <location filename="../padmouse.py" line="486" />
         <source>Controller as mouse: off (HOME or SELECT + START turns it on)</source>
         <translation>Controle como mouse: desligado (HOME ou SELECT + START liga de novo)</translation>
     </message>
@@ -776,22 +776,27 @@ Procurar jogos nele? Nada é alterado até você escolher o que fazer com eles.<
     </message>
     <message>
         <location filename="../store.py" line="722" />
-        <location filename="../store.py" line="725" />
+        <location filename="../store.py" line="727" />
         <source>permission refused</source>
         <translation>permissão recusada</translation>
     </message>
     <message>
         <location filename="../store.py" line="723" />
+        <source>this device cannot receive the download safely: use a pendrive or card in FAT/exFAT, or a Linux file system</source>
+        <translation>este dispositivo não recebe o download com segurança: use um pendrive ou cartão em FAT/exFAT, ou um sistema de arquivos Linux</translation>
+    </message>
+    <message>
+        <location filename="../store.py" line="725" />
         <source>other programs need it</source>
         <translation>outros programas precisam dele</translation>
     </message>
     <message>
-        <location filename="../store.py" line="726" />
+        <location filename="../store.py" line="728" />
         <source>%1 was not installed</source>
         <translation>%1 não foi instalado</translation>
     </message>
     <message>
-        <location filename="../store.py" line="726" />
+        <location filename="../store.py" line="728" />
         <source>%1 was not removed</source>
         <translation>%1 não foi removido</translation>
     </message>

@@ -134,6 +134,21 @@ foi adicionado (4 MB; o `libjxl` já vinha instalado).
 - O pacman 7 baixa como o usuário `alpm`, que não consegue gravar num exFAT do
   usuário. Por isso o helper usa uma cópia do `pacman.conf` sem
   `DownloadUser`. As assinaturas continuam verificadas.
+- Como o download é feito pelo root numa pasta do usuário, um link simbólico
+  plantado ali (`pacote.part` → um arquivo do sistema) faria o root gravar
+  nesse arquivo. Por isso o pacman baixa numa subpasta privada,
+  `.bigforlinx-download`:
+  - em sistemas de arquivos com links (ext4, btrfs…), ela é do root e tem modo
+    `0700`, e um dispositivo que não aceita isso é recusado;
+  - FAT/exFAT não têm links simbólicos, então não há o que plantar;
+  - links deixados ali são apagados antes do download;
+  - a pasta é passada ao pacman como descritor (`/proc/self/fd/N`), não como
+    caminho;
+  - no fim, os pacotes são movidos para a pasta visível com `rename`, que não
+    segue links.
+
+  Testado na placa com um link plantado num ext4: o link foi removido e o
+  arquivo alvo ficou intacto.
 
 **Teste na placa (01/12).**
 

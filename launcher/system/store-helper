@@ -11,7 +11,10 @@ here again, as root:
 - install: the package is a game of the Store's catalog (AppStream category
   Game, as the launcher shows it) or the catalog itself; the folder is a
   directory on a mounted storage device under /run/media (never the internal
-  memory): pacman downloads there (--cachedir) and installs;
+  memory). pacman downloads into a private subfolder of it that the console
+  user cannot change while root writes there (a symlink planted in a
+  user-writable cache would let root's download write through it), then the
+  packages are moved to the folder itself;
 - remove: only a package this helper installed (listed in
   /var/lib/bigforlinx/store-installed), never a system package.
 Output: pacman's lines, plus "STAGE <name>" and "ERROR <reason>" lines the
@@ -19,6 +22,7 @@ launcher reads.
 """
 import os
 import re
+import stat
 import subprocess
 import sys
 from pathlib import Path
@@ -29,6 +33,11 @@ PKG = re.compile(r"^[a-z0-9@_+][a-z0-9@._+-]{0,127}$")
 INSTALLED = Path("/var/lib/bigforlinx/store-installed")
 MEDIA = Path("/run/media")
 CATALOG_PACKAGE = "archlinux-appstream-data"
+PRIVATE = ".bigforlinx-download"        # root's download folder inside the chosen one
+# file systems without symlinks: nothing can be planted, and they cannot
+# give a folder to root (every file belongs to the mounting user)
+NO_SYMLINKS = frozenset({"vfat", "msdos", "exfat"})
+PACKAGE_FILE = re.compile(r"\.pkg\.tar(\.[a-z0-9]+)?(\.sig)?$")
 
 
 def say(line: str) -> None:
@@ -45,9 +54,9 @@ def is_catalog_game(pkg: str) -> bool:
     return pkg in store.parse_catalog(store.catalog_files(), langs=[])
 
 
-def device_folder(path: str) -> Path | None:
-    """The folder, resolved, when it lies on a storage device mounted under
-    /run/media/<user>/<device> (no symlink leads elsewhere)."""
+def device_mount(path: str) -> tuple[Path, Path] | None:
+    """(folder, device mount point), resolved, when the folder lies on a
+    storage device mounted under /run/media/<user>/<device>."""
     try:
         real = Path(path).resolve(strict=True)
     except (OSError, RuntimeError):
@@ -59,7 +68,66 @@ def device_folder(path: str) -> Path | None:
     if len(rel.parts) < 2 or not real.is_dir():
         return None
     mount = MEDIA / rel.parts[0] / rel.parts[1]
-    return real if os.path.ismount(mount) else None
+    return (real, mount) if os.path.ismount(mount) else None
+
+
+def device_folder(path: str) -> Path | None:
+    found = device_mount(path)
+    return found[0] if found else None
+
+
+def fs_type(mount: Path) -> str:
+    kind = ""
+    try:
+        for line in Path("/proc/self/mounts").read_text().splitlines():
+            parts = line.split()
+            if len(parts) >= 3 and parts[1].replace("\\040", " ") == str(mount):
+                kind = parts[2]                     # the last mount there wins
+    except OSError:
+        pass
+    return kind
+
+
+def open_dir(name, dir_fd=None) -> int:
+    return os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=dir_fd)
+
+
+def private_cache(folder_fd: int, fstype: str) -> int:
+    """The download folder root's pacman writes in, as a descriptor: on a
+    file system with symlinks it belongs to root (0700), so the console user
+    can neither plant a link in it nor change it during the download.
+    Leftovers that are not plain files are removed."""
+    try:
+        os.mkdir(PRIVATE, 0o700, dir_fd=folder_fd)
+    except FileExistsError:
+        pass
+    fd = open_dir(PRIVATE, folder_fd)
+    try:
+        if fstype not in NO_SYMLINKS:
+            os.fchown(fd, 0, 0)
+            os.fchmod(fd, 0o700)
+            st = os.fstat(fd)
+            if st.st_uid != 0 or st.st_mode & 0o077:
+                raise PermissionError("the device does not keep root's ownership")
+        for name in os.listdir(fd):
+            st = os.stat(name, dir_fd=fd, follow_symlinks=False)
+            if stat.S_ISDIR(st.st_mode):
+                raise PermissionError(f"unexpected folder {name!r} in the download folder")
+            if not stat.S_ISREG(st.st_mode):
+                os.unlink(name, dir_fd=fd)
+    except BaseException:
+        os.close(fd)
+        raise
+    return fd
+
+
+def publish(cache_fd: int, folder_fd: int) -> None:
+    """Downloaded packages into the folder the user chose (rename never
+    follows a link at the destination); partial downloads stay to resume."""
+    for name in os.listdir(cache_fd):
+        st = os.stat(name, dir_fd=cache_fd, follow_symlinks=False)
+        if stat.S_ISREG(st.st_mode) and PACKAGE_FILE.search(name):
+            os.replace(name, name, src_dir_fd=cache_fd, dst_dir_fd=folder_fd)
 
 
 def installed_list() -> list[str]:
@@ -90,11 +158,11 @@ def download_config() -> Path:
     return conf
 
 
-def pacman(args: list[str]) -> tuple[int, str]:
+def pacman(args: list[str], fds: tuple[int, ...] = ()) -> tuple[int, str]:
     """Run pacman, passing its output on; returns (exit code, why it failed)."""
     proc = subprocess.Popen(["pacman", "--noconfirm", "--noprogressbar", *args], stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, text=True, errors="replace",
-                            env={"PATH": "/usr/bin", "LC_ALL": "C"})
+                            env={"PATH": "/usr/bin", "LC_ALL": "C"}, pass_fds=fds)
     why = ""
     assert proc.stdout is not None
     for line in proc.stdout:
@@ -111,7 +179,7 @@ def pacman(args: list[str]) -> tuple[int, str]:
             why = "depends"
         elif line.startswith(":: Retrieving packages"):
             say("STAGE download")
-        elif line.startswith(":: Processing package changes") or line.startswith("checking package integrity"):
+        elif line.startswith((":: Processing package changes", "checking package integrity")):
             say("STAGE install")
     return proc.wait(), why
 
@@ -123,11 +191,34 @@ def main(argv: list[str]) -> int:
         pkg, folder = argv[1], argv[2]
         if not PKG.match(pkg) or not (pkg == CATALOG_PACKAGE or is_catalog_game(pkg)):
             return fail("denied", 2)
-        cache = device_folder(folder)
-        if cache is None:
+        found = device_mount(folder)
+        if found is None:
             return fail("denied", 2)
-        say("STAGE download")
-        code, why = pacman(["--config", str(download_config()), "-S", "--needed", "--cachedir", str(cache), "--", pkg])
+        real, mount = found
+        try:
+            folder_fd = open_dir(real)
+        except OSError:
+            return fail("denied", 2)
+        try:
+            # the folder opened is still on that device (no component swapped meanwhile)
+            if os.fstat(folder_fd).st_dev != os.stat(mount).st_dev:
+                return fail("denied", 2)
+            try:
+                cache_fd = private_cache(folder_fd, fs_type(mount))
+            except OSError:
+                return fail("device", 2)
+            try:
+                say("STAGE download")
+                code, why = pacman(["--config", str(download_config()), "-S", "--needed",
+                                    "--cachedir", f"/proc/self/fd/{cache_fd}", "--", pkg], fds=(cache_fd,))
+                try:
+                    publish(cache_fd, folder_fd)
+                except OSError:
+                    pass                            # installed anyway; the files stay in the cache
+            finally:
+                os.close(cache_fd)
+        finally:
+            os.close(folder_fd)
         if code != 0:
             return fail(why or "failed")
         if pkg != CATALOG_PACKAGE:
@@ -140,7 +231,7 @@ def main(argv: list[str]) -> int:
         say("STAGE remove")
         code, why = pacman(["-Rns", "--", pkg])
         if code != 0:
-            if subprocess.run(["pacman", "-Q", "--", pkg], capture_output=True).returncode != 0:
+            if subprocess.run(["pacman", "-Q", "--", pkg], check=False, capture_output=True).returncode != 0:
                 save_list([n for n in installed_list() if n != pkg])     # already gone
                 return 0
             return fail(why or "failed")

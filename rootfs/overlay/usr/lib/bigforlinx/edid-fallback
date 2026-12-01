@@ -10,8 +10,9 @@
 #
 # Runs at boot and on DRM hotplug events. The override is reset when the
 # display is unplugged so the next display gets probed for its real EDID.
-# It also keeps /usr/lib/firmware/edid/bigforlinx-fallback.bin, the EDID the
-# kernel uses from the start of the boot (drm.edid_firmware in boot.conf).
+# A display found without EDID also gets /usr/lib/firmware/edid/
+# bigforlinx-fallback.bin, the EDID the kernel then uses from the start of
+# the boot (drm.edid_firmware in boot.conf).
 set -uo pipefail
 umask 022
 
@@ -40,12 +41,17 @@ fi
 
 # The same EDID as kernel firmware: boot.conf's drm.edid_firmware makes the
 # display driver start in this mode, with no 1024x768 -> 1080p switch (and
-# the TV's resync) in the middle of the boot splash. Used from the next boot;
-# while the file is missing the kernel reads DDC as before.
+# the TV's resync) in the middle of the boot splash. While the file is
+# missing the kernel reads DDC as before. It is written only after a display
+# was found without a readable EDID (the firmware replaces DDC from then on,
+# so a display that reports its own EDID must never trigger it), and kept in
+# step with display.conf. Delete it to have DDC probed again.
 FW=/usr/lib/firmware/edid/bigforlinx-fallback.bin
-if ! cmp -s "$edid" "$FW"; then
+boot_edid() {
+	cmp -s "$edid" "$FW" && return 0
 	install -Dm644 "$edid" "$FW" && log "boot EDID set to $HDMI_FALLBACK_MODE (next boot)"
-fi
+}
+[[ -e $FW ]] && boot_edid          # the fallback mode changed in display.conf
 
 for conn in /sys/class/drm/card*-HDMI-A-*; do
 	[[ -e $conn/status ]] || continue
@@ -70,6 +76,7 @@ for conn in /sys/class/drm/card*-HDMI-A-*; do
 	fi
 	cat "$edid" > "$dbg/edid_override"
 	touch "$mark"
+	boot_edid
 	echo detect > "$conn/status"
 	log "$name: EDID unreadable, using the fallback EDID (preferred $HDMI_FALLBACK_MODE)"
 done

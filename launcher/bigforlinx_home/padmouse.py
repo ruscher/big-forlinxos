@@ -178,9 +178,9 @@ class Reader(threading.Thread):
     """Reads every controller; buttons go to the main thread, stick
     positions are kept for the pointer timer."""
 
-    def __init__(self, on_button, on_axis) -> None:
+    def __init__(self, on_button, on_axis, on_drop=None) -> None:
         super().__init__(name="padmouse-reader", daemon=True)
-        self.on_button, self.on_axis = on_button, on_axis
+        self.on_button, self.on_axis, self.on_drop = on_button, on_axis, on_drop
         self.devs: dict[str, tuple] = {}
         self.stop = threading.Event()
 
@@ -205,6 +205,8 @@ class Reader(threading.Thread):
                 dev.close()
             except OSError:
                 pass
+            if self.on_drop:
+                self.on_drop(path)           # its last stick position must not stay
 
     def run(self) -> None:
         last_scan = 0.0
@@ -311,7 +313,7 @@ class PadMouse:
         self.timer = QTimer()
         self.timer.setInterval(int(TICK * 1000))
         self.timer.timeout.connect(self.tick)
-        self.reader = Reader(lambda b, down: self.bridge.button.emit(b, down), self._axis)
+        self.reader = Reader(lambda b, down: self.bridge.button.emit(b, down), self._axis, self._dropped)
         self.reader.start()
 
     # -- input from the reader thread ---------------------------------------------------
@@ -338,6 +340,21 @@ class PadMouse:
         self.axes.setdefault(path, {})[name] = value
         if abs(value) > DEADZONE:
             self.bridge.wake.emit()
+
+    def _dropped(self, path: str) -> None:
+        """A controller went away: forget its sticks (one unplugged with the
+        stick pushed kept moving the pointer forever) and let go of its d-pad
+        and triggers."""
+        axes = self.axes.pop(path, {})
+        for name, (neg, pos) in (("hx", ("left", "right")), ("hy", ("up", "down"))):
+            v = axes.get(name, 0.0)
+            if v:
+                self.bridge.button.emit(neg if v < 0 else pos, False)
+        if not self.axes:
+            for name, on in self.trig.items():
+                if on:
+                    self.trig[name] = False
+                    self.bridge.button.emit(name, False)
 
     def _wake(self) -> None:
         if not self.timer.isActive():

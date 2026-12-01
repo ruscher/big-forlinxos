@@ -720,6 +720,8 @@ class Store(QObject):
                   "space": tr("not enough free space in the internal memory"),
                   "download": tr("the download failed: check the internet, or update the system"),
                   "denied": tr("permission refused"),
+                  "device": tr("this device cannot receive the download safely: use a pendrive or card in FAT/exFAT, "
+                               "or a Linux file system"),
                   "depends": tr("other programs need it")}.get(why, "")
         if code in (126, 127):
             reason = reason or tr("permission refused")

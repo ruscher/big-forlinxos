@@ -4,6 +4,7 @@ Games > Linux (.desktop entries of category Game)."""
 import gzip
 import importlib.machinery
 import importlib.util
+import os
 import re
 import subprocess
 import sys
@@ -196,12 +197,22 @@ class Helper(unittest.TestCase):
         dev = media / "big" / "PEN"
         (dev / "BigForlinxOS" / "Loja").mkdir(parents=True)
         calls = []
+
+        def fake_pacman(args, fds=()):
+            if "--cachedir" not in args:
+                return 0, ""                                   # remove
+            calls.append((args, fds))
+            cache = args[args.index("--cachedir") + 1]
+            Path(cache, "supertuxkart-1.0-1-aarch64.pkg.tar.zst").write_bytes(b"pkg")
+            Path(cache, "x.pkg.tar.zst.part").write_bytes(b"half")
+            return 0, ""
         with mock.patch.object(self.h.os, "geteuid", return_value=0), \
              mock.patch.object(self.h, "MEDIA", media), \
              mock.patch.object(self.h.os.path, "ismount", lambda p: Path(p) == dev), \
              mock.patch.object(self.h, "is_catalog_game", lambda p: p == "supertuxkart"), \
              mock.patch.object(self.h, "download_config", lambda: Path("/tmp/x.conf")), \
-             mock.patch.object(self.h, "pacman", lambda args: (calls.append(args), (0, ""))[1]), \
+             mock.patch.object(self.h, "fs_type", lambda _m: "exfat"), \
+             mock.patch.object(self.h, "pacman", fake_pacman), \
              mock.patch.object(self.h, "INSTALLED", self.root / "installed"), \
              mock.patch("builtins.print"):
             folder = str(dev / "BigForlinxOS" / "Loja")
@@ -209,13 +220,41 @@ class Helper(unittest.TestCase):
             self.assertEqual(self.h.main(["install", "supertuxkart", str(self.root)]), 2)  # not a device
             self.assertEqual(self.h.main(["install", "supertuxkart", folder + "/../../.."]), 2)
             self.assertEqual(self.h.main(["install", "supertuxkart", folder]), 0)
-            self.assertEqual(calls, [["--config", "/tmp/x.conf", "-S", "--needed", "--cachedir",
-                                      str(Path(folder).resolve()), "--", "supertuxkart"]])
+            self.assertEqual(len(calls), 1)
+            args, fds = calls[0]
+            self.assertEqual(args[:5], ["--config", "/tmp/x.conf", "-S", "--needed", "--cachedir"])
+            self.assertEqual(args[5], f"/proc/self/fd/{fds[0]}")       # a descriptor, not a path
+            self.assertEqual(args[6:], ["--", "supertuxkart"])
+            # the packages end up in the chosen folder; partial downloads stay hidden
+            self.assertTrue((Path(folder) / "supertuxkart-1.0-1-aarch64.pkg.tar.zst").is_file())
+            self.assertTrue((Path(folder) / self.h.PRIVATE / "x.pkg.tar.zst.part").is_file())
             self.assertEqual(self.h.installed_list(), ["supertuxkart"])
             # remove: only what it installed
             self.assertEqual(self.h.main(["remove", "pacman"]), 2)
             self.assertEqual(self.h.main(["remove", "supertuxkart"]), 0)
             self.assertEqual(self.h.installed_list(), [])
+
+    def test_private_cache_drops_planted_links(self):
+        folder = self.root / "Loja"
+        (folder / self.h.PRIVATE).mkdir(parents=True)
+        target = self.root / "precious"
+        target.write_text("root's file")
+        os.symlink(target, folder / self.h.PRIVATE / "game.pkg.tar.zst.part")
+        ffd = self.h.open_dir(folder)
+        try:
+            cfd = self.h.private_cache(ffd, "exfat")
+            try:
+                self.assertEqual(os.listdir(cfd), [], "the planted link is gone")
+            finally:
+                os.close(cfd)
+            # a file system with symlinks: the folder must become root's, which a
+            # normal user cannot do - refused rather than downloading there
+            if os.geteuid() != 0:
+                with self.assertRaises(PermissionError):
+                    self.h.private_cache(ffd, "ext4")
+        finally:
+            os.close(ffd)
+        self.assertEqual(target.read_text(), "root's file")
 
     def test_download_config_drops_the_download_user(self):
         conf = self.root / "pacman.conf"

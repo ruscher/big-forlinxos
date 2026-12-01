@@ -1057,4 +1057,6 @@ PT_BR = {
         'Nenhum jogo novo encontrado',
     'Starting Big ForlinxOS':
         'Iniciando o Big ForlinxOS',
+    'this device cannot receive the download safely: use a pendrive or card in FAT/exFAT, or a Linux file system':
+        'este dispositivo não recebe o download com segurança: use um pendrive ou cartão em FAT/exFAT, ou um sistema de arquivos Linux',
 }

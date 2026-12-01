@@ -78,9 +78,11 @@ launcher aparecer.
    `modules-load.d` do `bigforlinx-ok3576c-dkms`. O VOP é zerado aos **3,1 s**
    (antes, 5,2 s) e o vídeo sobe aos 4,4 s.
 2. **Já em 1080p.** O kernel não lê o EDID desta placa. Antes, o HDMI subia em
-   1024×768 e trocava para 1080p aos 5,3 s, e a TV ressincronizava. Agora o
-   `bigforlinx-edid-fallback` grava o EDID substituto também em
-   `/usr/lib/firmware/edid/bigforlinx-fallback.bin`, e o `boot.conf` passa
+   1024×768 e trocava para 1080p aos 5,3 s, e a TV ressincronizava. Agora, quando
+   uma tela é encontrada sem EDID legível, o `bigforlinx-edid-fallback` grava o
+   EDID substituto também em `/usr/lib/firmware/edid/bigforlinx-fallback.bin`.
+   Uma tela que informa o próprio EDID nunca gera esse arquivo; para voltar a
+   ler o DDC, basta apagá-lo. O `boot.conf` passa
    `drm.edid_firmware=HDMI-A-1:edid/bigforlinx-fallback.bin`. O vídeo nasce em
    1080p, e os avisos "HDMI Sink doesn't support RGB" sumiram.
 3. **Plymouth com o tema `bigforlinx`**

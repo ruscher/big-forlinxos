@@ -9,6 +9,24 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "launcher"))
 from bigforlinx_home import emuconfig
 
+_isolation = []
+
+
+def setUpModule():
+    # prepare() also applies the one-time performance tuning (tune_once): it
+    # must never reach the real ~/.config of whoever runs the tests
+    tmp = tempfile.TemporaryDirectory()
+    patch = mock.patch.multiple(emuconfig, TUNING={}, TUNING_FILE=Path(tmp.name) / "tuning.json")
+    patch.start()
+    _isolation.extend([patch, tmp])
+
+
+def tearDownModule():
+    patch, tmp = _isolation
+    patch.stop()
+    tmp.cleanup()
+
+
 INI = """[General]
 FirstRun = False
 PauseMenuExitsEmulator = False

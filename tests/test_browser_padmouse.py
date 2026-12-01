@@ -197,6 +197,20 @@ class PadMouseEvents(unittest.TestCase):
         pm.tick()
         self.assertFalse(pm.timer.isActive(), "idle sticks stop the timer")
 
+    def test_unplugged_with_the_stick_pushed_stops_the_pointer(self):
+        E = padmouse.E
+        pm = self.make("desktop")
+        pm._axis("/dev/input/event9", "lx", 1.0)
+        pm._axis("/dev/input/event9", "hx", -1.0)          # d-pad left held too
+        pm.reader.on_drop("/dev/input/event9")              # what Reader._drop calls
+        self.app.processEvents()
+        pm.mouse.events.clear()
+        for _ in range(5):
+            pm.tick()
+        rel = [e for e in pm.mouse.events if e != "syn" and e[0] == E.EV_REL]
+        self.assertEqual(rel, [], "no movement from a controller that is gone")
+        self.assertEqual(pm._stick("lx", "ly"), (0.0, 0.0))
+
 
 if __name__ == "__main__":
     unittest.main()
