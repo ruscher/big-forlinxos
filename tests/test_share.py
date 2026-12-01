@@ -45,6 +45,12 @@ class FakeHost:
         self.pins.append((pin, auth, pairing_id))
         return SimpleNamespace(ok=pin == "1234", status=200)
 
+    closed = 0
+
+    def close_app(self, auth=None):
+        self.closed += 1
+        return True
+
 
 OTHER_SUNSHINE = []
 UNIT = {"pid": 0}                                  # the fake bigforlinx-share.service
@@ -100,6 +106,12 @@ class ConsoleShareTest(unittest.TestCase):
         p = mock.patch.object(share.ConsoleShare, "_executable", staticmethod(lambda: "/usr/bin/sunshine"))
         p.start()
         self.addCleanup(p.stop)
+        # never the real Sunshine of the machine running the tests
+        self.app = {"running": None, "streaming": False}
+        for name in ("app_running", "streaming"):
+            q = mock.patch.object(share, name, lambda *_a, _n=name, **_k: self.app[_n.replace("app_", "")])
+            q.start()
+            self.addCleanup(q.stop)
         self.s = share.ConsoleShare(host_class=FakeHost, conf_dir=self.dir, run=run)
         self.toasts = []
         self.s.message.connect(lambda k, t: self.toasts.append(k))
@@ -180,6 +192,63 @@ class ConsoleShareTest(unittest.TestCase):
         self.assertEqual(auth[0], "bigforlinx")
         self.assertEqual(self.toasts[-1], "ok")
 
+    def test_device_that_left_loses_its_controller(self):
+        """Sunshine keeps the app and the controller of a device that left
+        without quitting: after LEFT_GRACE with nobody streaming, the app is
+        ended (Sunshine then removes the controller)."""
+        self.turn_on()
+        self.s._left.grace = 0.05
+        self.app.update(running=True, streaming=True)          # watching
+        for _ in range(3):
+            self.poll_once()
+        self.assertEqual(self.s._host.closed, 0)
+        self.app["streaming"] = False                          # left
+        self.poll_once()
+        self.assertEqual(self.s._host.closed, 0)               # grace starts
+        time.sleep(0.06)
+        self.poll_once()
+        self.assertEqual(self.s._host.closed, 1)
+        self.assertEqual(self.toasts[-1], "info")
+
+    def test_grace_starts_again_when_sharing_is_turned_back_on(self):
+        """A grace period started before sharing was turned off must not end
+        the app the next device opens (CodeRabbit, #6)."""
+        self.turn_on()
+        self.s._left.grace = 0.05
+        self.app.update(running=True, streaming=False)
+        self.poll_once()                                       # grace starts
+        self.s.setSharing(False)
+        self.assertTrue(wait(lambda: not self.s.running and not self.s.busy))
+        time.sleep(0.06)                                       # it would have expired
+        self.turn_on()
+        self.assertEqual(self.s._left.grace, 0.05)
+        self.poll_once()                                       # a fresh launch: grace again
+        self.assertEqual(self.s._host.closed, 0)
+        time.sleep(0.06)
+        self.poll_once()
+        self.assertEqual(self.s._host.closed, 1)
+
+    def test_polls_do_not_pile_up_when_sunshine_is_slow(self):
+        self.turn_on()
+        gate = __import__("threading").Event()
+        calls = []
+
+        def slow(auth):
+            calls.append(1)
+            gate.wait(2)
+            return [], 200
+        self.s._host.pending_pairings = slow
+        for _ in range(5):
+            self.s._poll()
+        gate.set()
+        self.assertTrue(wait(lambda: not self.s._polling))
+        self.assertEqual(len(calls), 1)
+
+    def poll_once(self):
+        self.s._poll()
+        self.assertTrue(wait(lambda: not self.s._polling))
+        APP.processEvents()
+
     def test_wrong_and_invalid_pin(self):
         self.turn_on()
         self.s.sendPin("12a4")
@@ -247,3 +316,41 @@ class ConsoleShareTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LeftBehindTest(unittest.TestCase):
+    def test_grace_and_reset(self):
+        lb = share.LeftBehind(grace=20)
+        self.assertFalse(lb.update(True, False, 0))        # launch: the session is on its way
+        self.assertFalse(lb.update(True, True, 5))         # it came: nothing to do
+        self.assertFalse(lb.update(True, False, 6))        # left
+        self.assertFalse(lb.update(True, False, 25))       # 19 s: may come back
+        self.assertTrue(lb.update(True, False, 26.5))      # 20.5 s: ended once
+        self.assertFalse(lb.update(True, False, 27))
+        self.assertFalse(lb.update(None, False, 100))      # Sunshine not answering: never
+        self.assertFalse(lb.update(False, False, 200))     # nothing running
+
+    def test_streaming_reads_the_control_socket(self):
+        head = "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid\n"
+        with tempfile.TemporaryDirectory() as d:
+            net = Path(d)
+            (net / "udp").write_text(head + "  1: 00000000:14E9 00000000:0000 07 00000000:00000000 00:00000000 00000000  1000\n")
+            self.assertFalse(share.streaming(47999, net))
+            (net / "udp").write_text(head + "  9: 00000000:BB7F 00000000:0000 07 00000000:00000000 00:00000000 00000000  1000\n")
+            self.assertTrue(share.streaming(47999, net))
+            self.assertFalse(share.streaming(47999, net / "missing"))
+
+    def test_app_running_from_serverinfo(self):
+        import contextlib
+        import io
+
+        def opener(body):
+            return lambda url, timeout: contextlib.nullcontext(io.BytesIO(body.encode()))
+        busy = "<root><currentgame>239241496</currentgame><state>SUNSHINE_SERVER_BUSY</state></root>"
+        free = "<root><currentgame>0</currentgame><state>SUNSHINE_SERVER_FREE</state></root>"
+        self.assertTrue(share.app_running(opener=opener(busy)))
+        self.assertFalse(share.app_running(opener=opener(free)))
+
+        def down(url, timeout):
+            raise OSError("refused")
+        self.assertIsNone(share.app_running(opener=down))

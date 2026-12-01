@@ -791,6 +791,8 @@ PT_BR = {
         'Transmissão encerrada: qualquer aparelho pareado já pode conectar',
     'Could not end the stream':
         'Não foi possível encerrar a transmissão',
+    'A device stopped watching: its controller was removed':
+        'Um aparelho parou de assistir: o controle dele foi removido',
     'In a game, hold START for 3 seconds (or SELECT + START, or the guide button, for 1 second) to return here.':
         'Durante um jogo, segure START por 3 segundos (ou SELECT + START, ou o botão guia, por 1 segundo) para voltar aqui.',
     'Paired computers and the games they share (as Moonlight last saw them) are listed on the left. The video is decoded by the RK3576 video engine (HEVC/H.264), not by the CPU. Hold START for 3 s (or SELECT + START, or HOME, for 1 s) to leave the stream.':
