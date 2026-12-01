@@ -48,6 +48,11 @@ package() {
 	# (RetroArch gave the grabbed one a port of its own: a dead player 2)
 	install -Dm755 "$_tree/launcher/system/padmap-hidden" "$pkgdir/usr/lib/bigforlinx/padmap-hidden"
 	install -Dm644 "$_tree/launcher/system/75-bigforlinx-padmap.rules" "$pkgdir/usr/lib/udev/rules.d/75-bigforlinx-padmap.rules"
+	# ...also for a controller already plugged in when a mapping is saved or deleted
+	install -Dm644 -t "$pkgdir/usr/lib/systemd/system" \
+		"$_tree/launcher/system/bigforlinx-padmap-udev.path" "$_tree/launcher/system/bigforlinx-padmap-udev.service"
+	install -d "$pkgdir/usr/lib/systemd/system/multi-user.target.wants"
+	ln -s ../bigforlinx-padmap-udev.path "$pkgdir/usr/lib/systemd/system/multi-user.target.wants/"
 	# the controller as mouse and keyboard (Desktop mode starts it)
 	install -Dm755 "$_tree/launcher/system/bigforlinx-padmouse" "$pkgdir/usr/bin/bigforlinx-padmouse"
 	install -Dm644 "$_tree/branding/logo.png" "$pkgdir/usr/share/pixmaps/bigforlinx.png"

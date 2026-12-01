@@ -1,27 +1,72 @@
 #!/usr/bin/python3 -I
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""udev helper for 75-bigforlinx-padmap.rules: prints BIGFORLINX_PADMAP=1 for
-a controller that has a mapping saved in Settings > Controllers (in any
-user's ~/.config/bigforlinx/controllers). The rule then stops announcing it as
-a joystick: bigforlinx-padmap grabs it and games play with its virtual Xbox
-360 controller, so RetroArch and SDL must not give the grabbed one a port.
+"""Controllers that bigforlinx-padmap takes over are no joysticks for games.
 
+  padmap-hidden <kernel name>   (75-bigforlinx-padmap.rules, installed by
+                                 bigforlinx-home) prints BIGFORLINX_PADMAP=1
+                                 when the user on seat0 has a mapping saved
+                                 for this controller in Settings > Controllers
+  padmap-hidden --refresh       (bigforlinx-padmap-udev.service, as root)
+                                 makes udev look again at the controllers
+                                 whose state changed (no others)
+
+The rule then stops announcing it as a joystick: bigforlinx-padmap grabs it
+and games play with its virtual Xbox 360 controller, so RetroArch and SDL
+must not give the grabbed one a port. Only the seat's user counts: their
+padmapd is the one that grabs (another user's mappings are not applied).
 The launcher, padmapd and the Settings page read controllers with evdev, not
-through this property: they still see it.
-
-Usage: padmap-hidden <kernel name, e.g. event7>"""
+through this property: they still see it."""
+import ctypes
+import pwd
+import subprocess
 import sys
 from pathlib import Path
 
 sys.path.insert(0, "/usr/lib/bigforlinx/home")
 
 
-def main() -> int:
-    from bigforlinx_home import padmap as pm
-    if len(sys.argv) != 2 or "/" in sys.argv[1]:
-        return 1
-    dev = Path("/sys/class/input") / sys.argv[1] / "device"
+def seat_user_config() -> Path | None:
+    """~/.config/bigforlinx/controllers of the user active on seat0, or None
+    (nobody logged in yet). sd_seat_get_active(): logind's public API, no
+    D-Bus, so it answers during boot too."""
+    try:
+        lib = ctypes.CDLL("libsystemd.so.0")
+        uid = ctypes.c_uint(0)
+        if lib.sd_seat_get_active(b"seat0", None, ctypes.byref(uid)) < 0:
+            return None
+        return Path(pwd.getpwuid(uid.value).pw_dir) / ".config/bigforlinx/controllers"
+    except (OSError, KeyError, AttributeError):
+        return None
 
+
+def node_properties(node: str) -> dict[str, str]:
+    r = subprocess.run(["udevadm", "info", "--query=property", f"--name=/dev/input/{node}"],
+                       capture_output=True, text=True, check=False)
+    return dict(line.split("=", 1) for line in r.stdout.splitlines() if "=" in line)
+
+
+def refresh() -> int:
+    """A change event only for the controller nodes whose state is now wrong
+    (a mapping was saved or deleted, or the seat's user changed): udev runs
+    the rule again for them. RetroArch takes a change event as unplug + plug,
+    so the other controllers must not get one in the middle of a game."""
+    from bigforlinx_home import padmap as pm
+    config = seat_user_config()
+    stale = []
+    for sys_node in sorted(Path("/sys/class/input").glob("event*")) + sorted(Path("/sys/class/input").glob("js*")):
+        props = node_properties(sys_node.name)
+        hidden = props.get("BIGFORLINX_PADMAP") == "1"
+        if not hidden and props.get("ID_INPUT_JOYSTICK") != "1":
+            continue                       # not a controller
+        if hidden != wanted(sys_node / "device", config, pm):
+            stale.append(str(sys_node))
+    if stale:
+        subprocess.run(["udevadm", "trigger", "--action=change", *stale], check=False)
+    return 0
+
+
+def wanted(dev: Path, config: Path | None, pm) -> bool:
+    """Should this input device be hidden from games now?"""
     def attr(name: str) -> str:
         try:
             return (dev / name).read_text(errors="replace").strip()
@@ -30,9 +75,17 @@ def main() -> int:
     try:
         vendor, product = int(attr("id/vendor"), 16), int(attr("id/product"), 16)
     except ValueError:
-        return 0
-    configs = [home / ".config/bigforlinx/controllers" for home in sorted(Path("/home").glob("*"))]
-    if pm.hidden_from_games(attr("name"), attr("phys"), vendor, product, configs):
+        return False
+    return pm.hidden_from_games(attr("name"), attr("phys"), vendor, product, config)
+
+
+def main() -> int:
+    if sys.argv[1:] == ["--refresh"]:
+        return refresh()
+    if len(sys.argv) != 2 or "/" in sys.argv[1] or sys.argv[1].startswith("-"):
+        return 1
+    from bigforlinx_home import padmap as pm
+    if wanted(Path("/sys/class/input") / sys.argv[1] / "device", seat_user_config(), pm):
         print("BIGFORLINX_PADMAP=1")
     return 0
 

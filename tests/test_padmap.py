@@ -7,6 +7,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "launcher"))
 from bigforlinx_home import padmap as pm
@@ -128,17 +129,36 @@ class Files(unittest.TestCase):
             other, mine = Path(d) / "ana", Path(d) / "big"
             key = pm.device_key(0x3537, 0x1041, "Zikway HID gamepad")
             pm.save_mapping(key, "Zikway HID gamepad", {"a": {"t": "key", "c": 0x122}}, mine)
-            configs = [other, mine]
             phys = "usb-xhci-hcd.6.auto-1.3/input0"
-            self.assertTrue(pm.hidden_from_games("Zikway HID gamepad", phys, 0x3537, 0x1041, configs))
+            self.assertTrue(pm.hidden_from_games("Zikway HID gamepad", phys, 0x3537, 0x1041, mine))
             # its virtual Xbox 360 controller, other controllers, remote players: games keep them
             self.assertFalse(pm.hidden_from_games(pm.VIRTUAL_NAME, f"{pm.VIRTUAL_PHYS}/{phys}",
-                                                  pm.VIRTUAL_VENDOR, pm.VIRTUAL_PRODUCT, configs))
-            self.assertFalse(pm.hidden_from_games("8BitDo Pro 2", phys, 0x2DC8, 0x6006, configs))
+                                                  pm.VIRTUAL_VENDOR, pm.VIRTUAL_PRODUCT, mine))
+            self.assertFalse(pm.hidden_from_games("8BitDo Pro 2", phys, 0x2DC8, 0x6006, mine))
             self.assertFalse(pm.hidden_from_games("Sunshine (libvirtualhid) X-Box 360 Controller", "",
-                                                  0x045E, 0x028E, configs))
+                                                  0x045E, 0x028E, mine))
+            # only the seat's user counts: their padmapd is the one that grabs
+            self.assertFalse(pm.hidden_from_games("Zikway HID gamepad", phys, 0x3537, 0x1041, other))
+            self.assertFalse(pm.hidden_from_games("Zikway HID gamepad", phys, 0x3537, 0x1041, None))
             pm.delete_mapping(key, mine)
-            self.assertFalse(pm.hidden_from_games("Zikway HID gamepad", phys, 0x3537, 0x1041, configs))
+            self.assertFalse(pm.hidden_from_games("Zikway HID gamepad", phys, 0x3537, 0x1041, mine))
+
+    def test_mapping_changes_ask_udev_to_look_again(self):
+        """Saved or deleted with the controller plugged in: no replug needed."""
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d)
+            self.assertTrue(pm.request_udev_refresh(folder))
+            self.assertTrue((folder / f"user-{os.getuid()}").is_file())
+            self.assertFalse(pm.request_udev_refresh(folder / "missing"))
+        from bigforlinx_home import padmapd
+        daemon = padmapd.Daemon()
+        calls = []
+        with mock.patch.object(pm, "request_udev_refresh", lambda: calls.append(1)), \
+             mock.patch.object(pm, "paused", return_value=True):
+            for stamp in (("a",), ("a",), ("b",)):
+                with mock.patch.object(pm, "config_stamp", return_value=stamp):
+                    daemon.scan()
+        self.assertEqual(len(calls), 2)      # started, then one mapping change
 
     def test_udev_rule_hides_mapped_controllers_after_uaccess(self):
         tree = Path(__file__).resolve().parents[1]
@@ -148,10 +168,17 @@ class Files(unittest.TestCase):
         self.assertIn('ENV{BIGFORLINX_PADMAP}=="1", ENV{ID_INPUT_JOYSTICK}=""', rule)
         helper = system / "padmap-hidden"
         self.assertTrue(os.access(helper, os.X_OK))
-        self.assertIn("hidden_from_games", helper.read_text())
+        text = helper.read_text()
+        self.assertIn("hidden_from_games", text)
+        self.assertIn("sd_seat_get_active", text)
+        path_unit = (system / "bigforlinx-padmap-udev.path").read_text()
+        self.assertIn(f"PathChanged={pm.UDEV_REFRESH}", path_unit)
+        self.assertIn("padmap-hidden --refresh", (system / "bigforlinx-padmap-udev.service").read_text())
         pkgbuild = (tree / "packages/bigforlinx-home/PKGBUILD").read_text()
-        self.assertIn("/usr/lib/bigforlinx/padmap-hidden", pkgbuild)
-        self.assertIn("/usr/lib/udev/rules.d/75-bigforlinx-padmap.rules", pkgbuild)
+        for installed in ("/usr/lib/bigforlinx/padmap-hidden", "/usr/lib/udev/rules.d/75-bigforlinx-padmap.rules",
+                          "bigforlinx-padmap-udev.path", "bigforlinx-padmap-udev.service",
+                          "multi-user.target.wants"):
+            self.assertIn(installed, pkgbuild)
 
 
 
