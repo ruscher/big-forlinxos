@@ -4,21 +4,32 @@
 # in this repository) as a package, so boards are updated by pacman instead
 # of copying files by hand. Built from the tree it sits in (no download):
 # pkgver must match bigforlinx_home.__version__ (checked by tests/test_packaging.py).
-# The session scripts, units and system settings stay in rootfs/overlay.
+# The session scripts, units and system settings stay in rootfs/overlay; the
+# Store's helper, its PolicyKit rule and bigforlinx-padmouse come with it
+# (launcher/system), so boards already installed get them with pacman.
 pkgname=bigforlinx-home
-pkgver=0.2.0
+pkgver=0.3.0
 pkgrel=1
 pkgdesc='Big ForlinxOS Home - TV and controller launcher (games, Remote Play, media, settings)'
 arch=('any')
 url='https://github.com/ruscher/big-forlinxos'
 license=('GPL-3.0-or-later')
 depends=('python' 'pyside6' 'qt6-declarative' 'qt6-multimedia' 'qt6-multimedia-ffmpeg' 'qt6-svg'
-         'python-evdev' 'inter-font' 'noto-fonts')
+         'python-evdev' 'inter-font' 'noto-fonts' 'polkit')
 optdepends=('retroarch: retro games'
             'bigforlinx-moonlight: Remote Play from a PC'
             'sunshine: share this console'
             'mangohud: in-game overlay (Settings > MangoHud)'
-            'bigforlinx-joypad-autoconfig: controller profiles for RetroArch')
+            'bigforlinx-joypad-autoconfig: controller profiles for RetroArch'
+            'archlinux-appstream-data: the Store catalog (games of AppStream category Game)'
+            'kimageformats: game icons in the Store (JPEG XL)'
+            'firefox: Browser'
+            'wtype: the on-screen keyboard types into the Browser'
+            'xdotool: the on-screen keyboard types in Desktop mode'
+            'unclutter: the pointer hides by itself in Desktop mode'
+            'libnotify: "controller as mouse on/off" notice in Desktop mode'
+            'plymouth: boot splash (theme bigforlinx), continued by the launcher while it loads'
+            'bigforlinx-libretro-pcsx: PlayStation core with the ARM64 dynarec')
 _tree="$startdir/../.."
 
 package() {
@@ -28,6 +39,12 @@ package() {
 	find "$dest" -name __pycache__ -prune -exec rm -rf {} +
 	# byte-compile now: the launcher starts faster and needs no writable /usr
 	python -m compileall -q -d /usr/lib/bigforlinx/home "$dest"
+	# the Store's root helper and the only rule that lets the TV run it
+	install -Dm755 "$_tree/launcher/system/store-helper" "$pkgdir/usr/lib/bigforlinx/store-helper"
+	install -d -o root -g 102 -m 750 "$pkgdir/usr/share/polkit-1/rules.d"
+	install -m644 "$_tree/launcher/system/50-bigforlinx-store.rules" "$pkgdir/usr/share/polkit-1/rules.d/"
+	# the controller as mouse and keyboard (Desktop mode starts it)
+	install -Dm755 "$_tree/launcher/system/bigforlinx-padmouse" "$pkgdir/usr/bin/bigforlinx-padmouse"
 	install -Dm644 "$_tree/branding/logo.png" "$pkgdir/usr/share/pixmaps/bigforlinx.png"
 	install -Dm644 "$_tree/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }
